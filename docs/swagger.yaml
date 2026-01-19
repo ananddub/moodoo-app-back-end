@@ -1,0 +1,291 @@
+basePath: /api/v1
+definitions:
+  moodo_internal_features_auth_dto.AuthResponse:
+    properties:
+      access_token:
+        type: string
+      refresh_token:
+        type: string
+      user:
+        $ref: '#/definitions/moodo_internal_features_auth_dto.UserProfile'
+    type: object
+  moodo_internal_features_auth_dto.AuthSuccessResponse:
+    properties:
+      data:
+        $ref: '#/definitions/moodo_internal_features_auth_dto.AuthResponse'
+      message:
+        example: Authentication successful
+        type: string
+      status:
+        example: success
+        type: string
+      successfully:
+        example: true
+        type: boolean
+    type: object
+  moodo_internal_features_auth_dto.ErrorDetail:
+    properties:
+      code:
+        example: 400
+        type: integer
+      error: {}
+      message:
+        example: Validation failed
+        type: string
+    type: object
+  moodo_internal_features_auth_dto.ErrorResponse:
+    properties:
+      error:
+        $ref: '#/definitions/moodo_internal_features_auth_dto.ErrorDetail'
+      message:
+        example: Something went wrong
+        type: string
+      status:
+        example: error
+        type: string
+      successfully:
+        example: false
+        type: boolean
+    type: object
+  moodo_internal_features_auth_dto.LogoutRequest:
+    properties:
+      refresh_token:
+        description: To delete it from DB
+        type: string
+    required:
+    - refresh_token
+    type: object
+  moodo_internal_features_auth_dto.RefreshRequest:
+    properties:
+      refresh_token:
+        type: string
+    required:
+    - refresh_token
+    type: object
+  moodo_internal_features_auth_dto.SignInRequest:
+    properties:
+      email:
+        type: string
+    required:
+    - email
+    type: object
+  moodo_internal_features_auth_dto.SignUpRequest:
+    properties:
+      email:
+        type: string
+      name:
+        minLength: 2
+        type: string
+      preferred_name:
+        type: string
+    required:
+    - email
+    - name
+    type: object
+  moodo_internal_features_auth_dto.SuccessResponse:
+    properties:
+      message:
+        example: Operation completed successfully
+        type: string
+      status:
+        example: success
+        type: string
+      successfully:
+        example: true
+        type: boolean
+    type: object
+  moodo_internal_features_auth_dto.UserProfile:
+    properties:
+      avatar_url:
+        type: string
+      created_at:
+        type: string
+      email:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      preferred_name:
+        type: string
+    type: object
+  moodo_internal_features_auth_dto.VerifyRequest:
+    properties:
+      email:
+        type: string
+      otp:
+        type: string
+    required:
+    - email
+    - otp
+    type: object
+host: localhost:8080
+info:
+  contact:
+    email: support@moodo.com
+    name: API Support
+  description: This is the API for the Moodo mood tracking application.
+  license:
+    name: Apache 2.0
+    url: http://www.apache.org/licenses/LICENSE-2.0.html
+  termsOfService: http://swagger.io/terms/
+  title: Moodo API
+  version: "1.0"
+paths:
+  /auth/logout:
+    post:
+      consumes:
+      - application/json
+      description: Revoke the Refresh Token
+      parameters:
+      - description: Logout Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/moodo_internal_features_auth_dto.LogoutRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Logged out successfully
+          schema:
+            $ref: '#/definitions/moodo_internal_features_auth_dto.SuccessResponse'
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/moodo_internal_features_auth_dto.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/moodo_internal_features_auth_dto.ErrorResponse'
+      summary: Logout User
+      tags:
+      - Auth
+  /auth/refresh:
+    post:
+      consumes:
+      - application/json
+      description: Get a new Access Token using a valid Refresh Token
+      parameters:
+      - description: Refresh Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/moodo_internal_features_auth_dto.RefreshRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Token refreshed successfully
+          schema:
+            $ref: '#/definitions/moodo_internal_features_auth_dto.AuthSuccessResponse'
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/moodo_internal_features_auth_dto.ErrorResponse'
+        "401":
+          description: Invalid refresh token
+          schema:
+            $ref: '#/definitions/moodo_internal_features_auth_dto.ErrorResponse'
+      summary: Refresh Access Token
+      tags:
+      - Auth
+  /auth/signin:
+    post:
+      consumes:
+      - application/json
+      description: Initiate sign in flow, sends OTP to email
+      parameters:
+      - description: SignIn Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/moodo_internal_features_auth_dto.SignInRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OTP sent successfully
+          schema:
+            $ref: '#/definitions/moodo_internal_features_auth_dto.SuccessResponse'
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/moodo_internal_features_auth_dto.ErrorResponse'
+        "401":
+          description: User not found
+          schema:
+            $ref: '#/definitions/moodo_internal_features_auth_dto.ErrorResponse'
+      summary: Sign in existing user
+      tags:
+      - Auth
+  /auth/signup:
+    post:
+      consumes:
+      - application/json
+      description: Initiate sign up flow, sends OTP to email
+      parameters:
+      - description: SignUp Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/moodo_internal_features_auth_dto.SignUpRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OTP sent successfully
+          schema:
+            $ref: '#/definitions/moodo_internal_features_auth_dto.SuccessResponse'
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/moodo_internal_features_auth_dto.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/moodo_internal_features_auth_dto.ErrorResponse'
+      summary: Register a new user
+      tags:
+      - Auth
+  /auth/verify:
+    post:
+      consumes:
+      - application/json
+      description: Verify the OTP sent to email and receive Access/Refresh tokens
+      parameters:
+      - description: Verify Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/moodo_internal_features_auth_dto.VerifyRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Authentication successful
+          schema:
+            $ref: '#/definitions/moodo_internal_features_auth_dto.AuthSuccessResponse'
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/moodo_internal_features_auth_dto.ErrorResponse'
+        "401":
+          description: Invalid OTP
+          schema:
+            $ref: '#/definitions/moodo_internal_features_auth_dto.ErrorResponse'
+      summary: Verify OTP and Get Tokens
+      tags:
+      - Auth
+securityDefinitions:
+  BearerAuth:
+    description: Type "Bearer" followed by a space and JWT token.
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"

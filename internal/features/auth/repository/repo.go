@@ -1,0 +1,53 @@
+package auth_repository
+
+import (
+	"context"
+	"moodo/gen/sqlc"
+
+	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/redis/go-redis/v9"
+)
+
+type AuthRepository struct {
+	db    *sqlc.Queries
+	redis *redis.Client
+}
+
+func NewAuthRepository(db *sqlc.Queries, redis *redis.Client) *AuthRepository {
+	return &AuthRepository{
+		db:    db,
+		redis: redis,
+	}
+}
+
+func (r *AuthRepository) CreateUser(ctx context.Context, user sqlc.CreateUserParams) (sqlc.CreateUserRow, error) {
+	return r.db.CreateUser(ctx, user)
+}
+
+func (r *AuthRepository) GetUserByEmail(ctx context.Context, email string) (sqlc.GetUserByEmailRow, error) {
+	return r.db.GetUserByEmail(ctx, email)
+}
+
+func (r *AuthRepository) UpdateUser(ctx context.Context, user sqlc.UpdateUserParams) (sqlc.UpdateUserRow, error) {
+	return r.db.UpdateUser(ctx, user)
+}
+
+func (r *AuthRepository) BlacklistToken(ctx context.Context, token string) error {
+	return r.db.BlacklistToken(ctx, token)
+}
+
+func (r *AuthRepository) IsTokenBlacklisted(ctx context.Context, token string) (pgtype.Bool, error) {
+	return r.db.IsTokenBlacklisted(ctx, token)
+}
+
+func (r *AuthRepository) GetOtpByKey(ctx context.Context, key string) (string, error) {
+	return r.redis.GetDel(ctx, key).Result()
+}
+
+func (r *AuthRepository) CreateToken(ctx context.Context, token sqlc.CreateTokenParams) (sqlc.Jwtoken, error) {
+	return r.db.CreateToken(ctx, token)
+}
+
+func (r *AuthRepository) GetRefreshToken(ctx context.Context, userID string) (string, error) {
+	return r.redis.Get(ctx, userID).Result()
+}

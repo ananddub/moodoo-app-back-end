@@ -1,0 +1,23 @@
+
+-- name: GetUserByEmail :one
+SELECT id, email, name, preferred_name, bio, avatar_url, created_at, updated_at FROM users WHERE email = $1;
+
+-- name: CreateUser :one
+INSERT INTO users (email, name,preferred_name, bio, avatar_url) VALUES ($1, $2, $3, $4, $5)
+RETURNING id, email, name, preferred_name, bio, avatar_url, created_at, updated_at;
+
+-- name: UpdateUser :one
+UPDATE users SET name = $2, preferred_name = $3, bio = $4, avatar_url = $5, updated_at = CURRENT_TIMESTAMP WHERE email = $1
+RETURNING id, email, name, preferred_name, bio, avatar_url, created_at, updated_at;
+
+-- name: BlacklistToken :exec
+UPDATE JWTokens SET blacklisted = TRUE WHERE token = $1;
+
+-- name: IsTokenBlacklisted :one
+SELECT blacklisted FROM JWTokens WHERE token = $1;
+
+-- name: CreateToken :one
+INSERT INTO JWTokens (user_id, token, expires_at) VALUES ($1, $2, $3) RETURNING id, user_id, token, blacklisted, created_at, expires_at;
+
+-- name: DeleteTokensByUserID :exec
+DELETE FROM JWTokens WHERE user_id = $1;

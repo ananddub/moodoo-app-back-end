@@ -1,0 +1,52 @@
+.PHONY: migrate-up migrate-down migrate-status migrate-create run dev
+
+# Load environment variables
+include .env
+export
+
+# Database URL
+DB_URL := postgres://$(DB_USER):$(DB_PASSWORD)@$(DB_HOST):$(DB_PORT)/$(DB_NAME)?sslmode=$(DB_SSL_MODE)
+
+# Migration commands
+migrate-up:
+	goose -dir sql/migrations postgres "$(DB_URL)" up
+
+migrate-down:
+	goose -dir sql/migrations postgres "$(DB_URL)" down
+
+migrate-status:
+	goose -dir sql/migrations postgres "$(DB_URL)" status
+
+migrate-create:
+	@read -p "Migration name: " name; \
+	goose -dir sql/migrations create $$name sql
+
+# Development commands
+run:
+	go run cmd/main.go
+
+dev:
+	air
+
+# Generate sqlc
+generate:
+	sqlc generate
+
+# Generate swagger docs
+swagger:
+	swag init -g cmd/main.go --output docs --parseInternal --parseDependency
+
+# Convert Swagger 2.0 to OpenAPI 3.0
+openapi3: swagger
+	curl -X POST "https://converter.swagger.io/api/convert" -H "accept: application/json" -H "Content-Type: application/json" -d @docs/swagger.json > docs/openapi3.json
+
+# Generate docs and run server
+docs-dev: openapi3
+	go run cmd/main.go
+
+# Docker commands
+docker-up:
+	docker-compose up -d
+
+docker-down:
+	docker-compose down

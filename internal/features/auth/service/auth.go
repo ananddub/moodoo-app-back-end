@@ -1,0 +1,275 @@
+package auth_service
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"math/rand"
+	"time"
+
+	"github.com/IBM/sarama"
+	"github.com/golang-jwt/jwt/v5"
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/redis/go-redis/v9"
+
+	"moodo/gen/sqlc"
+	"moodo/internal/config"
+	auth_dto "moodo/internal/features/auth/dto"
+	auth_repository "moodo/internal/features/auth/repository"
+	auth_util "moodo/internal/features/auth/util"
+)
+
+type AuthService struct {
+	repo          *auth_repository.AuthRepository
+	kafkaProducer sarama.SyncProducer
+	redis         *redis.Client
+	cfg           *config.Config
+}
+
+func NewAuthService(repo *auth_repository.AuthRepository, kafka sarama.SyncProducer, redis *redis.Client, cfg *config.Config) *AuthService {
+	return &AuthService{
+		repo:          repo,
+		kafkaProducer: kafka,
+		redis:         redis,
+		cfg:           cfg,
+	}
+}
+
+// ---- Helpers ----
+
+func generateOTP() string {
+	r := rand.New(rand.NewSource(time.Now().UnixNano()))
+	return fmt.Sprintf("%06d", r.Intn(1000000))
+}
+
+const (
+	OtpTTL     = 5 * time.Minute
+	PendingTTL = 10 * time.Minute
+	KafkaTopic = "otp-notifications"
+)
+
+// ---- Business Logic ----
+
+func (s *AuthService) RequestSignUp(ctx context.Context, req auth_dto.SignUpRequest) error {
+	// 1. Check if user already exists
+	_, err := s.repo.GetUserByEmail(ctx, req.Email)
+	if err == nil {
+		return errors.New("user already exists")
+	}
+
+	// 2. Generate OTP
+	otp := generateOTP()
+
+	// 3. Store OTP in Redis
+	otpKey := fmt.Sprintf("AUTH:OTP:%s", req.Email)
+	if err := s.redis.Set(ctx, otpKey, otp, OtpTTL).Err(); err != nil {
+		return err
+	}
+
+	// 4. Store Pending User Data in Redis (for retrieval after verification)
+	pendingKey := fmt.Sprintf("AUTH:PENDING:%s", req.Email)
+	pendingData, _ := json.Marshal(req)
+	if err := s.redis.Set(ctx, pendingKey, pendingData, PendingTTL).Err(); err != nil {
+		return err
+	}
+
+	// 5. Send OTP via Kafka
+	msgPayload := map[string]string{
+		"email": req.Email,
+		"otp":   otp,
+		"type":  "SIGNUP",
+	}
+	payloadBytes, _ := json.Marshal(msgPayload)
+
+	msg := &sarama.ProducerMessage{
+		Topic: KafkaTopic,
+		Value: sarama.StringEncoder(payloadBytes),
+	}
+	_, _, err = s.kafkaProducer.SendMessage(msg)
+	return err
+}
+
+func (s *AuthService) RequestSignIn(ctx context.Context, req auth_dto.SignInRequest) error {
+	// 1. Check if user exists
+	_, err := s.repo.GetUserByEmail(ctx, req.Email)
+	if err != nil {
+		return errors.New("user not found")
+	}
+
+	// 2. Generate OTP
+	otp := generateOTP()
+
+	// 3. Store OTP in Redis
+	otpKey := fmt.Sprintf("AUTH:OTP:%s", req.Email)
+	if err := s.redis.Set(ctx, otpKey, otp, OtpTTL).Err(); err != nil {
+		return err
+	}
+
+	// 4. Send OTP via Kafka
+	msgPayload := map[string]string{
+		"email": req.Email,
+		"otp":   otp,
+		"type":  "SIGNIN",
+	}
+	payloadBytes, _ := json.Marshal(msgPayload)
+
+	msg := &sarama.ProducerMessage{
+		Topic: KafkaTopic,
+		Value: sarama.StringEncoder(payloadBytes),
+	}
+	_, _, err = s.kafkaProducer.SendMessage(msg)
+	return err
+}
+
+func (s *AuthService) VerifyOTP(ctx context.Context, req auth_dto.VerifyRequest) (*auth_dto.AuthResponse, error) {
+	// 1. Validate OTP
+	otpKey := fmt.Sprintf("AUTH:OTP:%s", req.Email)
+	storedOtp, err := s.redis.Get(ctx, otpKey).Result()
+	if err != nil {
+		return nil, errors.New("invalid or expired OTP")
+	}
+	if storedOtp != req.OTP {
+		return nil, errors.New("incorrect OTP")
+	}
+
+	// 2. Check if this is a pending signup or existing user
+	var user sqlc.GetUserByEmailRow
+	var userID pgtype.UUID
+
+	user, err = s.repo.GetUserByEmail(ctx, req.Email)
+	if err != nil {
+		// User not found, try to find pending signup data
+		pendingKey := fmt.Sprintf("AUTH:PENDING:%s", req.Email)
+		pendingData, err := s.redis.Get(ctx, pendingKey).Result()
+		if err != nil {
+			return nil, errors.New("user not found and no pending signup")
+		}
+
+		var signUpReq auth_dto.SignUpRequest
+		json.Unmarshal([]byte(pendingData), &signUpReq)
+
+		// Create new User
+		newUser, err := s.repo.CreateUser(ctx, sqlc.CreateUserParams{
+			Email:         signUpReq.Email,
+			Name:          signUpReq.Name,
+			PreferredName: pgtype.Text{String: signUpReq.PreferredName, Valid: signUpReq.PreferredName != ""},
+			Bio:           pgtype.Text{String: "", Valid: false}, // Default
+			AvatarUrl:     pgtype.Text{String: "", Valid: false},
+		})
+		if err != nil {
+			return nil, fmt.Errorf("failed to create user: %w", err)
+		}
+
+		user = sqlc.GetUserByEmailRow{
+			ID:        newUser.ID,
+			Email:     newUser.Email,
+			Name:      newUser.Name,
+			Bio:       newUser.Bio,
+			AvatarUrl: newUser.AvatarUrl,
+			CreatedAt: newUser.CreatedAt,
+			UpdatedAt: newUser.UpdatedAt,
+		}
+		userID = newUser.ID
+
+		// Cleanup pending
+		s.redis.Del(ctx, pendingKey)
+	} else {
+		userID = user.ID
+	}
+
+	// 3. Generate Tokens
+	userIDStr := fmt.Sprintf("%x", userID.Bytes) // UUID to string
+	tokens, err := auth_util.GenerateToken(userIDStr, s.cfg.JWT.AccessExpiry, s.cfg.JWT.RefreshExpiry, s.cfg.JWT.Secret)
+	if err != nil {
+		return nil, err
+	}
+
+	// 4. Store Refresh Token in DB
+	_, err = s.repo.CreateToken(ctx, sqlc.CreateTokenParams{
+		UserID:    userID,
+		Token:     tokens.RefreshToken,
+		ExpiresAt: pgtype.Timestamp{Time: time.Unix(tokens.RtExpires, 0), Valid: true},
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	// 5. Cleanup OTP
+	s.redis.Del(ctx, otpKey)
+
+	// 6. Return Response
+	return &auth_dto.AuthResponse{
+		AccessToken:  tokens.AccessToken,
+		RefreshToken: tokens.RefreshToken,
+		User: auth_dto.UserProfile{
+			ID:            userIDStr,
+			Email:         user.Email,
+			Name:          user.Name,
+			PreferredName: user.PreferredName.String, // simplified for now as GetUserByEmailRow might differ slightly
+			AvatarURL:     user.AvatarUrl.String,
+			CreatedAt:     user.CreatedAt.Time,
+		},
+	}, nil
+}
+
+func (s *AuthService) RefreshToken(ctx context.Context, req auth_dto.RefreshRequest) (*auth_dto.AuthResponse, error) {
+	// 1. Parse Token
+	token, err := auth_util.ValidateToken(req.RefreshToken, s.cfg.JWT.Secret)
+	if err != nil || !token.Valid {
+		return nil, errors.New("invalid token")
+	}
+
+	claims, ok := token.Claims.(jwt.MapClaims)
+	if !ok {
+		return nil, errors.New("invalid claims")
+	}
+
+	// 2. Check Blacklist/DB
+	isBlacklisted, err := s.repo.IsTokenBlacklisted(ctx, req.RefreshToken)
+	if err == nil && isBlacklisted.Bool {
+		return nil, errors.New("token is blacklisted")
+	}
+
+	// 3. Rotate (Generate New)
+	userIDStr := claims["user_id"].(string)
+
+	// Validate User ID format
+	userID, err := uuid.Parse(userIDStr)
+	if err != nil {
+		return nil, errors.New("invalid user id format in token")
+	}
+
+	tokens, err := auth_util.GenerateToken(userIDStr, s.cfg.JWT.AccessExpiry, s.cfg.JWT.RefreshExpiry, s.cfg.JWT.Secret)
+	if err != nil {
+		return nil, err
+	}
+
+	// 4. Update DB (Revoke old family? Or just add new one. For security, rotation implies new token)
+	if err := s.repo.BlacklistToken(ctx, req.RefreshToken); err != nil {
+		return nil, fmt.Errorf("failed to revoke old token: %w", err)
+	}
+
+	// Store new token
+	pgUserID := pgtype.UUID{Bytes: userID, Valid: true}
+	_, err = s.repo.CreateToken(ctx, sqlc.CreateTokenParams{
+		UserID:    pgUserID,
+		Token:     tokens.RefreshToken,
+		ExpiresAt: pgtype.Timestamp{Time: time.Unix(tokens.RtExpires, 0), Valid: true},
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return &auth_dto.AuthResponse{
+		AccessToken:  tokens.AccessToken,
+		RefreshToken: tokens.RefreshToken,
+		// User info skipped for refresh response or fetch again
+	}, nil
+}
+
+func (s *AuthService) Logout(ctx context.Context, req auth_dto.LogoutRequest) error {
+	// Blacklist the refresh token
+	return s.repo.BlacklistToken(ctx, req.RefreshToken)
+}
