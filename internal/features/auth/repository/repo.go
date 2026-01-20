@@ -33,7 +33,7 @@ func (r *AuthRepository) UpdateUser(ctx context.Context, user sqlc.UpdateUserPar
 }
 
 func (r *AuthRepository) BlacklistToken(ctx context.Context, token string) error {
-	return r.db.BlacklistToken(ctx, token)
+	return r.db.UpdateBlacklistToken(ctx, token)
 }
 
 func (r *AuthRepository) IsTokenBlacklisted(ctx context.Context, token string) (pgtype.Bool, error) {

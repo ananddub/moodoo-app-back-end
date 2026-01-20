@@ -42,6 +42,7 @@ func (c *Consumer) Start() {
 
 	for msg := range partitionConsumer.Messages() {
 		c.processMessage(msg)
+
 	}
 }
 

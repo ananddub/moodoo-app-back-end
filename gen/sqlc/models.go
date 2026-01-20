@@ -23,6 +23,7 @@ type User struct {
 	Name          string           `json:"name"`
 	PreferredName pgtype.Text      `json:"preferred_name"`
 	Verified      pgtype.Bool      `json:"verified"`
+	IsBlacklisted pgtype.Bool      `json:"is_blacklisted"`
 	Bio           pgtype.Text      `json:"bio"`
 	AvatarUrl     pgtype.Text      `json:"avatar_url"`
 	CreatedAt     pgtype.Timestamp `json:"created_at"`

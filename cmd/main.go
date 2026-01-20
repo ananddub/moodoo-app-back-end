@@ -20,7 +20,6 @@ import (
 //	@license.name	Apache 2.0
 //	@license.url	http://www.apache.org/licenses/LICENSE-2.0.html
 
-//	@host		localhost:8080
 //	@BasePath	/api/v1
 
 // @securityDefinitions.apikey	BearerAuth
@@ -30,10 +29,7 @@ import (
 func main() {
 	cfg := config.Load()
 	app := app.New()
-	// Initialize Email Client
 	emailClient := connections.NewEmail(&cfg.Email)
-
-	// Start Queue Consumer
 	queueConsumer, err := queue.NewConsumer(&cfg.Kafka, emailClient)
 	if err != nil {
 		log.Printf("Failed to initialize queue consumer: %v", err)

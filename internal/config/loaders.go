@@ -27,7 +27,7 @@ func loadJWTConfig() JWTConfig {
 	return JWTConfig{
 		Secret:        getEnv("JWT_SECRET", "secret"),
 		AccessExpiry:  getEnvDuration("JWT_ACCESS_EXPIRY", "15m"),
-		RefreshExpiry: getEnvDuration("JWT_REFRESH_EXPIRY", "7d"),
+		RefreshExpiry: getEnvDuration("JWT_REFRESH_EXPIRY", "168h"),
 	}
 }
 

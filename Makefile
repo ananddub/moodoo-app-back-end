@@ -22,7 +22,7 @@ migrate-create:
 	goose -dir sql/migrations create $$name sql
 
 # Development commands
-run:
+run: openapi3
 	go run cmd/main.go
 
 dev:

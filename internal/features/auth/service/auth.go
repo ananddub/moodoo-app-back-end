@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"github.com/IBM/sarama"
-	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/redis/go-redis/v9"
@@ -53,7 +52,6 @@ const (
 // ---- Business Logic ----
 
 func (s *AuthService) RequestSignUp(ctx context.Context, req auth_dto.SignUpRequest) error {
-	// 1. Check if user already exists
 	_, err := s.repo.GetUserByEmail(ctx, req.Email)
 	if err == nil {
 		return errors.New("user already exists")
@@ -216,14 +214,9 @@ func (s *AuthService) VerifyOTP(ctx context.Context, req auth_dto.VerifyRequest)
 
 func (s *AuthService) RefreshToken(ctx context.Context, req auth_dto.RefreshRequest) (*auth_dto.AuthResponse, error) {
 	// 1. Parse Token
-	token, err := auth_util.ValidateToken(req.RefreshToken, s.cfg.JWT.Secret)
-	if err != nil || !token.Valid {
-		return nil, errors.New("invalid token")
-	}
-
-	claims, ok := token.Claims.(jwt.MapClaims)
-	if !ok {
-		return nil, errors.New("invalid claims")
+	claims, err := auth_util.ValidateToken(req.RefreshToken, s.cfg.JWT.Secret)
+	if err != nil {
+		return nil, err
 	}
 
 	// 2. Check Blacklist/DB
@@ -246,7 +239,6 @@ func (s *AuthService) RefreshToken(ctx context.Context, req auth_dto.RefreshRequ
 		return nil, err
 	}
 
-	// 4. Update DB (Revoke old family? Or just add new one. For security, rotation implies new token)
 	if err := s.repo.BlacklistToken(ctx, req.RefreshToken); err != nil {
 		return nil, fmt.Errorf("failed to revoke old token: %w", err)
 	}
@@ -265,11 +257,9 @@ func (s *AuthService) RefreshToken(ctx context.Context, req auth_dto.RefreshRequ
 	return &auth_dto.AuthResponse{
 		AccessToken:  tokens.AccessToken,
 		RefreshToken: tokens.RefreshToken,
-		// User info skipped for refresh response or fetch again
 	}, nil
 }
 
 func (s *AuthService) Logout(ctx context.Context, req auth_dto.LogoutRequest) error {
-	// Blacklist the refresh token
 	return s.repo.BlacklistToken(ctx, req.RefreshToken)
 }

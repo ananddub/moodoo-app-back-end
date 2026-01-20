@@ -18,7 +18,6 @@ type Config struct {
 }
 
 func Load() *Config {
-	// Load .env file
 	if err := godotenv.Load(); err != nil {
 		log.Printf("Warning: .env file not found: %v", err)
 	} else {

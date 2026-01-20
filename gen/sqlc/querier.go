@@ -11,12 +11,13 @@ import (
 )
 
 type Querier interface {
-	BlacklistToken(ctx context.Context, token string) error
 	CreateToken(ctx context.Context, arg CreateTokenParams) (Jwtoken, error)
 	CreateUser(ctx context.Context, arg CreateUserParams) (CreateUserRow, error)
 	DeleteTokensByUserID(ctx context.Context, userID pgtype.UUID) error
+	GetRefreshToken(ctx context.Context, userID pgtype.UUID) (string, error)
 	GetUserByEmail(ctx context.Context, email string) (GetUserByEmailRow, error)
 	IsTokenBlacklisted(ctx context.Context, token string) (pgtype.Bool, error)
+	UpdateBlacklistToken(ctx context.Context, token string) error
 	UpdateUser(ctx context.Context, arg UpdateUserParams) (UpdateUserRow, error)
 }
 
