@@ -50,3 +50,6 @@ docker-up:
 
 docker-down:
 	docker-compose down
+
+chrome:
+	google-chrome --disable-web-security --user-data-dir=/tmp/chrome_dev http://localhost:3000/playground

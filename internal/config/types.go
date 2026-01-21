@@ -3,49 +3,80 @@ package config
 import "time"
 
 type DBConfig struct {
-	Host     string
-	Port     string
-	User     string
-	Password string
-	Name     string
-	SSLMode  string
+	Host     string      `konf:"host"`
+	Port     string      `konf:"port"`
+	User     string      `konf:"user"`
+	Password string      `konf:"password"`
+	Name     string      `konf:"name"`
+	SSL      DBSSLConfig `konf:"ssl"`
+}
+
+type DBSSLConfig struct {
+	Mode string `konf:"mode"`
 }
 
 type RedisConfig struct {
-	Host     string
-	Port     string
-	Password string
-	DB       int
+	Host     string `konf:"host"`
+	Port     string `konf:"port"`
+	Password string `konf:"password"`
+	DB       int    `konf:"db"`
 }
 
 type JWTConfig struct {
-	Secret        string
-	AccessExpiry  time.Duration
-	RefreshExpiry time.Duration
+	Secret  string             `konf:"secret"`
+	Access  AccessTokenConfig  `konf:"access"`
+	Refresh RefreshTokenConfig `konf:"refresh"`
+}
+
+type AccessTokenConfig struct {
+	Expiry time.Duration `konf:"expiry"`
+}
+
+type RefreshTokenConfig struct {
+	Expiry time.Duration `konf:"expiry"`
 }
 
 type EmailConfig struct {
-	Host     string
-	Port     string
-	Username string
-	Password string
-	From     string
+	Host     string `konf:"host"`
+	Port     string `konf:"port"`
+	Username string `konf:"username"`
+	Password string `konf:"password"`
+	From     string `konf:"from"`
 }
 
 type KafkaConfig struct {
-	Brokers string
+	Brokers string `konf:"brokers"`
 }
 
 type ServerConfig struct {
-	Port string
-	Host string
+	Port string `konf:"port"`
+	Host string `konf:"host"`
 }
 
 type RateConfig struct {
-	Requests int
-	Window   time.Duration
+	Limit RateLimitConfig `konf:"limit"`
+}
+
+type RateLimitConfig struct {
+	Requests int           `konf:"requests"`
+	Window   time.Duration `konf:"window"`
 }
 
 type OpenFGAConfig struct {
-	URL string
+	URL   string             `konf:"url"`
+	Store OpenFGAStoreConfig `konf:"store"`
+}
+
+type OpenFGAStoreConfig struct {
+	ID string `konf:"id"`
+}
+
+type LoggerConfig struct {
+	Level  string          `konf:"level"`
+	Format string          `konf:"format"`
+	Add    LoggerAddConfig `konf:"add"`
+}
+
+type LoggerAddConfig struct {
+	Source bool `konf:"source"`
 }

@@ -22,7 +22,7 @@ type User struct {
 	Email         string           `json:"email"`
 	Name          string           `json:"name"`
 	PreferredName pgtype.Text      `json:"preferred_name"`
-	Verified      pgtype.Bool      `json:"verified"`
+	IsVerified    pgtype.Bool      `json:"is_verified"`
 	IsBlacklisted pgtype.Bool      `json:"is_blacklisted"`
 	Bio           pgtype.Text      `json:"bio"`
 	AvatarUrl     pgtype.Text      `json:"avatar_url"`

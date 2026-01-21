@@ -5,7 +5,7 @@ type Response[T any] struct {
 	Message      string `json:"message"`
 	Successfully bool   `json:"successfully"`
 	Data         *T     `json:"data,omitempty"`
-	Error        *Error `json:"error,omitempty"`
+	Error        any    `json:"error,omitempty"`
 }
 
 type Error struct {

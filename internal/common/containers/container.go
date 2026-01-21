@@ -3,6 +3,7 @@ package container_test
 import (
 	"context"
 	"database/sql"
+	"fmt"
 
 	"moodo/internal/common"
 	"moodo/internal/connections"
@@ -40,30 +41,38 @@ func (m *Container) Terminate(ctx context.Context) {
 }
 
 func Init(ctx context.Context) Container {
-	redis, err := test_rs.Run(ctx, "redis:6")
+	fmt.Println("running redis")
+	redis, err := test_rs.Run(ctx, "redis:6", testcontainers.WithReuseByName("redis_fix"))
 	if err != nil {
 		panic(err)
 	}
+	fmt.Println("running postgres")
 	pg, err := test_pg.Run(ctx, "postgres:16-alpine",
 		test_pg.WithDatabase("test"),
-		test_pg.WithUsername("user"),
+		test_pg.WithUsername("postgres"),
 		test_pg.WithPassword("password"),
 		testcontainers.WithWaitStrategy(
 			wait.ForLog("database system is ready to accept connections").
 				WithOccurrence(2),
 		),
+		testcontainers.WithReuseByName("postgres_auth_fix"),
 	)
 
 	if err != nil {
 		panic(err)
 	}
 	Migration(ctx, pg)
-	redpanda, err := test_rd.Run(ctx, "docker.redpanda.com/redpandadata/redpanda:v23.1.7", test_rd.WithAutoCreateTopics())
+	fmt.Println("running redpanda")
+	redpanda, err := test_rd.Run(ctx, "docker.redpanda.com/redpandadata/redpanda:v23.1.7", test_rd.WithAutoCreateTopics(),
+		testcontainers.WithReuseByName("redpanda_fix"),
+	)
 	if err != nil {
 		panic(err)
 	}
-
-	openfgaContainer, err := test_openfga.Run(context.Background(), "openfga/openfga:v1.5.0")
+	fmt.Println("running openfga")
+	openfgaContainer, err := test_openfga.Run(context.Background(), "openfga/openfga:v1.5.0",
+		testcontainers.WithReuseByName("openfga_fix"),
+	)
 	if err != nil {
 		panic(err)
 	}
@@ -84,7 +93,7 @@ func Migration(ctx context.Context, container *test_pg.PostgresContainer) {
 	if err != nil {
 		panic(err)
 	}
-	dsn := "postgres://user:password@" + host + ":" + port.Port() + "/test?sslmode=disable"
+	dsn := "postgres://postgres:password@" + host + ":" + port.Port() + "/test?sslmode=disable"
 	db, err := sql.Open("pgx", dsn)
 	if err != nil {
 		panic(err)
@@ -160,7 +169,7 @@ func NewTestOpenFga(ctx context.Context, c *test_openfga.OpenFGAContainer) *open
 func NewTestPostgres(ctx context.Context, c *test_pg.PostgresContainer) *pgxpool.Pool {
 	host, _ := c.Host(ctx)
 	port, _ := c.MappedPort(ctx, "5432/tcp")
-	dsn := "postgres://user:password@" + host + ":" + port.Port() + "/test?sslmode=disable"
+	dsn := "postgres://postgres:password@" + host + ":" + port.Port() + "/test?sslmode=disable"
 	db, err := connections.NewPostgresWithDSN(dsn)
 	if err != nil {
 		panic(err)

@@ -14,20 +14,30 @@ import (
 	"github.com/redis/go-redis/v9"
 
 	"moodo/gen/sqlc"
+	"moodo/internal/common/jwt"
 	"moodo/internal/config"
 	auth_dto "moodo/internal/features/auth/dto"
-	auth_repository "moodo/internal/features/auth/repository"
-	auth_util "moodo/internal/features/auth/util"
+
+	go_jwt "github.com/golang-jwt/jwt/v5"
 )
 
+type AuthRepository interface {
+	GetUserByEmail(ctx context.Context, email string) (sqlc.GetUserByEmailRow, error)
+	CreateUser(ctx context.Context, arg sqlc.CreateUserParams) (sqlc.CreateUserRow, error)
+	CreateToken(ctx context.Context, arg sqlc.CreateTokenParams) (sqlc.Jwtoken, error)
+	IsTokenBlacklisted(ctx context.Context, token string) (pgtype.Bool, error)
+	BlacklistToken(ctx context.Context, token string) error
+	GetUserByID(ctx context.Context, id pgtype.UUID) (sqlc.GetUserByIDRow, error)
+}
+
 type AuthService struct {
-	repo          *auth_repository.AuthRepository
+	repo          AuthRepository
 	kafkaProducer sarama.SyncProducer
 	redis         *redis.Client
 	cfg           *config.Config
 }
 
-func NewAuthService(repo *auth_repository.AuthRepository, kafka sarama.SyncProducer, redis *redis.Client, cfg *config.Config) *AuthService {
+func NewAuthService(repo AuthRepository, kafka sarama.SyncProducer, redis *redis.Client, cfg *config.Config) *AuthService {
 	return &AuthService{
 		repo:          repo,
 		kafkaProducer: kafka,
@@ -179,7 +189,7 @@ func (s *AuthService) VerifyOTP(ctx context.Context, req auth_dto.VerifyRequest)
 
 	// 3. Generate Tokens
 	userIDStr := fmt.Sprintf("%x", userID.Bytes) // UUID to string
-	tokens, err := auth_util.GenerateToken(userIDStr, s.cfg.JWT.AccessExpiry, s.cfg.JWT.RefreshExpiry, s.cfg.JWT.Secret)
+	tokens, err := jwt.GenerateToken(userIDStr, s.cfg.JWT.Access.Expiry, s.cfg.JWT.Refresh.Expiry, s.cfg.JWT.Secret)
 	if err != nil {
 		return nil, err
 	}
@@ -205,16 +215,20 @@ func (s *AuthService) VerifyOTP(ctx context.Context, req auth_dto.VerifyRequest)
 			ID:            userIDStr,
 			Email:         user.Email,
 			Name:          user.Name,
-			PreferredName: user.PreferredName.String, // simplified for now as GetUserByEmailRow might differ slightly
+			PreferredName: user.PreferredName.String,
 			AvatarURL:     user.AvatarUrl.String,
 			CreatedAt:     user.CreatedAt.Time,
 		},
 	}, nil
 }
 
+func (s *AuthService) verifyToken(tokenString string) (go_jwt.MapClaims, error) {
+	return jwt.ValidateToken(tokenString, s.cfg.JWT.Secret)
+}
+
 func (s *AuthService) RefreshToken(ctx context.Context, req auth_dto.RefreshRequest) (*auth_dto.AuthResponse, error) {
 	// 1. Parse Token
-	claims, err := auth_util.ValidateToken(req.RefreshToken, s.cfg.JWT.Secret)
+	claims, err := s.verifyToken(req.RefreshToken)
 	if err != nil {
 		return nil, err
 	}
@@ -234,7 +248,7 @@ func (s *AuthService) RefreshToken(ctx context.Context, req auth_dto.RefreshRequ
 		return nil, errors.New("invalid user id format in token")
 	}
 
-	tokens, err := auth_util.GenerateToken(userIDStr, s.cfg.JWT.AccessExpiry, s.cfg.JWT.RefreshExpiry, s.cfg.JWT.Secret)
+	tokens, err := jwt.GenerateToken(userIDStr, s.cfg.JWT.Access.Expiry, s.cfg.JWT.Refresh.Expiry, s.cfg.JWT.Secret)
 	if err != nil {
 		return nil, err
 	}
@@ -261,5 +275,36 @@ func (s *AuthService) RefreshToken(ctx context.Context, req auth_dto.RefreshRequ
 }
 
 func (s *AuthService) Logout(ctx context.Context, req auth_dto.LogoutRequest) error {
+	if _, err := s.verifyToken(req.RefreshToken); err != nil {
+		return err
+	}
+
+	isBlacklisted, err := s.repo.IsTokenBlacklisted(ctx, req.RefreshToken)
+	if err == nil && isBlacklisted.Bool {
+		return errors.New("token is blacklisted")
+	}
+
 	return s.repo.BlacklistToken(ctx, req.RefreshToken)
+}
+
+func (s *AuthService) WhoAmI(ctx context.Context, userID string) (*auth_dto.UserProfile, error) {
+	// Validate User ID format
+	parsedUUID, err := uuid.Parse(userID)
+	if err != nil {
+		return nil, errors.New("invalid user id format")
+	}
+
+	user, err := s.repo.GetUserByID(ctx, pgtype.UUID{Bytes: parsedUUID, Valid: true})
+	if err != nil {
+		return nil, fmt.Errorf("user not found: %w", err)
+	}
+
+	return &auth_dto.UserProfile{
+		ID:            userID,
+		Email:         user.Email,
+		Name:          user.Name,
+		PreferredName: user.PreferredName.String,
+		AvatarURL:     user.AvatarUrl.String,
+		CreatedAt:     user.CreatedAt.Time,
+	}, nil
 }

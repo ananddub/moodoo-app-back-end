@@ -281,6 +281,29 @@ paths:
       summary: Verify OTP and Get Tokens
       tags:
       - Auth
+  /auth/whoami:
+    get:
+      consumes:
+      - application/json
+      description: Get the profile of the currently authenticated user
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: User profile retrieved successfully
+          schema:
+            $ref: '#/definitions/moodo_internal_features_auth_dto.AuthSuccessResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/moodo_internal_features_auth_dto.ErrorResponse'
+        "404":
+          description: User not found
+          schema:
+            $ref: '#/definitions/moodo_internal_features_auth_dto.ErrorResponse'
+      summary: Get Current User Profile
+      tags:
+      - Auth
 securityDefinitions:
   BearerAuth:
     description: Type "Bearer" followed by a space and JWT token.

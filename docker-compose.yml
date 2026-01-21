@@ -1,22 +1,35 @@
 version: "3.9"
 
+networks:
+  openfga:
+    driver: bridge
+
 services:
   postgres:
-    image: postgres:16
+    image: postgres:17
     container_name: postgres
+    networks:
+      - openfga
     ports:
       - "5432:5432"
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: app_db
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=password
+      - POSTGRES_DB=app_db
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U postgres" ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
     restart: unless-stopped
 
   redis:
     image: redis:7
     container_name: redis
+    networks:
+      - openfga
     ports:
       - "6379:6379"
     command: redis-server --appendonly yes
@@ -24,9 +37,44 @@ services:
       - redis_data:/data
     restart: unless-stopped
 
+  migrate:
+    depends_on:
+      postgres:
+        condition: service_healthy
+    image: openfga/openfga:latest
+    container_name: migrate
+    command: migrate
+    environment:
+      - OPENFGA_DATASTORE_ENGINE=postgres
+      - OPENFGA_DATASTORE_URI=postgres://postgres:password@postgres:5432/postgres?sslmode=disable
+    networks:
+      - openfga
+
+  openfga:
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    image: openfga/openfga:latest
+    container_name: openfga
+    environment:
+      - OPENFGA_DATASTORE_ENGINE=postgres
+      - OPENFGA_DATASTORE_URI=postgres://postgres:password@postgres:5432/postgres?sslmode=disable
+      - OPENFGA_LOG_FORMAT=json
+      - OPENFGA_PLAYGROUND_ENABLED=true
+      - OPENFGA_PLAYGROUND_PORT=3000
+    command: run --playground-enabled --playground-port 3000 --http-cors-allowed-origins "*" --http-addr 0.0.0.0:8080
+    networks:
+      - openfga
+    ports:
+      - "8080:8080"   # HTTP API
+      - "8081:8081"   # gRPC
+      - "3000:3000"   # Playground
+
   redpanda:
     image: redpandadata/redpanda:v23.3.10
     container_name: redpanda
+    networks:
+      - openfga
     ports:
       - "9092:9092"
       - "9644:9644"
@@ -54,6 +102,8 @@ services:
   kafka-ui:
     image: provectuslabs/kafka-ui:latest
     container_name: kafka-ui
+    networks:
+      - openfga
     ports:
       - "8082:8080"
     environment:
@@ -67,19 +117,12 @@ services:
   mailhog:
     image: mailhog/mailhog
     container_name: mailhog
+    networks:
+      - openfga
     ports:
       - "1025:1025"
       - "8025:8025"
-    restart: unless-stopped
-
-  openfga:
-    image: openfga/openfga
-    container_name: openfga
-    command: run --http-cors-allowed-origins=*
-    ports:
-      - "8080:8080"   # HTTP API
-      - "8081:8081"   # gRPC
-      - "3000:3000" 
+    restart: unless-stopped 
 
 volumes:
   postgres_data:

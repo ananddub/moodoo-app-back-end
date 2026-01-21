@@ -5,7 +5,7 @@ CREATE TABLE IF NOT EXISTS users (
     email VARCHAR(255) UNIQUE NOT NULL,
     name VARCHAR(255) NOT NULL,
     preferred_name VARCHAR(255),
-    verified BOOLEAN DEFAULT FALSE,
+    is_verified BOOLEAN DEFAULT FALSE,
     is_blacklisted BOOLEAN DEFAULT FALSE,
     bio TEXT,
     avatar_url VARCHAR(512),
@@ -34,4 +34,5 @@ CREATE INDEX idx_jwt_token ON JWTokens(token);
 -- +goose Down
 -- +goose StatementBegin
 DROP TABLE IF EXISTS users;
+DROP TABLE IF EXISTS JWTokens;
 -- +goose StatementEnd

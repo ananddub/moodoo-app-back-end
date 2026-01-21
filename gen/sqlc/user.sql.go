@@ -36,7 +36,7 @@ func (q *Queries) CreateToken(ctx context.Context, arg CreateTokenParams) (Jwtok
 }
 
 const createUser = `-- name: CreateUser :one
-INSERT INTO users (email, name,preferred_name, bio, avatar_url) VALUES ($1, $2, $3, $4, $5)
+INSERT INTO users (email, name,preferred_name, bio, avatar_url,is_verified) VALUES ($1, $2, $3, $4, $5,true)
 RETURNING id, email, name, preferred_name, bio, avatar_url, created_at, updated_at
 `
 
@@ -119,6 +119,37 @@ type GetUserByEmailRow struct {
 func (q *Queries) GetUserByEmail(ctx context.Context, email string) (GetUserByEmailRow, error) {
 	row := q.db.QueryRow(ctx, getUserByEmail, email)
 	var i GetUserByEmailRow
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.Name,
+		&i.PreferredName,
+		&i.Bio,
+		&i.AvatarUrl,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const getUserByID = `-- name: GetUserByID :one
+SELECT id, email, name, preferred_name, bio, avatar_url, created_at, updated_at FROM users WHERE id = $1
+`
+
+type GetUserByIDRow struct {
+	ID            pgtype.UUID      `json:"id"`
+	Email         string           `json:"email"`
+	Name          string           `json:"name"`
+	PreferredName pgtype.Text      `json:"preferred_name"`
+	Bio           pgtype.Text      `json:"bio"`
+	AvatarUrl     pgtype.Text      `json:"avatar_url"`
+	CreatedAt     pgtype.Timestamp `json:"created_at"`
+	UpdatedAt     pgtype.Timestamp `json:"updated_at"`
+}
+
+func (q *Queries) GetUserByID(ctx context.Context, id pgtype.UUID) (GetUserByIDRow, error) {
+	row := q.db.QueryRow(ctx, getUserByID, id)
+	var i GetUserByIDRow
 	err := row.Scan(
 		&i.ID,
 		&i.Email,

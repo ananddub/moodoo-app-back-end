@@ -1,0 +1,177 @@
+{
+  "schema_version": "1.1",
+  "type_definitions": [
+    {
+      "type": "user",
+      "relations": {},
+      "metadata": null
+    },
+    {
+      "type": "organization",
+      "relations": {
+        "superadmin": {
+          "this": {}
+        },
+        "admin": {
+          "this": {}
+        },
+        "member": {
+          "this": {}
+        },
+        "can_create_project": {
+          "union": {
+            "child": [
+              {
+                "computedUserset": {
+                  "relation": "superadmin"
+                }
+              },
+              {
+                "computedUserset": {
+                  "relation": "admin"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "metadata": {
+        "relations": {
+          "superadmin": {
+            "directly_related_user_types": [
+              {
+                "type": "user"
+              }
+            ]
+          },
+          "admin": {
+            "directly_related_user_types": [
+              {
+                "type": "user"
+              }
+            ]
+          },
+          "member": {
+            "directly_related_user_types": [
+              {
+                "type": "user"
+              }
+            ]
+          },
+          "can_create_project": {
+            "directly_related_user_types": []
+          }
+        }
+      }
+    },
+    {
+      "type": "project",
+      "relations": {
+        "organization": {
+          "this": {}
+        },
+        "manager": {
+          "this": {}
+        },
+        "member": {
+          "this": {}
+        },
+        "can_add_user": {
+          "computedUserset": {
+            "relation": "manager"
+          }
+        },
+        "can_remove_user": {
+          "computedUserset": {
+            "relation": "manager"
+          }
+        },
+        "can_view_project": {
+          "union": {
+            "child": [
+              {
+                "computedUserset": {
+                  "relation": "manager"
+                }
+              },
+              {
+                "computedUserset": {
+                  "relation": "member"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "metadata": {
+        "relations": {
+          "organization": {
+            "directly_related_user_types": [
+              {
+                "type": "organization"
+              }
+            ]
+          },
+          "manager": {
+            "directly_related_user_types": [
+              {
+                "type": "user"
+              }
+            ]
+          },
+          "member": {
+            "directly_related_user_types": [
+              {
+                "type": "user"
+              }
+            ]
+          },
+          "can_add_user": {
+            "directly_related_user_types": []
+          },
+          "can_remove_user": {
+            "directly_related_user_types": []
+          },
+          "can_view_project": {
+            "directly_related_user_types": []
+          }
+        }
+      }
+    },
+    {
+      "type": "profile",
+      "relations": {
+        "owner": {
+          "this": {}
+        },
+        "can_view": {
+          "computedUserset": {
+            "relation": "owner"
+          }
+        },
+        "can_edit": {
+          "computedUserset": {
+            "relation": "owner"
+          }
+        }
+      },
+      "metadata": {
+        "relations": {
+          "owner": {
+            "directly_related_user_types": [
+              {
+                "type": "user"
+              }
+            ]
+          },
+          "can_view": {
+            "directly_related_user_types": []
+          },
+          "can_edit": {
+            "directly_related_user_types": []
+          }
+        }
+      }
+    }
+  ]
+}

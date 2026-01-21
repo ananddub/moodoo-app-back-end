@@ -3,7 +3,7 @@
 SELECT id, email, name, preferred_name, bio, avatar_url, created_at, updated_at FROM users WHERE email = $1;
 
 -- name: CreateUser :one
-INSERT INTO users (email, name,preferred_name, bio, avatar_url) VALUES ($1, $2, $3, $4, $5)
+INSERT INTO users (email, name,preferred_name, bio, avatar_url,is_verified) VALUES ($1, $2, $3, $4, $5,true)
 RETURNING id, email, name, preferred_name, bio, avatar_url, created_at, updated_at;
 
 -- name: UpdateUser :one
@@ -26,3 +26,6 @@ INSERT INTO JWTokens (user_id, token, expires_at) VALUES ($1, $2, $3) RETURNING 
 
 -- name: DeleteTokensByUserID :exec
 DELETE FROM JWTokens WHERE user_id = $1;
+
+-- name: GetUserByID :one
+SELECT id, email, name, preferred_name, bio, avatar_url, created_at, updated_at FROM users WHERE id = $1;

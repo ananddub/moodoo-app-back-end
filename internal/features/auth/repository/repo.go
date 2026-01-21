@@ -28,6 +28,10 @@ func (r *AuthRepository) GetUserByEmail(ctx context.Context, email string) (sqlc
 	return r.db.GetUserByEmail(ctx, email)
 }
 
+func (r *AuthRepository) GetUserByID(ctx context.Context, id pgtype.UUID) (sqlc.GetUserByIDRow, error) {
+	return r.db.GetUserByID(ctx, id)
+}
+
 func (r *AuthRepository) UpdateUser(ctx context.Context, user sqlc.UpdateUserParams) (sqlc.UpdateUserRow, error) {
 	return r.db.UpdateUser(ctx, user)
 }
