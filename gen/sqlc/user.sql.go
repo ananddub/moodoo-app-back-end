@@ -11,6 +11,60 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const createAdminUser = `-- name: CreateAdminUser :one
+INSERT INTO users (email, name, preferred_name, bio, avatar_url, is_verified, is_admin) VALUES ($1, $2, $3, $4, $5, true, true)
+RETURNING id, email, name, preferred_name, bio, avatar_url, is_verified, is_admin, is_active, is_deleted, created_at, updated_at
+`
+
+type CreateAdminUserParams struct {
+	Email         string      `json:"email"`
+	Name          string      `json:"name"`
+	PreferredName pgtype.Text `json:"preferred_name"`
+	Bio           pgtype.Text `json:"bio"`
+	AvatarUrl     pgtype.Text `json:"avatar_url"`
+}
+
+type CreateAdminUserRow struct {
+	ID            pgtype.UUID      `json:"id"`
+	Email         string           `json:"email"`
+	Name          string           `json:"name"`
+	PreferredName pgtype.Text      `json:"preferred_name"`
+	Bio           pgtype.Text      `json:"bio"`
+	AvatarUrl     pgtype.Text      `json:"avatar_url"`
+	IsVerified    pgtype.Bool      `json:"is_verified"`
+	IsAdmin       pgtype.Bool      `json:"is_admin"`
+	IsActive      pgtype.Bool      `json:"is_active"`
+	IsDeleted     pgtype.Bool      `json:"is_deleted"`
+	CreatedAt     pgtype.Timestamp `json:"created_at"`
+	UpdatedAt     pgtype.Timestamp `json:"updated_at"`
+}
+
+func (q *Queries) CreateAdminUser(ctx context.Context, arg CreateAdminUserParams) (CreateAdminUserRow, error) {
+	row := q.db.QueryRow(ctx, createAdminUser,
+		arg.Email,
+		arg.Name,
+		arg.PreferredName,
+		arg.Bio,
+		arg.AvatarUrl,
+	)
+	var i CreateAdminUserRow
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.Name,
+		&i.PreferredName,
+		&i.Bio,
+		&i.AvatarUrl,
+		&i.IsVerified,
+		&i.IsAdmin,
+		&i.IsActive,
+		&i.IsDeleted,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const createToken = `-- name: CreateToken :one
 INSERT INTO JWTokens (user_id, token, expires_at) VALUES ($1, $2, $3) RETURNING id, user_id, token, blacklisted, created_at, expires_at
 `
@@ -36,8 +90,8 @@ func (q *Queries) CreateToken(ctx context.Context, arg CreateTokenParams) (Jwtok
 }
 
 const createUser = `-- name: CreateUser :one
-INSERT INTO users (email, name,preferred_name, bio, avatar_url,is_verified) VALUES ($1, $2, $3, $4, $5,true)
-RETURNING id, email, name, preferred_name, bio, avatar_url, created_at, updated_at
+INSERT INTO users (email, name, preferred_name, bio, avatar_url, is_verified, is_admin) VALUES ($1, $2, $3, $4, $5, true, false)
+RETURNING id, email, name, preferred_name, bio, avatar_url, is_verified, is_admin, is_active, is_deleted, created_at, updated_at
 `
 
 type CreateUserParams struct {
@@ -55,6 +109,10 @@ type CreateUserRow struct {
 	PreferredName pgtype.Text      `json:"preferred_name"`
 	Bio           pgtype.Text      `json:"bio"`
 	AvatarUrl     pgtype.Text      `json:"avatar_url"`
+	IsVerified    pgtype.Bool      `json:"is_verified"`
+	IsAdmin       pgtype.Bool      `json:"is_admin"`
+	IsActive      pgtype.Bool      `json:"is_active"`
+	IsDeleted     pgtype.Bool      `json:"is_deleted"`
 	CreatedAt     pgtype.Timestamp `json:"created_at"`
 	UpdatedAt     pgtype.Timestamp `json:"updated_at"`
 }
@@ -75,6 +133,10 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (CreateU
 		&i.PreferredName,
 		&i.Bio,
 		&i.AvatarUrl,
+		&i.IsVerified,
+		&i.IsAdmin,
+		&i.IsActive,
+		&i.IsDeleted,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
@@ -102,7 +164,7 @@ func (q *Queries) GetRefreshToken(ctx context.Context, userID pgtype.UUID) (stri
 }
 
 const getUserByEmail = `-- name: GetUserByEmail :one
-SELECT id, email, name, preferred_name, bio, avatar_url, created_at, updated_at FROM users WHERE email = $1
+SELECT id, email, name, preferred_name, bio, avatar_url, is_verified, is_admin, is_active, is_deleted, created_at, updated_at FROM users WHERE email = $1
 `
 
 type GetUserByEmailRow struct {
@@ -112,6 +174,10 @@ type GetUserByEmailRow struct {
 	PreferredName pgtype.Text      `json:"preferred_name"`
 	Bio           pgtype.Text      `json:"bio"`
 	AvatarUrl     pgtype.Text      `json:"avatar_url"`
+	IsVerified    pgtype.Bool      `json:"is_verified"`
+	IsAdmin       pgtype.Bool      `json:"is_admin"`
+	IsActive      pgtype.Bool      `json:"is_active"`
+	IsDeleted     pgtype.Bool      `json:"is_deleted"`
 	CreatedAt     pgtype.Timestamp `json:"created_at"`
 	UpdatedAt     pgtype.Timestamp `json:"updated_at"`
 }
@@ -126,6 +192,10 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (GetUserByEm
 		&i.PreferredName,
 		&i.Bio,
 		&i.AvatarUrl,
+		&i.IsVerified,
+		&i.IsAdmin,
+		&i.IsActive,
+		&i.IsDeleted,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
@@ -133,7 +203,7 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (GetUserByEm
 }
 
 const getUserByID = `-- name: GetUserByID :one
-SELECT id, email, name, preferred_name, bio, avatar_url, created_at, updated_at FROM users WHERE id = $1
+SELECT id, email, name, preferred_name, bio, avatar_url, is_verified, is_admin, is_active, is_deleted, created_at, updated_at FROM users WHERE id = $1
 `
 
 type GetUserByIDRow struct {
@@ -143,6 +213,10 @@ type GetUserByIDRow struct {
 	PreferredName pgtype.Text      `json:"preferred_name"`
 	Bio           pgtype.Text      `json:"bio"`
 	AvatarUrl     pgtype.Text      `json:"avatar_url"`
+	IsVerified    pgtype.Bool      `json:"is_verified"`
+	IsAdmin       pgtype.Bool      `json:"is_admin"`
+	IsActive      pgtype.Bool      `json:"is_active"`
+	IsDeleted     pgtype.Bool      `json:"is_deleted"`
 	CreatedAt     pgtype.Timestamp `json:"created_at"`
 	UpdatedAt     pgtype.Timestamp `json:"updated_at"`
 }
@@ -157,6 +231,10 @@ func (q *Queries) GetUserByID(ctx context.Context, id pgtype.UUID) (GetUserByIDR
 		&i.PreferredName,
 		&i.Bio,
 		&i.AvatarUrl,
+		&i.IsVerified,
+		&i.IsAdmin,
+		&i.IsActive,
+		&i.IsDeleted,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
@@ -172,6 +250,22 @@ func (q *Queries) IsTokenBlacklisted(ctx context.Context, token string) (pgtype.
 	var blacklisted pgtype.Bool
 	err := row.Scan(&blacklisted)
 	return blacklisted, err
+}
+
+const isUserInAnyWorkspace = `-- name: IsUserInAnyWorkspace :one
+SELECT EXISTS (
+    SELECT 1 FROM workspace_members 
+    WHERE user_id = $1 
+    AND is_active = TRUE 
+    AND is_deleted = FALSE
+)
+`
+
+func (q *Queries) IsUserInAnyWorkspace(ctx context.Context, userID pgtype.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, isUserInAnyWorkspace, userID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
 }
 
 const updateBlacklistToken = `-- name: UpdateBlacklistToken :exec

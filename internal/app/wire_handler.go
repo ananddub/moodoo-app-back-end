@@ -1,0 +1,35 @@
+package app
+
+import (
+	"moodo/gen/sqlc"
+	"moodo/internal/config"
+	auth_http "moodo/internal/features/auth/delivery/http"
+	auth_repo "moodo/internal/features/auth/repository"
+	auth_service "moodo/internal/features/auth/service"
+	mood_http "moodo/internal/features/mood/delivery/http"
+	mood_repo "moodo/internal/features/mood/repository"
+	mood_service "moodo/internal/features/mood/service"
+	workspace_http "moodo/internal/features/workspace/delivery/http"
+	workspace_repo "moodo/internal/features/workspace/repository"
+	workspace_service "moodo/internal/features/workspace/service"
+	"moodo/internal/pkg/logger"
+)
+
+func NewAuthHandler(deps *Dependencies, queries *sqlc.Queries, cfg *config.Config) *auth_http.AuthHandler {
+	repo := auth_repo.NewAuthRepository(queries, deps.Redis)
+	service := auth_service.NewAuthService(repo, deps.Kafka, deps.Redis, cfg)
+	return auth_http.NewAuthHandler(service, logger.Log)
+}
+
+func NewWorkspaceHandler(deps *Dependencies, queries *sqlc.Queries) *workspace_http.WorkspaceHandler {
+	authRepo := auth_repo.NewAuthRepository(queries, deps.Redis)
+	repo := workspace_repo.NewWorkspaceRepository(queries, deps.OpenFGA)
+	service := workspace_service.NewWorkspaceService(repo, authRepo)
+	return workspace_http.NewWorkspaceHandler(service, logger.Log)
+}
+
+func NewMoodHandler(deps *Dependencies, queries *sqlc.Queries) *mood_http.MoodHandler {
+	repo := mood_repo.NewMoodRepository(queries)
+	service := mood_service.NewMoodService(repo)
+	return mood_http.NewMoodHandler(service, logger.Log)
+}

@@ -6,6 +6,7 @@ type SignUpRequest struct {
 	Email         string `json:"email" validate:"required,email"`
 	Name          string `json:"name" validate:"required,min=2"`
 	PreferredName string `json:"preferred_name"`
+	IsAdmin       bool   `json:"is_admin"`
 }
 
 type SignInRequest struct {
@@ -31,6 +32,7 @@ type UserProfile struct {
 	Name          string    `json:"name"`
 	PreferredName string    `json:"preferred_name"`
 	AvatarURL     string    `json:"avatar_url"`
+	IsAdmin       bool      `json:"is_admin"`
 	CreatedAt     time.Time `json:"created_at"`
 }
 
@@ -48,9 +50,9 @@ type SuccessResponse struct {
 }
 
 type ErrorResponse struct {
-	Status       string `json:"status" example:"error"`
-	Message      string `json:"message" example:"Something went wrong"`
-	Successfully bool   `json:"successfully" example:"false"`
+	Status       string       `json:"status" example:"error"`
+	Message      string       `json:"message" example:"Something went wrong"`
+	Successfully bool         `json:"successfully" example:"false"`
 	Error        *ErrorDetail `json:"error,omitempty"`
 }
 
@@ -61,8 +63,8 @@ type ErrorDetail struct {
 }
 
 type AuthSuccessResponse struct {
-	Status       string       `json:"status" example:"success"`
-	Message      string       `json:"message" example:"Authentication successful"`
-	Successfully bool         `json:"successfully" example:"true"`
+	Status       string        `json:"status" example:"success"`
+	Message      string        `json:"message" example:"Authentication successful"`
+	Successfully bool          `json:"successfully" example:"true"`
 	Data         *AuthResponse `json:"data"`
 }

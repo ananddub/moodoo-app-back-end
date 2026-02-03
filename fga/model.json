@@ -7,18 +7,12 @@
       "metadata": null
     },
     {
-      "type": "organization",
+      "type": "industry",
       "relations": {
-        "superadmin": {
-          "this": {}
-        },
         "admin": {
           "this": {}
         },
-        "member": {
-          "this": {}
-        },
-        "can_create_project": {
+        "can_create": {
           "union": {
             "child": [
               {
@@ -33,23 +27,25 @@
               }
             ]
           }
+        },
+        "member": {
+          "this": {}
+        },
+        "superadmin": {
+          "this": {}
         }
       },
       "metadata": {
         "relations": {
-          "superadmin": {
-            "directly_related_user_types": [
-              {
-                "type": "user"
-              }
-            ]
-          },
           "admin": {
             "directly_related_user_types": [
               {
                 "type": "user"
               }
             ]
+          },
+          "can_create": {
+            "directly_related_user_types": []
           },
           "member": {
             "directly_related_user_types": [
@@ -58,40 +54,112 @@
               }
             ]
           },
-          "can_create_project": {
-            "directly_related_user_types": []
+          "superadmin": {
+            "directly_related_user_types": [
+              {
+                "type": "user"
+              }
+            ]
           }
         }
       }
     },
     {
-      "type": "project",
+      "type": "mood",
       "relations": {
-        "organization": {
+        "admin": {
           "this": {}
         },
-        "manager": {
-          "this": {}
-        },
-        "member": {
-          "this": {}
-        },
-        "can_add_user": {
+        "can_insert": {
           "computedUserset": {
-            "relation": "manager"
+            "relation": "owner"
           }
         },
-        "can_remove_user": {
+        "can_update": {
           "computedUserset": {
-            "relation": "manager"
+            "relation": "owner"
           }
         },
-        "can_view_project": {
+        "can_view": {
           "union": {
             "child": [
               {
                 "computedUserset": {
-                  "relation": "manager"
+                  "relation": "admin"
+                }
+              },
+              {
+                "computedUserset": {
+                  "relation": "owner"
+                }
+              }
+            ]
+          }
+        },
+        "owner": {
+          "this": {}
+        }
+      },
+      "metadata": {
+        "relations": {
+          "admin": {
+            "directly_related_user_types": [
+              {
+                "type": "user"
+              }
+            ]
+          },
+          "can_insert": {
+            "directly_related_user_types": []
+          },
+          "can_update": {
+            "directly_related_user_types": []
+          },
+          "can_view": {
+            "directly_related_user_types": []
+          },
+          "owner": {
+            "directly_related_user_types": [
+              {
+                "type": "user"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "type": "workspace",
+      "relations": {
+        "admin": {
+          "this": {}
+        },
+        "can_invite": {
+          "computedUserset": {
+            "relation": "admin"
+          }
+        },
+        "can_remove": {
+          "computedUserset": {
+            "relation": "admin"
+          }
+        },
+        "can_update": {
+          "computedUserset": {
+            "relation": "admin"
+          }
+        },
+        "can_view_analysis": {
+          "computedUserset": {
+            "relation": "admin"
+          }
+        },
+        "can_view": {
+          "union": {
+            "child": [
+              {
+                "computedUserset": {
+                  "relation": "admin"
                 }
               },
               {
@@ -101,23 +169,37 @@
               }
             ]
           }
+        },
+        "member": {
+          "this": {}
+        },
+        "organization": {
+          "this": {}
         }
       },
       "metadata": {
         "relations": {
-          "organization": {
-            "directly_related_user_types": [
-              {
-                "type": "organization"
-              }
-            ]
-          },
-          "manager": {
+          "admin": {
             "directly_related_user_types": [
               {
                 "type": "user"
               }
             ]
+          },
+          "can_invite": {
+            "directly_related_user_types": []
+          },
+          "can_remove": {
+            "directly_related_user_types": []
+          },
+          "can_update": {
+            "directly_related_user_types": []
+          },
+          "can_view_analysis": {
+            "directly_related_user_types": []
+          },
+          "can_view": {
+            "directly_related_user_types": []
           },
           "member": {
             "directly_related_user_types": [
@@ -126,14 +208,12 @@
               }
             ]
           },
-          "can_add_user": {
-            "directly_related_user_types": []
-          },
-          "can_remove_user": {
-            "directly_related_user_types": []
-          },
-          "can_view_project": {
-            "directly_related_user_types": []
+          "organization": {
+            "directly_related_user_types": [
+              {
+                "type": "industry"
+              }
+            ]
           }
         }
       }
@@ -141,34 +221,34 @@
     {
       "type": "profile",
       "relations": {
+        "can_delete": {
+          "computedUserset": {
+            "relation": "owner"
+          }
+        },
+        "can_update": {
+          "computedUserset": {
+            "relation": "owner"
+          }
+        },
         "owner": {
           "this": {}
-        },
-        "can_view": {
-          "computedUserset": {
-            "relation": "owner"
-          }
-        },
-        "can_edit": {
-          "computedUserset": {
-            "relation": "owner"
-          }
         }
       },
       "metadata": {
         "relations": {
+          "can_delete": {
+            "directly_related_user_types": []
+          },
+          "can_update": {
+            "directly_related_user_types": []
+          },
           "owner": {
             "directly_related_user_types": [
               {
                 "type": "user"
               }
             ]
-          },
-          "can_view": {
-            "directly_related_user_types": []
-          },
-          "can_edit": {
-            "directly_related_user_types": []
           }
         }
       }

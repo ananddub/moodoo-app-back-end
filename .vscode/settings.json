@@ -1,0 +1,10 @@
+{
+    "go.testFlags": ["-v"],
+    "go.testTimeout": "30s",
+    "go.buildOnSave": "off",
+    "go.lintOnSave": "off",
+    "go.vetOnSave": "off",
+    "go.useLanguageServer": true,
+    "go.testExplorer.enable": false,
+    "go.testExplorer.showDynamicSubtestsInEditor": false
+}

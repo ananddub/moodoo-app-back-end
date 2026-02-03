@@ -17,6 +17,14 @@ type Jwtoken struct {
 	ExpiresAt   pgtype.Timestamp `json:"expires_at"`
 }
 
+type Mood struct {
+	ID        int32            `json:"id"`
+	Name      string           `json:"name"`
+	RangeX    []int32          `json:"range_x"`
+	RangeY    []int32          `json:"range_y"`
+	CreatedAt pgtype.Timestamp `json:"created_at"`
+}
+
 type User struct {
 	ID            pgtype.UUID      `json:"id"`
 	Email         string           `json:"email"`
@@ -24,8 +32,45 @@ type User struct {
 	PreferredName pgtype.Text      `json:"preferred_name"`
 	IsVerified    pgtype.Bool      `json:"is_verified"`
 	IsBlacklisted pgtype.Bool      `json:"is_blacklisted"`
+	IsActive      pgtype.Bool      `json:"is_active"`
+	IsDeleted     pgtype.Bool      `json:"is_deleted"`
+	IsAdmin       pgtype.Bool      `json:"is_admin"`
 	Bio           pgtype.Text      `json:"bio"`
 	AvatarUrl     pgtype.Text      `json:"avatar_url"`
 	CreatedAt     pgtype.Timestamp `json:"created_at"`
 	UpdatedAt     pgtype.Timestamp `json:"updated_at"`
+}
+
+type UserMoodo struct {
+	ID                 int32            `json:"id"`
+	WorkspaceMembersID pgtype.UUID      `json:"workspace_members_id"`
+	X                  int32            `json:"x"`
+	Y                  int32            `json:"y"`
+	CreatedAt          pgtype.Timestamp `json:"created_at"`
+	UpdatedAt          pgtype.Timestamp `json:"updated_at"`
+}
+
+type Workspace struct {
+	ID          pgtype.UUID        `json:"id"`
+	Name        string             `json:"name"`
+	Slug        string             `json:"slug"`
+	Description pgtype.Text        `json:"description"`
+	LogoUrl     pgtype.Text        `json:"logo_url"`
+	IsActive    pgtype.Bool        `json:"is_active"`
+	CreatedAt   pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
+	MaxUsers    pgtype.Int4        `json:"max_users"`
+}
+
+type WorkspaceMember struct {
+	ID          pgtype.UUID        `json:"id"`
+	WorkspaceID pgtype.UUID        `json:"workspace_id"`
+	UserID      pgtype.UUID        `json:"user_id"`
+	IsRequested pgtype.Bool        `json:"is_requested"`
+	IsAccepted  pgtype.Bool        `json:"is_accepted"`
+	IsRejected  pgtype.Bool        `json:"is_rejected"`
+	IsActive    pgtype.Bool        `json:"is_active"`
+	IsDeleted   pgtype.Bool        `json:"is_deleted"`
+	CreatedAt   pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
 }

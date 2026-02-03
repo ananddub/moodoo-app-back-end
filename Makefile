@@ -46,10 +46,19 @@ docs-dev: openapi3
 
 # Docker commands
 docker-up:
-	docker-compose up -d
+	docker compose up -d
 
 docker-down:
 	docker-compose down
 
 chrome:
-	google-chrome --disable-web-security --user-data-dir=/tmp/chrome_dev http://localhost:3000/playground
+	google-chrome --disable-web-security --user-data-dir=/tmp/chrome_dev http://localhost:3002/playground
+
+build:
+	go build -o moodo cmd/main.go
+
+run-no:
+	go run cmd/main.go
+
+test:
+	go test ./... -v

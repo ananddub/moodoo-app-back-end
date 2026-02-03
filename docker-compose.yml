@@ -5,6 +5,7 @@ networks:
     driver: bridge
 
 services:
+
   postgres:
     image: postgres:17
     container_name: postgres
@@ -61,14 +62,15 @@ services:
       - OPENFGA_DATASTORE_URI=postgres://postgres:password@postgres:5432/postgres?sslmode=disable
       - OPENFGA_LOG_FORMAT=json
       - OPENFGA_PLAYGROUND_ENABLED=true
-      - OPENFGA_PLAYGROUND_PORT=3000
-    command: run --playground-enabled --playground-port 3000 --http-cors-allowed-origins "*" --http-addr 0.0.0.0:8080
+      - OPENFGA_PLAYGROUND_PORT=3002
+    command: run --playground-enabled --playground-port 3002 --http-cors-allowed-origins "*" --http-addr 0.0.0.0:8080
     networks:
       - openfga
     ports:
       - "8080:8080"   # HTTP API
       - "8081:8081"   # gRPC
-      - "3000:3000"   # Playground
+      - "3002:3002"   # Playground
+    restart: unless-stopped
 
   redpanda:
     image: redpandadata/redpanda:v23.3.10
@@ -128,3 +130,4 @@ volumes:
   postgres_data:
   redis_data:
   redpanda_data:
+

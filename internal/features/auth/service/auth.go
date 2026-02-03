@@ -14,9 +14,9 @@ import (
 	"github.com/redis/go-redis/v9"
 
 	"moodo/gen/sqlc"
-	"moodo/internal/common/jwt"
 	"moodo/internal/config"
 	auth_dto "moodo/internal/features/auth/dto"
+	"moodo/internal/pkg/jwt"
 
 	go_jwt "github.com/golang-jwt/jwt/v5"
 )
@@ -24,10 +24,12 @@ import (
 type AuthRepository interface {
 	GetUserByEmail(ctx context.Context, email string) (sqlc.GetUserByEmailRow, error)
 	CreateUser(ctx context.Context, arg sqlc.CreateUserParams) (sqlc.CreateUserRow, error)
+	CreateAdminUser(ctx context.Context, arg sqlc.CreateAdminUserParams) (sqlc.CreateAdminUserRow, error)
 	CreateToken(ctx context.Context, arg sqlc.CreateTokenParams) (sqlc.Jwtoken, error)
 	IsTokenBlacklisted(ctx context.Context, token string) (pgtype.Bool, error)
 	BlacklistToken(ctx context.Context, token string) error
 	GetUserByID(ctx context.Context, id pgtype.UUID) (sqlc.GetUserByIDRow, error)
+	IsUserInAnyWorkspace(ctx context.Context, userID pgtype.UUID) (bool, error)
 }
 
 type AuthService struct {
@@ -61,11 +63,14 @@ const (
 
 // ---- Business Logic ----
 
-func (s *AuthService) RequestSignUp(ctx context.Context, req auth_dto.SignUpRequest) error {
+func (s *AuthService) RequestAdminSignUp(ctx context.Context, req auth_dto.SignUpRequest) error {
 	_, err := s.repo.GetUserByEmail(ctx, req.Email)
 	if err == nil {
 		return errors.New("user already exists")
 	}
+
+	// Force IsAdmin to true for this flow
+	req.IsAdmin = true
 
 	// 2. Generate OTP
 	otp := generateOTP()
@@ -76,7 +81,7 @@ func (s *AuthService) RequestSignUp(ctx context.Context, req auth_dto.SignUpRequ
 		return err
 	}
 
-	// 4. Store Pending User Data in Redis (for retrieval after verification)
+	// 4. Store Pending User Data in Redis
 	pendingKey := fmt.Sprintf("AUTH:PENDING:%s", req.Email)
 	pendingData, _ := json.Marshal(req)
 	if err := s.redis.Set(ctx, pendingKey, pendingData, PendingTTL).Err(); err != nil {
@@ -101,25 +106,58 @@ func (s *AuthService) RequestSignUp(ctx context.Context, req auth_dto.SignUpRequ
 
 func (s *AuthService) RequestSignIn(ctx context.Context, req auth_dto.SignInRequest) error {
 	// 1. Check if user exists
-	_, err := s.repo.GetUserByEmail(ctx, req.Email)
+	user, err := s.repo.GetUserByEmail(ctx, req.Email)
 	if err != nil {
 		return errors.New("user not found")
 	}
 
-	// 2. Generate OTP
+	// 2. Check if admin
+	if user.IsAdmin.Bool {
+		return errors.New("admin users must use /auth/admin/signin")
+	}
+
+	// 3. Check workspace membership
+	inWorkspace, err := s.repo.IsUserInAnyWorkspace(ctx, user.ID)
+	if err != nil {
+		return fmt.Errorf("failed to check workspace membership: %w", err)
+	}
+	if !inWorkspace {
+		return errors.New("user not invited to any workspace")
+	}
+
+	return s.sendOTP(ctx, req.Email, "SIGNIN")
+}
+
+func (s *AuthService) RequestAdminSignIn(ctx context.Context, req auth_dto.SignInRequest) error {
+	// 1. Check if user exists
+	user, err := s.repo.GetUserByEmail(ctx, req.Email)
+	if err != nil {
+		return errors.New("user not found")
+	}
+
+	// 2. Check if admin
+	if !user.IsAdmin.Bool {
+		return errors.New("not an admin user")
+	}
+
+	return s.sendOTP(ctx, req.Email, "SIGNIN")
+}
+
+func (s *AuthService) sendOTP(ctx context.Context, email, msgType string) error {
+	// Generate OTP
 	otp := generateOTP()
 
-	// 3. Store OTP in Redis
-	otpKey := fmt.Sprintf("AUTH:OTP:%s", req.Email)
+	// Store OTP in Redis
+	otpKey := fmt.Sprintf("AUTH:OTP:%s", email)
 	if err := s.redis.Set(ctx, otpKey, otp, OtpTTL).Err(); err != nil {
 		return err
 	}
 
-	// 4. Send OTP via Kafka
+	// Send OTP via Kafka
 	msgPayload := map[string]string{
-		"email": req.Email,
+		"email": email,
 		"otp":   otp,
-		"type":  "SIGNIN",
+		"type":  msgType,
 	}
 	payloadBytes, _ := json.Marshal(msgPayload)
 
@@ -127,7 +165,7 @@ func (s *AuthService) RequestSignIn(ctx context.Context, req auth_dto.SignInRequ
 		Topic: KafkaTopic,
 		Value: sarama.StringEncoder(payloadBytes),
 	}
-	_, _, err = s.kafkaProducer.SendMessage(msg)
+	_, _, err := s.kafkaProducer.SendMessage(msg)
 	return err
 }
 
@@ -142,13 +180,11 @@ func (s *AuthService) VerifyOTP(ctx context.Context, req auth_dto.VerifyRequest)
 		return nil, errors.New("incorrect OTP")
 	}
 
-	// 2. Check if this is a pending signup or existing user
 	var user sqlc.GetUserByEmailRow
 	var userID pgtype.UUID
 
 	user, err = s.repo.GetUserByEmail(ctx, req.Email)
 	if err != nil {
-		// User not found, try to find pending signup data
 		pendingKey := fmt.Sprintf("AUTH:PENDING:%s", req.Email)
 		pendingData, err := s.redis.Get(ctx, pendingKey).Result()
 		if err != nil {
@@ -158,43 +194,63 @@ func (s *AuthService) VerifyOTP(ctx context.Context, req auth_dto.VerifyRequest)
 		var signUpReq auth_dto.SignUpRequest
 		json.Unmarshal([]byte(pendingData), &signUpReq)
 
-		// Create new User
-		newUser, err := s.repo.CreateUser(ctx, sqlc.CreateUserParams{
-			Email:         signUpReq.Email,
-			Name:          signUpReq.Name,
-			PreferredName: pgtype.Text{String: signUpReq.PreferredName, Valid: signUpReq.PreferredName != ""},
-			Bio:           pgtype.Text{String: "", Valid: false}, // Default
-			AvatarUrl:     pgtype.Text{String: "", Valid: false},
-		})
-		if err != nil {
-			return nil, fmt.Errorf("failed to create user: %w", err)
+		if signUpReq.IsAdmin {
+			newUser, err := s.repo.CreateAdminUser(ctx, sqlc.CreateAdminUserParams{
+				Email:         signUpReq.Email,
+				Name:          signUpReq.Name,
+				PreferredName: pgtype.Text{String: signUpReq.PreferredName, Valid: signUpReq.PreferredName != ""},
+				Bio:           pgtype.Text{String: "", Valid: false}, // Default
+				AvatarUrl:     pgtype.Text{String: "", Valid: false},
+			})
+			if err != nil {
+				return nil, fmt.Errorf("failed to create admin user: %w", err)
+			}
+			user = sqlc.GetUserByEmailRow{
+				ID:        newUser.ID,
+				Email:     newUser.Email,
+				Name:      newUser.Name,
+				Bio:       newUser.Bio,
+				AvatarUrl: newUser.AvatarUrl,
+				IsAdmin:   newUser.IsAdmin,
+				CreatedAt: newUser.CreatedAt,
+				UpdatedAt: newUser.UpdatedAt,
+			}
+			userID = newUser.ID
+		} else {
+			newUser, err := s.repo.CreateUser(ctx, sqlc.CreateUserParams{
+				Email:         signUpReq.Email,
+				Name:          signUpReq.Name,
+				PreferredName: pgtype.Text{String: signUpReq.PreferredName, Valid: signUpReq.PreferredName != ""},
+				Bio:           pgtype.Text{String: "", Valid: false}, // Default
+				AvatarUrl:     pgtype.Text{String: "", Valid: false},
+			})
+			if err != nil {
+				return nil, fmt.Errorf("failed to create user: %w", err)
+			}
+			user = sqlc.GetUserByEmailRow{
+				ID:        newUser.ID,
+				Email:     newUser.Email,
+				Name:      newUser.Name,
+				Bio:       newUser.Bio,
+				AvatarUrl: newUser.AvatarUrl,
+				IsAdmin:   newUser.IsAdmin,
+				CreatedAt: newUser.CreatedAt,
+				UpdatedAt: newUser.UpdatedAt,
+			}
+			userID = newUser.ID
 		}
 
-		user = sqlc.GetUserByEmailRow{
-			ID:        newUser.ID,
-			Email:     newUser.Email,
-			Name:      newUser.Name,
-			Bio:       newUser.Bio,
-			AvatarUrl: newUser.AvatarUrl,
-			CreatedAt: newUser.CreatedAt,
-			UpdatedAt: newUser.UpdatedAt,
-		}
-		userID = newUser.ID
-
-		// Cleanup pending
 		s.redis.Del(ctx, pendingKey)
 	} else {
 		userID = user.ID
 	}
 
-	// 3. Generate Tokens
 	userIDStr := fmt.Sprintf("%x", userID.Bytes) // UUID to string
 	tokens, err := jwt.GenerateToken(userIDStr, s.cfg.JWT.Access.Expiry, s.cfg.JWT.Refresh.Expiry, s.cfg.JWT.Secret)
 	if err != nil {
 		return nil, err
 	}
 
-	// 4. Store Refresh Token in DB
 	_, err = s.repo.CreateToken(ctx, sqlc.CreateTokenParams{
 		UserID:    userID,
 		Token:     tokens.RefreshToken,
@@ -217,6 +273,7 @@ func (s *AuthService) VerifyOTP(ctx context.Context, req auth_dto.VerifyRequest)
 			Name:          user.Name,
 			PreferredName: user.PreferredName.String,
 			AvatarURL:     user.AvatarUrl.String,
+			IsAdmin:       user.IsAdmin.Bool,
 			CreatedAt:     user.CreatedAt.Time,
 		},
 	}, nil
@@ -305,6 +362,7 @@ func (s *AuthService) WhoAmI(ctx context.Context, userID string) (*auth_dto.User
 		Name:          user.Name,
 		PreferredName: user.PreferredName.String,
 		AvatarURL:     user.AvatarUrl.String,
+		IsAdmin:       user.IsAdmin.Bool,
 		CreatedAt:     user.CreatedAt.Time,
 	}, nil
 }

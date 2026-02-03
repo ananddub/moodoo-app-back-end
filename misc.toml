@@ -1,0 +1,12 @@
+[tools]
+go = '1.25.6'
+
+[env]
+GO111MODULE = 'on'
+NAME="ANANDKUMARDUBEY"
+
+[run]
+args = ["run", "cmd/main.go"]
+[task]
+build = ["make build"]
+test = ["make test"]

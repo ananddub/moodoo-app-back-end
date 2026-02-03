@@ -1,5 +1,97 @@
 basePath: /api/v1
 definitions:
+  moodo_internal_api_dto.Empty:
+    type: object
+  moodo_internal_api_dto.Response-array_moodo_internal_features_mood_dto_MoodResponse:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/moodo_internal_features_mood_dto.MoodResponse'
+        type: array
+      error: {}
+      message:
+        type: string
+      status:
+        type: string
+      successfully:
+        type: boolean
+    type: object
+  moodo_internal_api_dto.Response-array_moodo_internal_features_workspace_dto_InvitationResponse:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/moodo_internal_features_workspace_dto.InvitationResponse'
+        type: array
+      error: {}
+      message:
+        type: string
+      status:
+        type: string
+      successfully:
+        type: boolean
+    type: object
+  moodo_internal_api_dto.Response-array_moodo_internal_features_workspace_dto_WorkspaceResponse:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/moodo_internal_features_workspace_dto.WorkspaceResponse'
+        type: array
+      error: {}
+      message:
+        type: string
+      status:
+        type: string
+      successfully:
+        type: boolean
+    type: object
+  moodo_internal_api_dto.Response-moodo_internal_api_dto_Empty:
+    properties:
+      data:
+        $ref: '#/definitions/moodo_internal_api_dto.Empty'
+      error: {}
+      message:
+        type: string
+      status:
+        type: string
+      successfully:
+        type: boolean
+    type: object
+  moodo_internal_api_dto.Response-moodo_internal_features_mood_dto_MoodAnalysis:
+    properties:
+      data:
+        $ref: '#/definitions/moodo_internal_features_mood_dto.MoodAnalysis'
+      error: {}
+      message:
+        type: string
+      status:
+        type: string
+      successfully:
+        type: boolean
+    type: object
+  moodo_internal_api_dto.Response-moodo_internal_features_mood_dto_MoodResponse:
+    properties:
+      data:
+        $ref: '#/definitions/moodo_internal_features_mood_dto.MoodResponse'
+      error: {}
+      message:
+        type: string
+      status:
+        type: string
+      successfully:
+        type: boolean
+    type: object
+  moodo_internal_api_dto.Response-moodo_internal_features_workspace_dto_WorkspaceResponse:
+    properties:
+      data:
+        $ref: '#/definitions/moodo_internal_features_workspace_dto.WorkspaceResponse'
+      error: {}
+      message:
+        type: string
+      status:
+        type: string
+      successfully:
+        type: boolean
+    type: object
   moodo_internal_features_auth_dto.AuthResponse:
     properties:
       access_token:
@@ -73,6 +165,8 @@ definitions:
     properties:
       email:
         type: string
+      is_admin:
+        type: boolean
       name:
         minLength: 2
         type: string
@@ -104,6 +198,8 @@ definitions:
         type: string
       id:
         type: string
+      is_admin:
+        type: boolean
       name:
         type: string
       preferred_name:
@@ -119,6 +215,154 @@ definitions:
     - email
     - otp
     type: object
+  moodo_internal_features_mood_dto.MemberMoodSummary:
+    properties:
+      average_x:
+        type: number
+      average_y:
+        type: number
+      entry_count:
+        type: integer
+      mood_name:
+        type: string
+      user_id:
+        type: string
+      user_name:
+        type: string
+    type: object
+  moodo_internal_features_mood_dto.MoodAnalysis:
+    properties:
+      average_x:
+        type: number
+      average_y:
+        type: number
+      distribution:
+        additionalProperties:
+          type: integer
+        type: object
+      end_date:
+        type: string
+      member_moods:
+        items:
+          $ref: '#/definitions/moodo_internal_features_mood_dto.MemberMoodSummary'
+        type: array
+      mood_name:
+        description: Based on avg x,y
+        type: string
+      period:
+        description: '"weekly" or "monthly"'
+        type: string
+      start_date:
+        type: string
+      total_entries:
+        type: integer
+    type: object
+  moodo_internal_features_mood_dto.MoodResponse:
+    properties:
+      created_at:
+        type: string
+      id:
+        type: integer
+      mood_name:
+        type: string
+      x:
+        type: integer
+      "y":
+        type: integer
+    type: object
+  moodo_internal_features_mood_dto.SubmitMoodRequest:
+    properties:
+      x:
+        maximum: 10
+        minimum: 0
+        type: integer
+      "y":
+        maximum: 10
+        minimum: 0
+        type: integer
+    required:
+    - x
+    - "y"
+    type: object
+  moodo_internal_features_workspace_dto.CreateWorkspaceRequest:
+    properties:
+      description:
+        maxLength: 255
+        type: string
+      logo_url:
+        type: string
+      name:
+        maxLength: 50
+        minLength: 3
+        type: string
+      slug:
+        maxLength: 50
+        minLength: 3
+        type: string
+    required:
+    - name
+    - slug
+    type: object
+  moodo_internal_features_workspace_dto.InvitationResponse:
+    properties:
+      id:
+        type: string
+      invited_at:
+        type: string
+      logo_url:
+        type: string
+      name:
+        type: string
+      slug:
+        type: string
+    type: object
+  moodo_internal_features_workspace_dto.InviteMembersRequest:
+    properties:
+      emails:
+        items:
+          type: string
+        minItems: 1
+        type: array
+    required:
+    - emails
+    type: object
+  moodo_internal_features_workspace_dto.WorkspaceResponse:
+    properties:
+      created_at:
+        type: string
+      description:
+        type: string
+      id:
+        type: string
+      is_active:
+        type: boolean
+      logo_url:
+        type: string
+      name:
+        type: string
+      role:
+        description: '"admin" or "member"'
+        type: string
+      slug:
+        type: string
+      stats:
+        $ref: '#/definitions/moodo_internal_features_workspace_dto.WorkspaceStats'
+      updated_at:
+        type: string
+    type: object
+  moodo_internal_features_workspace_dto.WorkspaceStats:
+    properties:
+      accepted_members:
+        type: integer
+      max_users:
+        type: integer
+      pending_members:
+        type: integer
+      rejected_members:
+        type: integer
+      total_members:
+        type: integer
+    type: object
 info:
   contact:
     email: support@moodo.com
@@ -131,6 +375,66 @@ info:
   title: Moodo API
   version: "1.0"
 paths:
+  /auth/admin/signin:
+    post:
+      consumes:
+      - application/json
+      description: Initiate admin sign in flow, sends OTP to email
+      parameters:
+      - description: SignIn Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/moodo_internal_features_auth_dto.SignInRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OTP sent successfully
+          schema:
+            $ref: '#/definitions/moodo_internal_features_auth_dto.SuccessResponse'
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/moodo_internal_features_auth_dto.ErrorResponse'
+        "401":
+          description: User not found
+          schema:
+            $ref: '#/definitions/moodo_internal_features_auth_dto.ErrorResponse'
+      summary: Sign in admin user
+      tags:
+      - Auth
+  /auth/admin/signup:
+    post:
+      consumes:
+      - application/json
+      description: Initiate admin sign up flow, sends OTP to email
+      parameters:
+      - description: SignUp Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/moodo_internal_features_auth_dto.SignUpRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OTP sent successfully
+          schema:
+            $ref: '#/definitions/moodo_internal_features_auth_dto.SuccessResponse'
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/moodo_internal_features_auth_dto.ErrorResponse'
+        "500":
+          description: Internal server error
+          schema:
+            $ref: '#/definitions/moodo_internal_features_auth_dto.ErrorResponse'
+      summary: Register a new admin user
+      tags:
+      - Auth
   /auth/logout:
     post:
       consumes:
@@ -221,36 +525,6 @@ paths:
       summary: Sign in existing user
       tags:
       - Auth
-  /auth/signup:
-    post:
-      consumes:
-      - application/json
-      description: Initiate sign up flow, sends OTP to email
-      parameters:
-      - description: SignUp Request
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/moodo_internal_features_auth_dto.SignUpRequest'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OTP sent successfully
-          schema:
-            $ref: '#/definitions/moodo_internal_features_auth_dto.SuccessResponse'
-        "400":
-          description: Invalid request
-          schema:
-            $ref: '#/definitions/moodo_internal_features_auth_dto.ErrorResponse'
-        "500":
-          description: Internal server error
-          schema:
-            $ref: '#/definitions/moodo_internal_features_auth_dto.ErrorResponse'
-      summary: Register a new user
-      tags:
-      - Auth
   /auth/verify:
     post:
       consumes:
@@ -304,6 +578,237 @@ paths:
       summary: Get Current User Profile
       tags:
       - Auth
+  /workspaces:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/moodo_internal_api_dto.Response-array_moodo_internal_features_workspace_dto_WorkspaceResponse'
+      summary: List user's workspaces
+      tags:
+      - Workspace
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Create Workspace Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/moodo_internal_features_workspace_dto.CreateWorkspaceRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/moodo_internal_api_dto.Response-moodo_internal_features_workspace_dto_WorkspaceResponse'
+      summary: Create a new workspace
+      tags:
+      - Workspace
+  /workspaces/{id}:
+    get:
+      parameters:
+      - description: Workspace ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/moodo_internal_api_dto.Response-moodo_internal_features_workspace_dto_WorkspaceResponse'
+      summary: Get workspace details
+      tags:
+      - Workspace
+  /workspaces/{id}/invitations/accept:
+    post:
+      parameters:
+      - description: Workspace ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/moodo_internal_api_dto.Response-moodo_internal_api_dto_Empty'
+      summary: Accept workspace invitation
+      tags:
+      - Workspace
+  /workspaces/{id}/invitations/reject:
+    post:
+      parameters:
+      - description: Workspace ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/moodo_internal_api_dto.Response-moodo_internal_api_dto_Empty'
+      summary: Reject workspace invitation
+      tags:
+      - Workspace
+  /workspaces/{id}/members:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Workspace ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Invite Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/moodo_internal_features_workspace_dto.InviteMembersRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/moodo_internal_api_dto.Response-moodo_internal_api_dto_Empty'
+      summary: Invite members to workspace
+      tags:
+      - Workspace
+  /workspaces/{id}/members/{userId}:
+    delete:
+      parameters:
+      - description: Workspace ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: User ID to remove
+        in: path
+        name: userId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/moodo_internal_api_dto.Response-moodo_internal_api_dto_Empty'
+      summary: Remove member from workspace
+      tags:
+      - Workspace
+  /workspaces/{id}/mood:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Workspace ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Mood Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/moodo_internal_features_mood_dto.SubmitMoodRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/moodo_internal_api_dto.Response-moodo_internal_features_mood_dto_MoodResponse'
+      summary: Submit a mood entry
+      tags:
+      - Mood
+  /workspaces/{id}/mood/analysis/monthly:
+    get:
+      parameters:
+      - description: Workspace ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/moodo_internal_api_dto.Response-moodo_internal_features_mood_dto_MoodAnalysis'
+      summary: Get monthly mood analysis for workspace
+      tags:
+      - Mood
+  /workspaces/{id}/mood/analysis/weekly:
+    get:
+      parameters:
+      - description: Workspace ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/moodo_internal_api_dto.Response-moodo_internal_features_mood_dto_MoodAnalysis'
+      summary: Get weekly mood analysis for workspace
+      tags:
+      - Mood
+  /workspaces/{id}/mood/me:
+    get:
+      parameters:
+      - description: Workspace ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Limit (default 50)
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/moodo_internal_api_dto.Response-array_moodo_internal_features_mood_dto_MoodResponse'
+      summary: Get my mood history
+      tags:
+      - Mood
+  /workspaces/invitations:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/moodo_internal_api_dto.Response-array_moodo_internal_features_workspace_dto_InvitationResponse'
+      summary: List pending invitations
+      tags:
+      - Workspace
 securityDefinitions:
   BearerAuth:
     description: Type "Bearer" followed by a space and JWT token.

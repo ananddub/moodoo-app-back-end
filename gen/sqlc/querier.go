@@ -11,15 +11,41 @@ import (
 )
 
 type Querier interface {
+	AcceptWorkspaceInvitation(ctx context.Context, arg AcceptWorkspaceInvitationParams) (AcceptWorkspaceInvitationRow, error)
+	AddWorkspaceMember(ctx context.Context, arg AddWorkspaceMemberParams) (AddWorkspaceMemberRow, error)
+	CheckSlugExists(ctx context.Context, slug string) (bool, error)
+	CreateAdminUser(ctx context.Context, arg CreateAdminUserParams) (CreateAdminUserRow, error)
 	CreateToken(ctx context.Context, arg CreateTokenParams) (Jwtoken, error)
 	CreateUser(ctx context.Context, arg CreateUserParams) (CreateUserRow, error)
+	CreateUserMood(ctx context.Context, arg CreateUserMoodParams) (UserMoodo, error)
+	CreateWorkspace(ctx context.Context, arg CreateWorkspaceParams) (CreateWorkspaceRow, error)
 	DeleteTokensByUserID(ctx context.Context, userID pgtype.UUID) error
+	GetAllMoods(ctx context.Context) ([]Mood, error)
+	GetMemberMoodAggregates(ctx context.Context, arg GetMemberMoodAggregatesParams) ([]GetMemberMoodAggregatesRow, error)
+	GetMoodWithXandY(ctx context.Context, arg GetMoodWithXandYParams) (Mood, error)
+	GetPendingInvitations(ctx context.Context, userID pgtype.UUID) ([]GetPendingInvitationsRow, error)
+	GetRawAllUserMoodo(ctx context.Context) ([]UserMoodo, error)
+	GetRawUserMoodByWorkSpaceMember(ctx context.Context, workspaceMembersID pgtype.UUID) ([]UserMoodo, error)
 	GetRefreshToken(ctx context.Context, userID pgtype.UUID) (string, error)
 	GetUserByEmail(ctx context.Context, email string) (GetUserByEmailRow, error)
 	GetUserByID(ctx context.Context, id pgtype.UUID) (GetUserByIDRow, error)
+	GetUserMoodHistory(ctx context.Context, arg GetUserMoodHistoryParams) ([]GetUserMoodHistoryRow, error)
+	GetWorkspaceByID(ctx context.Context, id pgtype.UUID) (GetWorkspaceByIDRow, error)
+	GetWorkspaceBySlug(ctx context.Context, slug string) (GetWorkspaceBySlugRow, error)
+	GetWorkspaceMemberID(ctx context.Context, arg GetWorkspaceMemberIDParams) (pgtype.UUID, error)
+	GetWorkspaceMembers(ctx context.Context, workspaceID pgtype.UUID) ([]GetWorkspaceMembersRow, error)
+	GetWorkspaceMoodAggregates(ctx context.Context, arg GetWorkspaceMoodAggregatesParams) (GetWorkspaceMoodAggregatesRow, error)
+	GetWorkspaceMoodsByDateRange(ctx context.Context, arg GetWorkspaceMoodsByDateRangeParams) ([]GetWorkspaceMoodsByDateRangeRow, error)
+	GetWorkspaceStats(ctx context.Context, workspaceID pgtype.UUID) (GetWorkspaceStatsRow, error)
+	GetWorkspacesByUserID(ctx context.Context, userID pgtype.UUID) ([]GetWorkspacesByUserIDRow, error)
+	InviteWorkspaceMember(ctx context.Context, arg InviteWorkspaceMemberParams) (InviteWorkspaceMemberRow, error)
 	IsTokenBlacklisted(ctx context.Context, token string) (pgtype.Bool, error)
+	IsUserInAnyWorkspace(ctx context.Context, userID pgtype.UUID) (bool, error)
+	RejectWorkspaceInvitation(ctx context.Context, arg RejectWorkspaceInvitationParams) (RejectWorkspaceInvitationRow, error)
+	RemoveWorkspaceMember(ctx context.Context, arg RemoveWorkspaceMemberParams) error
 	UpdateBlacklistToken(ctx context.Context, token string) error
 	UpdateUser(ctx context.Context, arg UpdateUserParams) (UpdateUserRow, error)
+	UpdateWorkspace(ctx context.Context, arg UpdateWorkspaceParams) (UpdateWorkspaceRow, error)
 }
 
 var _ Querier = (*Queries)(nil)

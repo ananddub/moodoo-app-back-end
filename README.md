@@ -86,3 +86,170 @@ moodo/
 ├── configs/                   # Configuration files
 └── go.mod                     # Go modules
 ```
+
+## Architecture UML Diagram
+
+The following diagram illustrates the clean architecture and feature-based structure of the Moodo backend:
+
+```mermaid
+classDiagram
+    direction TB
+    
+    %% HTTP Layer
+    class FiberApp {
+        +Listen(addr string)
+        +Use(middleware)
+        +Group(prefix string)
+    }
+    
+    %% ============ AUTH FEATURE ============
+    class AuthHandler {
+        -service AuthService
+        +SignUp(c *fiber.Ctx) error
+        +SignIn(c *fiber.Ctx) error
+        +Verify(c *fiber.Ctx) error
+        +RefreshToken(c *fiber.Ctx) error
+        +Logout(c *fiber.Ctx) error
+    }
+    
+    class AuthService {
+        -repo AuthRepository
+        -redis RedisClient
+        -kafka KafkaProducer
+        +SignUp(ctx, req) Response
+        +SignIn(ctx, req) Response
+        +Verify(ctx, otp) Response
+        +RefreshToken(ctx, token) Response
+        +Logout(ctx, userID) error
+    }
+    
+    class AuthRepository {
+        <<interface>>
+        +CreateUser(ctx, params) User
+        +GetUserByEmail(ctx, email) User
+        +GetUserByID(ctx, id) User
+        +StoreRefreshToken(ctx, params) error
+        +DeleteRefreshToken(ctx, token) error
+    }
+    
+    %% ============ MOOD FEATURE ============
+    class MoodHandler {
+        -service MoodService
+        +SubmitMood(c *fiber.Ctx) error
+        +GetMoodHistory(c *fiber.Ctx) error
+        +GetWeeklyAnalysis(c *fiber.Ctx) error
+        +GetMonthlyAnalysis(c *fiber.Ctx) error
+    }
+    
+    class MoodService {
+        -repo MoodRepository
+        +SubmitMood(ctx, userID, wsID, x, y) Response
+        +GetMyMoodHistory(ctx, userID, wsID, limit) []Response
+        +GetWeeklyAnalysis(ctx, wsID) Analysis
+        +GetMonthlyAnalysis(ctx, wsID) Analysis
+    }
+    
+    class MoodRepository {
+        <<interface>>
+        +CreateUserMood(ctx, memberID, x, y) UserMood
+        +GetUserMoodHistory(ctx, memberID, limit) []MoodRow
+        +GetWorkspaceMemberID(ctx, wsID, userID) UUID
+        +GetMoodWithXandY(ctx, x, y) Mood
+        +GetWorkspaceMoodAggregates(ctx, wsID, start, end) Aggregates
+    }
+    
+    %% ============ WORKSPACE FEATURE ============
+    class WorkspaceHandler {
+        -service WorkspaceService
+        +CreateWorkspace(c *fiber.Ctx) error
+        +GetWorkspace(c *fiber.Ctx) error
+        +ListWorkspaces(c *fiber.Ctx) error
+        +AddMember(c *fiber.Ctx) error
+    }
+    
+    class WorkspaceService {
+        -repo WorkspaceRepository
+        +CreateWorkspace(ctx, userID, name) Response
+        +GetWorkspace(ctx, id) Response
+        +ListUserWorkspaces(ctx, userID) []Response
+        +AddMember(ctx, wsID, userID) error
+    }
+    
+    class WorkspaceRepository {
+        <<interface>>
+        +CreateWorkspace(ctx, params) Workspace
+        +GetWorkspaceByID(ctx, id) Workspace
+        +ListUserWorkspaces(ctx, userID) []Workspace
+        +AddMember(ctx, wsID, userID) error
+    }
+    
+    %% ============ INFRASTRUCTURE ============
+    class PostgresDB {
+        +Connect() *pgxpool.Pool
+        +Queries *sqlc.Queries
+    }
+    
+    class RedisClient {
+        +Set(ctx, key, value, ttl) error
+        +Get(ctx, key) string
+        +Delete(ctx, key) error
+    }
+    
+    class KafkaProducer {
+        +Produce(topic, message) error
+    }
+    
+    class EmailService {
+        +SendOTP(email, otp) error
+    }
+    
+    %% ============ MIDDLEWARE ============
+    class AuthMiddleware {
+        +ValidateJWT(c *fiber.Ctx) error
+    }
+    
+    class RateLimitMiddleware {
+        +Limit(c *fiber.Ctx) error
+    }
+    
+    %% ============ RELATIONSHIPS ============
+    
+    %% Fiber routes to handlers
+    FiberApp --> AuthHandler : routes
+    FiberApp --> MoodHandler : routes
+    FiberApp --> WorkspaceHandler : routes
+    FiberApp --> AuthMiddleware : uses
+    FiberApp --> RateLimitMiddleware : uses
+    
+    %% Handler to Service (Dependency Injection)
+    AuthHandler --> AuthService : depends on
+    MoodHandler --> MoodService : depends on
+    WorkspaceHandler --> WorkspaceService : depends on
+    
+    %% Service to Repository (Interface)
+    AuthService --> AuthRepository : uses
+    MoodService --> MoodRepository : uses
+    WorkspaceService --> WorkspaceRepository : uses
+    
+    %% Service to Infrastructure
+    AuthService --> RedisClient : uses
+    AuthService --> KafkaProducer : uses
+    
+    %% Repository to Database
+    AuthRepository --> PostgresDB : queries
+    MoodRepository --> PostgresDB : queries
+    WorkspaceRepository --> PostgresDB : queries
+    
+    %% Kafka to Email
+    KafkaProducer ..> EmailService : async triggers
+```
+
+### Layer Description
+
+| Layer | Description |
+|-------|-------------|
+| **Delivery (HTTP)** | Fiber handlers that process HTTP requests and responses |
+| **Service** | Business logic layer containing use cases |
+| **Repository** | Data access layer with interface abstractions |
+| **Infrastructure** | External services (PostgreSQL, Redis, Kafka, Email) |
+| **Middleware** | Cross-cutting concerns (Auth, Rate Limiting) |
