@@ -1,4 +1,4 @@
--- +goose UP
+-- +goose Up
 -- +goose StatementBegin
 create table if not exists mood (
     id serial primary key ,

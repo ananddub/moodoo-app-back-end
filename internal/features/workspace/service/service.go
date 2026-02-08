@@ -136,6 +136,12 @@ func (s *WorkspaceService) AcceptInvitation(ctx context.Context, userID, workspa
 		return errors.New("invalid user id")
 	}
 
+	// Check if user is already a member
+	_, err = s.repo.GetWorkspaceMemberID(ctx, pgtype.UUID{Bytes: wsUUID, Valid: true}, pgtype.UUID{Bytes: userUUID, Valid: true})
+	if err == nil {
+		return errors.New("user is already a member of this workspace")
+	}
+
 	_, err = s.repo.AcceptWorkspaceInvitation(ctx, sqlc.AcceptWorkspaceInvitationParams{
 		WorkspaceID: pgtype.UUID{Bytes: [16]byte(wsUUID), Valid: true},
 		UserID:      pgtype.UUID{Bytes: [16]byte(userUUID), Valid: true},
@@ -247,6 +253,39 @@ func (s *WorkspaceService) GetWorkspace(ctx context.Context, workspaceID string)
 		UpdatedAt:   ws.UpdatedAt.Time,
 		Stats:       statsDTO,
 	}, nil
+}
+
+func (s *WorkspaceService) ListMembers(ctx context.Context, workspaceID string) ([]workspace_dto.MemberResponse, error) {
+	wsUUID, err := uuid.Parse(workspaceID)
+	if err != nil {
+		return nil, errors.New("invalid workspace id")
+	}
+
+	rows, err := s.repo.GetWorkspaceMembers(ctx, pgtype.UUID{Bytes: wsUUID, Valid: true})
+	if err != nil {
+		return nil, err
+	}
+
+	res := make([]workspace_dto.MemberResponse, len(rows))
+	for i, r := range rows {
+		status := "pending"
+		if r.IsAccepted.Bool {
+			status = "accepted"
+		}
+
+		res[i] = workspace_dto.MemberResponse{
+			ID:            fmt.Sprintf("%x", r.ID.Bytes),
+			Email:         r.Email,
+			Name:          r.Name,
+			PreferredName: r.PreferredName.String,
+			AvatarURL:     r.AvatarUrl.String,
+			Role:          "member",
+			JoinedAt:      r.JoinedAt.Time,
+			Status:        status,
+		}
+	}
+
+	return res, nil
 }
 
 func (s *WorkspaceService) RemoveMember(ctx context.Context, workspaceID, userID string) error {

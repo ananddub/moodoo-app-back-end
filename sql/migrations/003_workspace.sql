@@ -1,5 +1,4 @@
--- +goose UP
-
+-- +goose Up
 CREATE TABLE IF NOT EXISTS workspaces (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name VARCHAR(255) NOT NULL,
@@ -33,12 +32,10 @@ CREATE TABLE IF NOT EXISTS workspace_members (
     CONSTRAINT unique_workspace_member UNIQUE (workspace_id, user_id)
 );
 
--- Create indexes for performance
 CREATE INDEX idx_workspaces_slug ON workspaces(slug);
 CREATE INDEX idx_workspace_members_workspace_id ON workspace_members(workspace_id);
 CREATE INDEX idx_workspace_members_user_id ON workspace_members(user_id);
 
--- Create trigger to update updated_at
 -- +goose StatementBegin
 CREATE OR REPLACE FUNCTION update_updated_at_column()
 RETURNS TRIGGER AS $$
@@ -59,4 +56,9 @@ CREATE TRIGGER update_workspace_members_updated_at
     FOR EACH ROW
     EXECUTE FUNCTION update_updated_at_column();
 
--- +goose DOWN
+-- +goose Down
+DROP TRIGGER IF EXISTS update_workspace_members_updated_at ON workspace_members;
+DROP TRIGGER IF EXISTS update_workspaces_updated_at ON workspaces;
+DROP FUNCTION IF EXISTS update_updated_at_column();
+DROP TABLE IF EXISTS workspace_members;
+DROP TABLE IF EXISTS workspaces;

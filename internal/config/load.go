@@ -19,6 +19,7 @@ type Config struct {
 	Rate    RateConfig    `konf:"rate"`
 	OpenFGA OpenFGAConfig `konf:"openfga"`
 	Logger  LoggerConfig  `konf:"log"`
+	S3      S3Config      `konf:"s3"`
 }
 
 func Load() *Config {
@@ -100,6 +101,13 @@ func LoadTest() *Config {
 		},
 		Logger: LoggerConfig{
 			Level: "info",
+		},
+		S3: S3Config{
+			Endpoint:        "http://localhost:9000",
+			Region:          "us-east-1",
+			AccessKeyID:     "minioadmin",
+			SecretAccessKey: "minioadmin",
+			Bucket:          "profile",
 		},
 	}
 }

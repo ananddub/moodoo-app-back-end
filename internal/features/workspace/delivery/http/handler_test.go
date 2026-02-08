@@ -60,8 +60,8 @@ type WorkspaceTestData struct {
 	WorkspaceSlug string
 }
 
-func SetupTest(ctx context.Context) *TestSetup {
-	container := containers.Init(ctx)
+func SetupTest(ctx context.Context, t *testing.T) *TestSetup {
+	container := containers.Init(ctx, t)
 	connections := containers.SetupTestConnections(ctx, container)
 
 	fgaCfg := containers.NewTestOpenFga(ctx, container.OpenFga)
@@ -120,7 +120,7 @@ func SetupTest(ctx context.Context) *TestSetup {
 	cfg.Rate = config.RateConfig{Limit: config.RateLimitConfig{Requests: 100, Window: time.Minute}}
 
 	auth_http.SetupAuthRoutes(api, authHandler, cfg)
-	workspace_http.SetupWorkspaceRoutes(api, wsHandler, cfg, fgaClient)
+	workspace_http.SetupWorkspaceRoutes(api, wsHandler, cfg, fgaClient, connections.Redis)
 
 	return &TestSetup{
 		App:         app,
@@ -366,7 +366,7 @@ func createRequest(method, url string, body []byte, token string) *http.Request 
 
 func TestWorkspaceFeature(t *testing.T) {
 	ctx := context.Background()
-	setup := SetupTest(ctx)
+	setup := SetupTest(ctx, t)
 
 	// Get everything in one call
 	data := SetupCompleteWorkspace(t, ctx, setup)
@@ -402,7 +402,7 @@ func TestWorkspaceFeature(t *testing.T) {
 
 func TestCrossWorkspaceIsolation(t *testing.T) {
 	ctx := context.Background()
-	setup := SetupTest(ctx)
+	setup := SetupTest(ctx, t)
 
 	// Create two separate workspaces
 	data1 := SetupCompleteWorkspace(t, ctx, setup)

@@ -36,13 +36,14 @@ type TestSetup struct {
 	Brokers    []string
 }
 
-func StupConnection(ctx context.Context) *TestSetup {
-	container := containers.Init(ctx)
+func StupConnection(ctx context.Context, t *testing.T) *TestSetup {
+	container := containers.Init(ctx, t)
 	connections := containers.SetupTestConnections(ctx, container)
 	repo := auth_repository.NewAuthRepository(
 		sqlc.New(connections.DB),
 		connections.Redis,
 	)
+
 	host, err := container.Redpanda.KafkaSeedBroker(ctx)
 	if err != nil {
 		panic(fmt.Sprintf("failed to get kafka seed broker: %v", err))
@@ -86,7 +87,7 @@ func StupConnection(ctx context.Context) *TestSetup {
 
 func TestAdminSignUp(t *testing.T) {
 	ctx := context.Background()
-	setup := StupConnection(ctx)
+	setup := StupConnection(ctx, t)
 
 	// Setup Kafka Consumer
 	consumer, err := sarama.NewConsumer(setup.Brokers, sarama.NewConfig())
@@ -97,8 +98,9 @@ func TestAdminSignUp(t *testing.T) {
 	assert.NoError(t, err)
 	defer partitionConsumer.Close()
 
+	email := fmt.Sprintf("test_%d@gmail.com", time.Now().UnixNano())
 	reqKey := auth_dto.SignUpRequest{
-		Email:         "test@gmail.com",
+		Email:         email,
 		Name:          "test",
 		PreferredName: "Anand",
 		IsAdmin:       true,
@@ -172,10 +174,11 @@ func TestAdminSignUp(t *testing.T) {
 
 func TestSignupVerifyOtp(t *testing.T) {
 	ctx := context.Background()
-	setup := StupConnection(ctx)
+	setup := StupConnection(ctx, t)
 
+	email := fmt.Sprintf("test_%d@gmail.com", time.Now().UnixNano())
 	reqKey := auth_dto.SignUpRequest{
-		Email:         "test@gmail.com",
+		Email:         email,
 		Name:          "test",
 		PreferredName: "Anand",
 		IsAdmin:       true,
@@ -258,7 +261,7 @@ func CreateAdminUser(t *testing.T, ctx context.Context, setup *TestSetup, signup
 
 func TestAdminSignIn(t *testing.T) {
 	ctx := context.Background()
-	setup := StupConnection(ctx)
+	setup := StupConnection(ctx, t)
 
 	// Setup Kafka Consumer
 	consumer, err := sarama.NewConsumer(setup.Brokers, sarama.NewConfig())
@@ -269,8 +272,9 @@ func TestAdminSignIn(t *testing.T) {
 	assert.NoError(t, err)
 	defer partitionConsumer.Close()
 
+	email := fmt.Sprintf("test_signin_%d@gmail.com", time.Now().UnixNano())
 	reqKey := auth_dto.SignUpRequest{
-		Email:         "test_signin@gmail.com",
+		Email:         email,
 		Name:          "test",
 		PreferredName: "Anand",
 		IsAdmin:       true,
@@ -310,9 +314,10 @@ func TestAdminSignIn(t *testing.T) {
 		}
 		err := json.Unmarshal(msg.Value, &kafkaMsg)
 		assert.NoError(t, err)
-		// We can optionally verify this, but primarily we want to clear it
 		if kafkaMsg.Type == "SIGNUP" {
-			// Expected
+			assert.Equal(t, reqKey.Email, kafkaMsg.Email)
+			assert.Equal(t, "SIGNUP", kafkaMsg.Type)
+			assert.NotEmpty(t, kafkaMsg.OTP)
 		}
 	case <-time.After(5 * time.Second):
 		assert.Fail(t, "Timed out waiting for SIGNUP Kafka message")
@@ -338,10 +343,11 @@ func TestAdminSignIn(t *testing.T) {
 
 func TestRefreshToken(t *testing.T) {
 	ctx := context.Background()
-	setup := StupConnection(ctx)
+	setup := StupConnection(ctx, t)
 
+	email := fmt.Sprintf("test_refresh_%d@gmail.com", time.Now().UnixNano())
 	reqKey := auth_dto.SignUpRequest{
-		Email:         "test_refresh@gmail.com",
+		Email:         email,
 		Name:          "test",
 		PreferredName: "Anand",
 	}
@@ -370,10 +376,10 @@ func TestRefreshToken(t *testing.T) {
 
 func TestLogout(t *testing.T) {
 	ctx := context.Background()
-	setup := StupConnection(ctx)
+	setup := StupConnection(ctx, t)
 
 	reqKey := auth_dto.SignUpRequest{
-		Email:         "test_logout@gmail.com",
+		Email:         fmt.Sprintf("test_logout_%d@gmail.com", time.Now().UnixNano()),
 		Name:          "test",
 		PreferredName: "Anand",
 	}
@@ -417,7 +423,7 @@ func TestLogout(t *testing.T) {
 
 func TestLogoutInvalidUser(t *testing.T) {
 	ctx := context.Background()
-	setup := StupConnection(ctx)
+	setup := StupConnection(ctx, t)
 
 	logoutReq := auth_dto.LogoutRequest{
 		RefreshToken: "invalid-refresh-token",
@@ -440,10 +446,10 @@ func TestLogoutInvalidUser(t *testing.T) {
 
 func TestWhoAmI(t *testing.T) {
 	ctx := context.Background()
-	setup := StupConnection(ctx)
+	setup := StupConnection(ctx, t)
 
 	reqKey := auth_dto.SignUpRequest{
-		Email:         "test_whoami@gmail.com",
+		Email:         fmt.Sprintf("test_whoami_%d@gmail.com", time.Now().UnixNano()),
 		Name:          "test",
 		PreferredName: "Anand",
 	}
@@ -490,10 +496,10 @@ func TestWhoAmI(t *testing.T) {
 
 func TestUser(t *testing.T) {
 	ctx := context.Background()
-	setup := StupConnection(ctx)
+	setup := StupConnection(ctx, t)
 
 	reqKey := auth_dto.SignUpRequest{
-		Email:         "test_user@gmail.com",
+		Email:         fmt.Sprintf("test_user_%d@gmail.com", time.Now().UnixNano()),
 		Name:          "test",
 		PreferredName: "Anand"}
 	_ = CreateAdminUser(t, ctx, setup, reqKey)

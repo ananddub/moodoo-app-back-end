@@ -30,6 +30,20 @@ definitions:
       successfully:
         type: boolean
     type: object
+  moodo_internal_api_dto.Response-array_moodo_internal_features_workspace_dto_MemberResponse:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/moodo_internal_features_workspace_dto.MemberResponse'
+        type: array
+      error: {}
+      message:
+        type: string
+      status:
+        type: string
+      successfully:
+        type: boolean
+    type: object
   moodo_internal_api_dto.Response-array_moodo_internal_features_workspace_dto_WorkspaceResponse:
     properties:
       data:
@@ -72,6 +86,42 @@ definitions:
     properties:
       data:
         $ref: '#/definitions/moodo_internal_features_mood_dto.MoodResponse'
+      error: {}
+      message:
+        type: string
+      status:
+        type: string
+      successfully:
+        type: boolean
+    type: object
+  moodo_internal_api_dto.Response-moodo_internal_features_users_dto_AvatarURLResponse:
+    properties:
+      data:
+        $ref: '#/definitions/moodo_internal_features_users_dto.AvatarURLResponse'
+      error: {}
+      message:
+        type: string
+      status:
+        type: string
+      successfully:
+        type: boolean
+    type: object
+  moodo_internal_api_dto.Response-moodo_internal_features_users_dto_ProfileResponse:
+    properties:
+      data:
+        $ref: '#/definitions/moodo_internal_features_users_dto.ProfileResponse'
+      error: {}
+      message:
+        type: string
+      status:
+        type: string
+      successfully:
+        type: boolean
+    type: object
+  moodo_internal_api_dto.Response-moodo_internal_features_users_dto_UploadURLResponse:
+    properties:
+      data:
+        $ref: '#/definitions/moodo_internal_features_users_dto.UploadURLResponse'
       error: {}
       message:
         type: string
@@ -247,7 +297,6 @@ definitions:
           $ref: '#/definitions/moodo_internal_features_mood_dto.MemberMoodSummary'
         type: array
       mood_name:
-        description: Based on avg x,y
         type: string
       period:
         description: '"weekly" or "monthly"'
@@ -283,6 +332,70 @@ definitions:
     required:
     - x
     - "y"
+    type: object
+  moodo_internal_features_users_dto.AvatarURLResponse:
+    properties:
+      url:
+        description: permanent public URL
+        type: string
+    type: object
+  moodo_internal_features_users_dto.ConfirmUploadRequest:
+    properties:
+      key:
+        type: string
+    required:
+    - key
+    type: object
+  moodo_internal_features_users_dto.ErrorResponse:
+    properties:
+      message:
+        type: string
+      status:
+        type: string
+      successfully:
+        type: boolean
+    type: object
+  moodo_internal_features_users_dto.ProfileResponse:
+    properties:
+      avatar_url:
+        type: string
+      bio:
+        type: string
+      created_at:
+        type: string
+      email:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      preferred_name:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  moodo_internal_features_users_dto.UpdateProfileRequest:
+    properties:
+      bio:
+        maxLength: 500
+        type: string
+      name:
+        maxLength: 100
+        minLength: 2
+        type: string
+      preferred_name:
+        maxLength: 100
+        type: string
+    type: object
+  moodo_internal_features_users_dto.UploadURLResponse:
+    properties:
+      expires_in:
+        description: seconds
+        type: integer
+      key:
+        type: string
+      upload_url:
+        type: string
     type: object
   moodo_internal_features_workspace_dto.CreateWorkspaceRequest:
     properties:
@@ -325,6 +438,28 @@ definitions:
         type: array
     required:
     - emails
+    type: object
+  moodo_internal_features_workspace_dto.MemberResponse:
+    properties:
+      avatar_url:
+        type: string
+      email:
+        type: string
+      id:
+        type: string
+      joined_at:
+        type: string
+      name:
+        type: string
+      preferred_name:
+        type: string
+      role:
+        description: '"admin" or "member" (derived from FGA?) or just "member" for
+          now'
+        type: string
+      status:
+        description: '"accepted", "pending", "rejected"'
+        type: string
     type: object
   moodo_internal_features_workspace_dto.WorkspaceResponse:
     properties:
@@ -578,6 +713,132 @@ paths:
       summary: Get Current User Profile
       tags:
       - Auth
+  /profile:
+    get:
+      consumes:
+      - application/json
+      description: Get the profile of the currently authenticated user
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/moodo_internal_api_dto.Response-moodo_internal_features_users_dto_ProfileResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/moodo_internal_features_users_dto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get current user profile
+      tags:
+      - Profile
+    patch:
+      consumes:
+      - application/json
+      description: Update the profile of the currently authenticated user
+      parameters:
+      - description: Update Profile Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/moodo_internal_features_users_dto.UpdateProfileRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/moodo_internal_api_dto.Response-moodo_internal_features_users_dto_ProfileResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/moodo_internal_features_users_dto.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/moodo_internal_features_users_dto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Update user profile
+      tags:
+      - Profile
+  /profile/avatar:
+    get:
+      consumes:
+      - application/json
+      description: Get the public URL for user's avatar
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/moodo_internal_api_dto.Response-moodo_internal_features_users_dto_AvatarURLResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/moodo_internal_features_users_dto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get avatar URL
+      tags:
+      - Profile
+  /profile/avatar/confirm:
+    post:
+      consumes:
+      - application/json
+      description: Confirm successful avatar upload and update user's avatar URL
+      parameters:
+      - description: Confirm Upload Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/moodo_internal_features_users_dto.ConfirmUploadRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/moodo_internal_api_dto.Response-moodo_internal_features_users_dto_ProfileResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/moodo_internal_features_users_dto.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/moodo_internal_features_users_dto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Confirm avatar upload
+      tags:
+      - Profile
+  /profile/avatar/upload-url:
+    post:
+      consumes:
+      - application/json
+      description: Get a pre-signed URL to upload avatar image
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/moodo_internal_api_dto.Response-moodo_internal_features_users_dto_UploadURLResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/moodo_internal_features_users_dto.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Get avatar upload URL
+      tags:
+      - Profile
   /workspaces:
     get:
       produces:
@@ -643,6 +904,10 @@ paths:
           description: OK
           schema:
             $ref: '#/definitions/moodo_internal_api_dto.Response-moodo_internal_api_dto_Empty'
+        "409":
+          description: User is already a member
+          schema:
+            $ref: '#/definitions/moodo_internal_api_dto.Response-moodo_internal_api_dto_Empty'
       summary: Accept workspace invitation
       tags:
       - Workspace
@@ -665,6 +930,23 @@ paths:
       tags:
       - Workspace
   /workspaces/{id}/members:
+    get:
+      parameters:
+      - description: Workspace ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/moodo_internal_api_dto.Response-array_moodo_internal_features_workspace_dto_MemberResponse'
+      summary: List workspace members
+      tags:
+      - Workspace
     post:
       consumes:
       - application/json

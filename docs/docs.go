@@ -334,6 +334,208 @@ const docTemplate = `{
                 }
             }
         },
+        "/profile": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Get the profile of the currently authenticated user",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Profile"
+                ],
+                "summary": "Get current user profile",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/moodo_internal_api_dto.Response-moodo_internal_features_users_dto_ProfileResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/moodo_internal_features_users_dto.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Update the profile of the currently authenticated user",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Profile"
+                ],
+                "summary": "Update user profile",
+                "parameters": [
+                    {
+                        "description": "Update Profile Request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/moodo_internal_features_users_dto.UpdateProfileRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/moodo_internal_api_dto.Response-moodo_internal_features_users_dto_ProfileResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/moodo_internal_features_users_dto.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/moodo_internal_features_users_dto.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/profile/avatar": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Get the public URL for user's avatar",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Profile"
+                ],
+                "summary": "Get avatar URL",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/moodo_internal_api_dto.Response-moodo_internal_features_users_dto_AvatarURLResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/moodo_internal_features_users_dto.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/profile/avatar/confirm": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Confirm successful avatar upload and update user's avatar URL",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Profile"
+                ],
+                "summary": "Confirm avatar upload",
+                "parameters": [
+                    {
+                        "description": "Confirm Upload Request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/moodo_internal_features_users_dto.ConfirmUploadRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/moodo_internal_api_dto.Response-moodo_internal_features_users_dto_ProfileResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/moodo_internal_features_users_dto.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/moodo_internal_features_users_dto.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/profile/avatar/upload-url": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Get a pre-signed URL to upload avatar image",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Profile"
+                ],
+                "summary": "Get avatar upload URL",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/moodo_internal_api_dto.Response-moodo_internal_features_users_dto_UploadURLResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/moodo_internal_features_users_dto.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/workspaces": {
             "get": {
                 "produces": [
@@ -455,6 +657,12 @@ const docTemplate = `{
                         "schema": {
                             "$ref": "#/definitions/moodo_internal_api_dto.Response-moodo_internal_api_dto_Empty"
                         }
+                    },
+                    "409": {
+                        "description": "User is already a member",
+                        "schema": {
+                            "$ref": "#/definitions/moodo_internal_api_dto.Response-moodo_internal_api_dto_Empty"
+                        }
                     }
                 }
             }
@@ -488,6 +696,32 @@ const docTemplate = `{
             }
         },
         "/workspaces/{id}/members": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Workspace"
+                ],
+                "summary": "List workspace members",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Workspace ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/moodo_internal_api_dto.Response-array_moodo_internal_features_workspace_dto_MemberResponse"
+                        }
+                    }
+                }
+            },
             "post": {
                 "consumes": [
                     "application/json"
@@ -739,6 +973,27 @@ const docTemplate = `{
                 }
             }
         },
+        "moodo_internal_api_dto.Response-array_moodo_internal_features_workspace_dto_MemberResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/moodo_internal_features_workspace_dto.MemberResponse"
+                    }
+                },
+                "error": {},
+                "message": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "successfully": {
+                    "type": "boolean"
+                }
+            }
+        },
         "moodo_internal_api_dto.Response-array_moodo_internal_features_workspace_dto_WorkspaceResponse": {
             "type": "object",
             "properties": {
@@ -801,6 +1056,60 @@ const docTemplate = `{
             "properties": {
                 "data": {
                     "$ref": "#/definitions/moodo_internal_features_mood_dto.MoodResponse"
+                },
+                "error": {},
+                "message": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "successfully": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "moodo_internal_api_dto.Response-moodo_internal_features_users_dto_AvatarURLResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/moodo_internal_features_users_dto.AvatarURLResponse"
+                },
+                "error": {},
+                "message": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "successfully": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "moodo_internal_api_dto.Response-moodo_internal_features_users_dto_ProfileResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/moodo_internal_features_users_dto.ProfileResponse"
+                },
+                "error": {},
+                "message": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "successfully": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "moodo_internal_api_dto.Response-moodo_internal_features_users_dto_UploadURLResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/moodo_internal_features_users_dto.UploadURLResponse"
                 },
                 "error": {},
                 "message": {
@@ -1062,7 +1371,6 @@ const docTemplate = `{
                     }
                 },
                 "mood_name": {
-                    "description": "Based on avg x,y",
                     "type": "string"
                 },
                 "period": {
@@ -1113,6 +1421,102 @@ const docTemplate = `{
                     "type": "integer",
                     "maximum": 10,
                     "minimum": 0
+                }
+            }
+        },
+        "moodo_internal_features_users_dto.AvatarURLResponse": {
+            "type": "object",
+            "properties": {
+                "url": {
+                    "description": "permanent public URL",
+                    "type": "string"
+                }
+            }
+        },
+        "moodo_internal_features_users_dto.ConfirmUploadRequest": {
+            "type": "object",
+            "required": [
+                "key"
+            ],
+            "properties": {
+                "key": {
+                    "type": "string"
+                }
+            }
+        },
+        "moodo_internal_features_users_dto.ErrorResponse": {
+            "type": "object",
+            "properties": {
+                "message": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "successfully": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "moodo_internal_features_users_dto.ProfileResponse": {
+            "type": "object",
+            "properties": {
+                "avatar_url": {
+                    "type": "string"
+                },
+                "bio": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "email": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "preferred_name": {
+                    "type": "string"
+                },
+                "updated_at": {
+                    "type": "string"
+                }
+            }
+        },
+        "moodo_internal_features_users_dto.UpdateProfileRequest": {
+            "type": "object",
+            "properties": {
+                "bio": {
+                    "type": "string",
+                    "maxLength": 500
+                },
+                "name": {
+                    "type": "string",
+                    "maxLength": 100,
+                    "minLength": 2
+                },
+                "preferred_name": {
+                    "type": "string",
+                    "maxLength": 100
+                }
+            }
+        },
+        "moodo_internal_features_users_dto.UploadURLResponse": {
+            "type": "object",
+            "properties": {
+                "expires_in": {
+                    "description": "seconds",
+                    "type": "integer"
+                },
+                "key": {
+                    "type": "string"
+                },
+                "upload_url": {
+                    "type": "string"
                 }
             }
         },
@@ -1174,6 +1578,37 @@ const docTemplate = `{
                     "items": {
                         "type": "string"
                     }
+                }
+            }
+        },
+        "moodo_internal_features_workspace_dto.MemberResponse": {
+            "type": "object",
+            "properties": {
+                "avatar_url": {
+                    "type": "string"
+                },
+                "email": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "joined_at": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "preferred_name": {
+                    "type": "string"
+                },
+                "role": {
+                    "description": "\"admin\" or \"member\" (derived from FGA?) or just \"member\" for now",
+                    "type": "string"
+                },
+                "status": {
+                    "description": "\"accepted\", \"pending\", \"rejected\"",
+                    "type": "string"
                 }
             }
         },

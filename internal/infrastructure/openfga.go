@@ -15,20 +15,46 @@ import (
 
 func NewOpenFGA(cfg *config.OpenFGAConfig) (*client.OpenFgaClient, error) {
 	configuration := &client.ClientConfiguration{
-		ApiUrl:  cfg.URL,
-		StoreId: cfg.Store.ID,
+		ApiUrl: cfg.URL,
 	}
 
 	client, err := client.NewSdkClient(configuration)
 	if err != nil {
 		return nil, err
 	}
-
+	storeID, err := ensureStoreExists(context.Background(), client)
+	if err != nil {
+		return nil, err
+	}
+	client.SetStoreId(storeID)
 	if err := MigrationOpenFGA(client); err != nil {
 		return nil, err
 	}
 
 	return client, nil
+}
+func ensureStoreExists(ctx context.Context, c *client.OpenFgaClient) (string, error) {
+
+	stores, err := c.ListStores(ctx).Execute()
+	if err != nil {
+		return "", err
+	}
+
+	for _, s := range stores.Stores {
+		if s.Name == "moodo" {
+			return s.Id, nil
+		}
+	}
+
+	// agar store mila hi nahi
+	newStore, err := c.CreateStore(ctx).Body(client.ClientCreateStoreRequest{
+		Name: "moodo",
+	}).Execute()
+	if err != nil {
+		return "", err
+	}
+
+	return newStore.Id, nil
 }
 
 func MigrationOpenFGA(client *client.OpenFgaClient) error {

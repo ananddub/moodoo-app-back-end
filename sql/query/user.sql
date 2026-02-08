@@ -40,3 +40,16 @@ SELECT EXISTS (
     AND is_active = TRUE 
     AND is_deleted = FALSE
 );
+
+-- name: UpdateUserProfile :one
+UPDATE users 
+SET name = COALESCE(NULLIF($2, ''), name),
+    preferred_name = COALESCE(NULLIF($3, ''), preferred_name),
+    bio = COALESCE(NULLIF($4, ''), bio),
+    updated_at = CURRENT_TIMESTAMP 
+WHERE id = $1
+RETURNING id, email, name, preferred_name, bio, avatar_url, created_at, updated_at;
+
+-- name: UpdateUserAvatarURL :one
+UPDATE users SET avatar_url = $2, updated_at = CURRENT_TIMESTAMP WHERE id = $1
+RETURNING id, email, name, preferred_name, bio, avatar_url, created_at, updated_at;

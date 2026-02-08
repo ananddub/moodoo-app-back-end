@@ -1,1 +1,0 @@
-{"rsync":{"/home/vagrant/code":{"type":"rsync","guestpath":"/home/vagrant/code","hostpath":"/home/ram/Documents/Devloper/moodo","disabled":false,"__vagrantfile":true,"owner":"vagrant","group":"vagrant"}}}

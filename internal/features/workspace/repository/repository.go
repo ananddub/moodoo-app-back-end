@@ -24,6 +24,7 @@ type WorkspaceRepository interface {
 	GetPendingInvitations(ctx context.Context, userID pgtype.UUID) ([]sqlc.GetPendingInvitationsRow, error)
 	CheckSlugExists(ctx context.Context, slug string) (bool, error)
 	GetWorkspaceStats(ctx context.Context, workspaceID pgtype.UUID) (sqlc.GetWorkspaceStatsRow, error)
+	GetWorkspaceMemberID(ctx context.Context, workspaceID, userID pgtype.UUID) (pgtype.UUID, error)
 
 	// FGA Methods
 	WriteFGATuple(ctx context.Context, user, relation, objectID string) error
@@ -97,6 +98,13 @@ func (r *workspaceRepository) CheckSlugExists(ctx context.Context, slug string) 
 
 func (r *workspaceRepository) GetWorkspaceStats(ctx context.Context, workspaceID pgtype.UUID) (sqlc.GetWorkspaceStatsRow, error) {
 	return r.db.GetWorkspaceStats(ctx, workspaceID)
+}
+
+func (r *workspaceRepository) GetWorkspaceMemberID(ctx context.Context, workspaceID, userID pgtype.UUID) (pgtype.UUID, error) {
+	return r.db.GetWorkspaceMemberID(ctx, sqlc.GetWorkspaceMemberIDParams{
+		WorkspaceID: workspaceID,
+		UserID:      userID,
+	})
 }
 
 func (r *workspaceRepository) WriteFGATuple(ctx context.Context, user, relation, objectID string) error {

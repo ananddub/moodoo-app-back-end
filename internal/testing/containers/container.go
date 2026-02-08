@@ -4,17 +4,24 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"log"
+	"testing"
 
 	"moodo/internal/infrastructure"
 	"moodo/internal/pkg/utils"
 
 	"github.com/IBM/sarama"
+	"github.com/aws/aws-sdk-go-v2/aws"
+	"github.com/aws/aws-sdk-go-v2/config"
+	"github.com/aws/aws-sdk-go-v2/credentials"
+	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/jackc/pgx/v5/pgxpool"
 	_ "github.com/jackc/pgx/v5/stdlib"
 	openfga "github.com/openfga/go-sdk"
 	"github.com/pressly/goose/v3"
 	"github.com/redis/go-redis/v9"
 	"github.com/testcontainers/testcontainers-go"
+	test_minio "github.com/testcontainers/testcontainers-go/modules/minio"
 	test_openfga "github.com/testcontainers/testcontainers-go/modules/openfga"
 	test_pg "github.com/testcontainers/testcontainers-go/modules/postgres"
 	test_rs "github.com/testcontainers/testcontainers-go/modules/redis"
@@ -27,20 +34,24 @@ type Container struct {
 	Redis    *test_rs.RedisContainer
 	Redpanda *test_rd.Container
 	OpenFga  *test_openfga.OpenFGAContainer
+	Minio    *test_minio.MinioContainer
 }
 type TestInfra struct {
 	Redis *redis.Client
 	Kafka sarama.Client
 	PG    *pgxpool.Pool
+	S3    *s3.Client
 }
 
 func (m *Container) Terminate(ctx context.Context) {
 	m.PG.Terminate(ctx)
 	m.Redis.Terminate(ctx)
 	m.Redpanda.Terminate(ctx)
+	m.OpenFga.Terminate(ctx)
+	m.Minio.Terminate(ctx)
 }
 
-func Init(ctx context.Context) Container {
+func Init(ctx context.Context, t *testing.T) Container {
 	fmt.Println("running redis")
 	redis, err := test_rs.Run(ctx, "redis:6",
 		testcontainers.WithReuseByName("testing_redis"),
@@ -49,7 +60,8 @@ func Init(ctx context.Context) Container {
 		panic(err)
 	}
 	fmt.Println("running postgres")
-	pg, err := test_pg.Run(ctx, "postgres:16-alpine",
+	pg, err := test_pg.Run(ctx,
+		"postgres:16-alpine",
 		test_pg.WithDatabase("test"),
 		test_pg.WithUsername("postgres"),
 		test_pg.WithPassword("password"),
@@ -57,7 +69,7 @@ func Init(ctx context.Context) Container {
 			wait.ForLog("database system is ready to accept connections").
 				WithOccurrence(2),
 		),
-		testcontainers.WithReuseByName("testing_postgres"),
+		// testcontainers.WithReuseByName("testing_postgres"),
 	)
 
 	if err != nil {
@@ -65,27 +77,36 @@ func Init(ctx context.Context) Container {
 	}
 	Migration(ctx, pg)
 	fmt.Println("running redpanda")
-	redpanda, err := test_rd.Run(ctx, "docker.redpanda.com/redpandadata/redpanda:v23.1.7", test_rd.WithAutoCreateTopics(),
-		testcontainers.WithReuseByName("testing_redpanda"),
-	)
+	redpanda, err := test_rd.Run(ctx, "docker.redpanda.com/redpandadata/redpanda:v23.1.7", test_rd.WithAutoCreateTopics()) // testcontainers.WithReuseByName("testing_redpanda"),
+
 	if err != nil {
 		panic(err)
 	}
 	fmt.Println("running openfga")
-	openfgaContainer, err := test_openfga.Run(context.Background(), "openfga/openfga:v1.5.0",
-		testcontainers.WithReuseByName("testing_openfga"),
-	)
+	openfgaContainer, err := test_openfga.Run(context.Background(), "openfga/openfga:v1.5.0") // testcontainers.WithReuseByName("testing_openfga"),
+
 	if err != nil {
 		panic(err)
 	}
 
-	return Container{
+	minio, err := test_minio.Run(ctx, "minio/minio:RELEASE.2024-01-16T16-07-38Z") // testcontainers.WithReuseByName("testing_minio"),
+
+	if err != nil {
+		panic(err)
+	}
+	container := Container{
 		PG:       pg,
 		Redis:    redis,
 		Redpanda: redpanda,
 		OpenFga:  openfgaContainer,
+		Minio:    minio,
 	}
+	t.Cleanup(func() {
+		container.Terminate(ctx)
+	})
+	return container
 }
+
 func Migration(ctx context.Context, container *test_pg.PostgresContainer) {
 	host, err := container.Host(ctx)
 	if err != nil {
@@ -111,6 +132,33 @@ func Migration(ctx context.Context, container *test_pg.PostgresContainer) {
 		panic(err)
 	}
 }
+
+func NewTestMinio(ctx context.Context, c *test_minio.MinioContainer) *s3.Client {
+	cfg, err := config.LoadDefaultConfig(context.TODO(),
+		config.WithCredentialsProvider(
+			credentials.NewStaticCredentialsProvider(c.Username, c.Password, ""),
+		),
+		config.WithRegion("us-east-1"),
+	)
+
+	if err != nil {
+		log.Fatal(err)
+	}
+	host, err := c.Host(ctx)
+	if err != nil {
+		panic(err)
+	}
+	port, err := c.MappedPort(ctx, "9000/tcp")
+	if err != nil {
+		panic(err)
+	}
+	client := s3.NewFromConfig(cfg, func(o *s3.Options) {
+		o.BaseEndpoint = aws.String(host + ":" + port.Port())
+		o.UsePathStyle = true
+	})
+	return client
+}
+
 func NewTestRedis(ctx context.Context, c *test_rs.RedisContainer) *redis.Client {
 	host, err := c.Host(ctx)
 	if err != nil {
@@ -208,8 +256,8 @@ func SetupTestConnections(ctx context.Context, c Container) *TestConnections {
 	}
 }
 
-func StupConnection(ctx context.Context) *TestConnections {
-	container := Init(ctx)
+func StupConnection(ctx context.Context, t *testing.T) *TestConnections {
+	container := Init(ctx, t)
 	connections := SetupTestConnections(ctx, container)
 	return connections
 }

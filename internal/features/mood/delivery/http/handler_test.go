@@ -59,8 +59,8 @@ type WorkspaceTestData struct {
 	WorkspaceID string
 }
 
-func SetupTest(ctx context.Context) *TestSetup {
-	container := containers.Init(ctx)
+func SetupTest(ctx context.Context, t *testing.T) *TestSetup {
+	container := containers.Init(ctx, t)
 	connections := containers.SetupTestConnections(ctx, container)
 
 	fgaCfg := containers.NewTestOpenFga(ctx, container.OpenFga)
@@ -108,8 +108,8 @@ func SetupTest(ctx context.Context) *TestSetup {
 	cfg.Rate = config.RateConfig{Limit: config.RateLimitConfig{Requests: 100, Window: time.Minute}}
 
 	auth_http.SetupAuthRoutes(api, authHandler, cfg)
-	workspace_http.SetupWorkspaceRoutes(api, wsHandler, cfg, fgaClient)
-	mood_http.SetupMoodRoutes(api, moodHandler, cfg, fgaClient)
+	workspace_http.SetupWorkspaceRoutes(api, wsHandler, cfg, fgaClient, connections.Redis)
+	mood_http.SetupMoodRoutes(api, moodHandler, cfg, fgaClient, connections.Redis)
 
 	return &TestSetup{
 		App:         app,
@@ -299,7 +299,7 @@ func GetMonthlyAnalysis(t *testing.T, setup *TestSetup, token, workspaceID strin
 
 func TestMoodFeature(t *testing.T) {
 	ctx := context.Background()
-	setup := SetupTest(ctx)
+	setup := SetupTest(ctx, t)
 
 	data := SetupCompleteWorkspace(t, ctx, setup)
 

@@ -18,6 +18,7 @@ type WorkspaceService interface {
 	GetWorkspace(ctx context.Context, workspaceID string) (*workspace_dto.WorkspaceResponse, error)
 	InviteMembers(ctx context.Context, userID, workspaceID string, req workspace_dto.InviteMembersRequest) error
 	RemoveMember(ctx context.Context, workspaceID, userID string) error
+	ListMembers(ctx context.Context, workspaceID string) ([]workspace_dto.MemberResponse, error)
 	GetPendingInvitations(ctx context.Context, userID string) ([]workspace_dto.InvitationResponse, error)
 	AcceptInvitation(ctx context.Context, userID, workspaceID string) error
 	RejectInvitation(ctx context.Context, userID, workspaceID string) error
@@ -195,6 +196,7 @@ func (h *WorkspaceHandler) GetPendingInvitations(c *fiber.Ctx) error {
 // @Produce json
 // @Param id path string true "Workspace ID"
 // @Success 200 {object} dto.Response[dto.Empty]
+// @Failure 409 {object} dto.Response[dto.Empty] "User is already a member"
 // @Router /workspaces/{id}/invitations/accept [post]
 func (h *WorkspaceHandler) AcceptInvitation(c *fiber.Ctx) error {
 	userID := c.Locals("user_id").(string)
@@ -202,6 +204,9 @@ func (h *WorkspaceHandler) AcceptInvitation(c *fiber.Ctx) error {
 
 	err := h.service.AcceptInvitation(c.Context(), userID, workspaceID)
 	if err != nil {
+		if err.Error() == "user is already a member of this workspace" {
+			return h.sendError(c, errs.NewConflictError(err.Error(), false))
+		}
 		return h.sendError(c, errs.NewInternalServerError().WithMessage(err.Error()))
 	}
 	return c.JSON(dto.Response[dto.Empty]{
@@ -230,6 +235,30 @@ func (h *WorkspaceHandler) RejectInvitation(c *fiber.Ctx) error {
 		Status:       "success",
 		Message:      "Invitation rejected",
 		Successfully: true,
+	})
+}
+
+// ListMembers godoc
+// @Summary List workspace members
+// @Tags Workspace
+// @Produce json
+// @Param id path string true "Workspace ID"
+// @Success 200 {object} dto.Response[[]workspace_dto.MemberResponse]
+// @Router /workspaces/{id}/members [get]
+func (h *WorkspaceHandler) ListMembers(c *fiber.Ctx) error {
+	workspaceID := c.Params("id")
+
+	res, err := h.service.ListMembers(c.Context(), workspaceID)
+	if err != nil {
+		h.log.Error("ListMembers: Failed", "error", err)
+		return h.sendError(c, errs.NewInternalServerError().WithMessage(err.Error()))
+	}
+
+	return c.JSON(dto.Response[[]workspace_dto.MemberResponse]{
+		Status:       "success",
+		Message:      "Workspace members retrieved successfully",
+		Successfully: true,
+		Data:         &res,
 	})
 }
 

@@ -80,3 +80,11 @@ type LoggerConfig struct {
 type LoggerAddConfig struct {
 	Source bool `konf:"source"`
 }
+
+type S3Config struct {
+	Endpoint        string `konf:"endpoint"`
+	Region          string `konf:"region"`
+	AccessKeyID     string `konf:"access_key_id"`
+	SecretAccessKey string `konf:"secret_access_key"`
+	Bucket          string `konf:"bucket"`
+}

@@ -16,10 +16,12 @@ func Protected(cfg config.JWTConfig) fiber.Handler {
 		if authHeader == "" {
 			return sendMiddlewareError(c, errs.NewUnauthorizedError("Missing Authorization header", false))
 		}
-
-		tokenString := strings.TrimPrefix(authHeader, "Bearer ")
-		if tokenString == authHeader {
+		if !strings.HasPrefix(authHeader, "Bearer ") {
 			return sendMiddlewareError(c, errs.NewUnauthorizedError("Invalid token format", false))
+		}
+		tokenString := strings.TrimPrefix(authHeader, "Bearer ")
+		if tokenString == "" {
+			return sendMiddlewareError(c, errs.NewUnauthorizedError("Missing token", false))
 		}
 
 		claims, err := jwt.ValidateToken(tokenString, cfg.Secret)

@@ -4,6 +4,7 @@ import (
 	"moodo/internal/config"
 	"moodo/internal/infrastructure"
 	"moodo/internal/pkg/logger"
+	"moodo/internal/pkg/storage"
 	"moodo/job"
 
 	"github.com/IBM/sarama"
@@ -18,6 +19,7 @@ type Dependencies struct {
 	Kafka       sarama.SyncProducer
 	OpenFGA     *client.OpenFgaClient
 	EmailClient *infrastructure.EmailClient
+	S3          *storage.S3Storage
 }
 
 func Bootstrap(cfg *config.Config) (*Dependencies, error) {
@@ -43,7 +45,18 @@ func Bootstrap(cfg *config.Config) (*Dependencies, error) {
 
 	emailClient := infrastructure.NewEmail(&cfg.Email)
 
-	// Start background job for email queue processing
+	// Initialize S3 storage
+	s3Storage, err := storage.NewS3Storage(storage.S3Config{
+		Endpoint:        cfg.S3.Endpoint,
+		Region:          cfg.S3.Region,
+		AccessKeyID:     cfg.S3.AccessKeyID,
+		SecretAccessKey: cfg.S3.SecretAccessKey,
+		Bucket:          cfg.S3.Bucket,
+	})
+	if err != nil {
+		return nil, err
+	}
+
 	go job.SetupQueue(*cfg)
 
 	return &Dependencies{
@@ -52,6 +65,7 @@ func Bootstrap(cfg *config.Config) (*Dependencies, error) {
 		Kafka:       kafkaProducer,
 		EmailClient: emailClient,
 		OpenFGA:     openfgaClient,
+		S3:          s3Storage,
 	}, nil
 }
 

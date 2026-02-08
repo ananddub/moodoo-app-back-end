@@ -8,7 +8,6 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-// MoodRepository defines the interface for mood data access
 type MoodRepository interface {
 	CreateUserMood(ctx context.Context, workspaceMemberID pgtype.UUID, x, y int32) (sqlc.UserMoodo, error)
 	GetUserMoodHistory(ctx context.Context, workspaceMemberID pgtype.UUID, limit int32) ([]sqlc.GetUserMoodHistoryRow, error)

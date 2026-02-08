@@ -322,3 +322,89 @@ func (q *Queries) UpdateUser(ctx context.Context, arg UpdateUserParams) (UpdateU
 	)
 	return i, err
 }
+
+const updateUserAvatarURL = `-- name: UpdateUserAvatarURL :one
+UPDATE users SET avatar_url = $2, updated_at = CURRENT_TIMESTAMP WHERE id = $1
+RETURNING id, email, name, preferred_name, bio, avatar_url, created_at, updated_at
+`
+
+type UpdateUserAvatarURLParams struct {
+	ID        pgtype.UUID `json:"id"`
+	AvatarUrl pgtype.Text `json:"avatar_url"`
+}
+
+type UpdateUserAvatarURLRow struct {
+	ID            pgtype.UUID      `json:"id"`
+	Email         string           `json:"email"`
+	Name          string           `json:"name"`
+	PreferredName pgtype.Text      `json:"preferred_name"`
+	Bio           pgtype.Text      `json:"bio"`
+	AvatarUrl     pgtype.Text      `json:"avatar_url"`
+	CreatedAt     pgtype.Timestamp `json:"created_at"`
+	UpdatedAt     pgtype.Timestamp `json:"updated_at"`
+}
+
+func (q *Queries) UpdateUserAvatarURL(ctx context.Context, arg UpdateUserAvatarURLParams) (UpdateUserAvatarURLRow, error) {
+	row := q.db.QueryRow(ctx, updateUserAvatarURL, arg.ID, arg.AvatarUrl)
+	var i UpdateUserAvatarURLRow
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.Name,
+		&i.PreferredName,
+		&i.Bio,
+		&i.AvatarUrl,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const updateUserProfile = `-- name: UpdateUserProfile :one
+UPDATE users 
+SET name = COALESCE(NULLIF($2, ''), name),
+    preferred_name = COALESCE(NULLIF($3, ''), preferred_name),
+    bio = COALESCE(NULLIF($4, ''), bio),
+    updated_at = CURRENT_TIMESTAMP 
+WHERE id = $1
+RETURNING id, email, name, preferred_name, bio, avatar_url, created_at, updated_at
+`
+
+type UpdateUserProfileParams struct {
+	ID      pgtype.UUID `json:"id"`
+	Column2 interface{} `json:"column_2"`
+	Column3 interface{} `json:"column_3"`
+	Column4 interface{} `json:"column_4"`
+}
+
+type UpdateUserProfileRow struct {
+	ID            pgtype.UUID      `json:"id"`
+	Email         string           `json:"email"`
+	Name          string           `json:"name"`
+	PreferredName pgtype.Text      `json:"preferred_name"`
+	Bio           pgtype.Text      `json:"bio"`
+	AvatarUrl     pgtype.Text      `json:"avatar_url"`
+	CreatedAt     pgtype.Timestamp `json:"created_at"`
+	UpdatedAt     pgtype.Timestamp `json:"updated_at"`
+}
+
+func (q *Queries) UpdateUserProfile(ctx context.Context, arg UpdateUserProfileParams) (UpdateUserProfileRow, error) {
+	row := q.db.QueryRow(ctx, updateUserProfile,
+		arg.ID,
+		arg.Column2,
+		arg.Column3,
+		arg.Column4,
+	)
+	var i UpdateUserProfileRow
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.Name,
+		&i.PreferredName,
+		&i.Bio,
+		&i.AvatarUrl,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}

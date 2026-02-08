@@ -2,7 +2,7 @@
 
 # Load environment variables
 include .env
-export
+export PGPASSWORD=$(DB_PASSWORD)
 
 # Database URL
 DB_URL := postgres://$(DB_USER):$(DB_PASSWORD)@$(DB_HOST):$(DB_PORT)/$(DB_NAME)?sslmode=$(DB_SSL_MODE)
@@ -53,6 +53,8 @@ docker-down:
 
 chrome:
 	google-chrome --disable-web-security --user-data-dir=/tmp/chrome_dev http://localhost:3002/playground
+fchrome:
+	flatpak run com.google.Chrome --disable-web-security --user-data-dir=/tmp/chrome_dev http://localhost:3002/playground
 
 build:
 	go build -o moodo cmd/main.go
@@ -60,5 +62,14 @@ build:
 run-no:
 	go run cmd/main.go
 
-test:
+pgcli:
+	pgcli -U $(DB_USER) -h $(DB_HOST) -p $(DB_PORT)  $(DB_NAME)
+
+clean_cache_test:
+	go clean -testcache
+
+enable-podman:
+	systemctl --user enable --now podman.socket
+
+test: clean_cache_test
 	go test ./... -v

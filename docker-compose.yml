@@ -6,9 +6,9 @@ networks:
 
 services:
 
-  postgres:
-    image: postgres:17
-    container_name: postgres
+  timescaledb:
+    image: timescale/timescaledb:latest-pg17
+    container_name: timescaledb
     networks:
       - openfga
     ports:
@@ -18,9 +18,9 @@ services:
       - POSTGRES_PASSWORD=password
       - POSTGRES_DB=app_db
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - timescaledb_data:/var/lib/postgresql/data
     healthcheck:
-      test: [ "CMD-SHELL", "pg_isready -U postgres" ]
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -40,14 +40,14 @@ services:
 
   migrate:
     depends_on:
-      postgres:
+      timescaledb:
         condition: service_healthy
     image: openfga/openfga:latest
     container_name: migrate
     command: migrate
     environment:
       - OPENFGA_DATASTORE_ENGINE=postgres
-      - OPENFGA_DATASTORE_URI=postgres://postgres:password@postgres:5432/postgres?sslmode=disable
+      - OPENFGA_DATASTORE_URI=postgres://postgres:password@timescaledb:5432/postgres?sslmode=disable
     networks:
       - openfga
 
@@ -59,7 +59,7 @@ services:
     container_name: openfga
     environment:
       - OPENFGA_DATASTORE_ENGINE=postgres
-      - OPENFGA_DATASTORE_URI=postgres://postgres:password@postgres:5432/postgres?sslmode=disable
+      - OPENFGA_DATASTORE_URI=postgres://postgres:password@timescaledb:5432/postgres?sslmode=disable
       - OPENFGA_LOG_FORMAT=json
       - OPENFGA_PLAYGROUND_ENABLED=true
       - OPENFGA_PLAYGROUND_PORT=3002
@@ -75,6 +75,7 @@ services:
   redpanda:
     image: redpandadata/redpanda:v23.3.10
     container_name: redpanda
+    user: root
     networks:
       - openfga
     ports:
@@ -117,7 +118,7 @@ services:
     restart: unless-stopped
 
   mailhog:
-    image: mailhog/mailhog
+    image: axllent/mailpit
     container_name: mailhog
     networks:
       - openfga
@@ -126,8 +127,29 @@ services:
       - "8025:8025"
     restart: unless-stopped 
 
+  minio:
+    image: quay.io/minio/minio
+    container_name: minio
+    restart: unless-stopped
+    networks:
+      - openfga
+    ports:
+      - "9000:9000"   # API
+      - "9001:9001"   # Console
+
+    environment:
+      MINIO_ROOT_USER: admin
+      MINIO_ROOT_PASSWORD: password123
+
+    volumes:
+      - minio_data:/data
+
+    command: server /data --console-address ":9001"
+
 volumes:
+  timescaledb_data:
   postgres_data:
   redis_data:
   redpanda_data:
+  minio_data:
 
