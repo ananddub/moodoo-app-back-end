@@ -296,3 +296,4 @@ _gsdata_
 
 .env
 tmp/
+.vagrant
