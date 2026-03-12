@@ -69,7 +69,7 @@ func Init(ctx context.Context, t *testing.T) Container {
 			wait.ForLog("database system is ready to accept connections").
 				WithOccurrence(2),
 		),
-		// testcontainers.WithReuseByName("testing_postgres"),
+		testcontainers.WithReuseByName("testing_postgres"),
 	)
 
 	if err != nil {
@@ -77,19 +77,20 @@ func Init(ctx context.Context, t *testing.T) Container {
 	}
 	Migration(ctx, pg)
 	fmt.Println("running redpanda")
-	redpanda, err := test_rd.Run(ctx, "docker.redpanda.com/redpandadata/redpanda:v23.1.7", test_rd.WithAutoCreateTopics()) // testcontainers.WithReuseByName("testing_redpanda"),
+	redpanda, err := test_rd.Run(ctx, "docker.redpanda.com/redpandadata/redpanda:v23.1.7", test_rd.WithAutoCreateTopics(),
+		testcontainers.WithReuseByName("testing_redpanda"))
 
 	if err != nil {
 		panic(err)
 	}
 	fmt.Println("running openfga")
-	openfgaContainer, err := test_openfga.Run(context.Background(), "openfga/openfga:v1.5.0") // testcontainers.WithReuseByName("testing_openfga"),
+	openfgaContainer, err := test_openfga.Run(context.Background(), "openfga/openfga:v1.5.0", testcontainers.WithReuseByName("testing_openfga"))
 
 	if err != nil {
 		panic(err)
 	}
 
-	minio, err := test_minio.Run(ctx, "minio/minio:RELEASE.2024-01-16T16-07-38Z") // testcontainers.WithReuseByName("testing_minio"),
+	minio, err := test_minio.Run(ctx, "minio/minio:RELEASE.2024-01-16T16-07-38Z", testcontainers.WithReuseByName("testing_minio"))
 
 	if err != nil {
 		panic(err)

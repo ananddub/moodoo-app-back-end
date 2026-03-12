@@ -26,7 +26,7 @@ run: openapi3
 	go run cmd/main.go
 
 dev:
-	air
+	go run cmd/main.go
 
 # Generate sqlc
 generate:

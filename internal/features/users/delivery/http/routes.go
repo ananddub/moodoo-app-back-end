@@ -50,4 +50,5 @@ func SetupUserRoutes(api fiber.Router, handler *UserHandler, cfg *config.Config,
 		}),
 		handler.ConfirmAvatarUpload,
 	)
+
 }

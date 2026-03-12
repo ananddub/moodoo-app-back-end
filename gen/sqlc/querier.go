@@ -15,10 +15,12 @@ type Querier interface {
 	AddWorkspaceMember(ctx context.Context, arg AddWorkspaceMemberParams) (AddWorkspaceMemberRow, error)
 	CheckSlugExists(ctx context.Context, slug string) (bool, error)
 	CreateAdminUser(ctx context.Context, arg CreateAdminUserParams) (CreateAdminUserRow, error)
+	CreateResource(ctx context.Context, arg CreateResourceParams) (Resource, error)
 	CreateToken(ctx context.Context, arg CreateTokenParams) (Jwtoken, error)
 	CreateUser(ctx context.Context, arg CreateUserParams) (CreateUserRow, error)
 	CreateUserMood(ctx context.Context, arg CreateUserMoodParams) (UserMoodo, error)
 	CreateWorkspace(ctx context.Context, arg CreateWorkspaceParams) (CreateWorkspaceRow, error)
+	DeleteResource(ctx context.Context, id pgtype.UUID) (Resource, error)
 	DeleteTokensByUserID(ctx context.Context, userID pgtype.UUID) error
 	GetAllMoods(ctx context.Context) ([]Mood, error)
 	GetMemberMoodAggregates(ctx context.Context, arg GetMemberMoodAggregatesParams) ([]GetMemberMoodAggregatesRow, error)
@@ -27,6 +29,11 @@ type Querier interface {
 	GetRawAllUserMoodo(ctx context.Context) ([]UserMoodo, error)
 	GetRawUserMoodByWorkSpaceMember(ctx context.Context, workspaceMembersID pgtype.UUID) ([]UserMoodo, error)
 	GetRefreshToken(ctx context.Context, userID pgtype.UUID) (string, error)
+	GetResourceById(ctx context.Context, id pgtype.UUID) (Resource, error)
+	GetResourceByWorkspaceId(ctx context.Context, workspaceID pgtype.UUID) ([]Resource, error)
+	GetResourceByWorkspaceIdAndName(ctx context.Context, arg GetResourceByWorkspaceIdAndNameParams) (Resource, error)
+	GetResourceByWorkspaceIdAndType(ctx context.Context, arg GetResourceByWorkspaceIdAndTypeParams) ([]Resource, error)
+	GetResourceByWorkspaceIdAndUrl(ctx context.Context, arg GetResourceByWorkspaceIdAndUrlParams) (Resource, error)
 	GetUserByEmail(ctx context.Context, email string) (GetUserByEmailRow, error)
 	GetUserByID(ctx context.Context, id pgtype.UUID) (GetUserByIDRow, error)
 	GetUserMoodHistory(ctx context.Context, arg GetUserMoodHistoryParams) ([]GetUserMoodHistoryRow, error)
@@ -44,6 +51,7 @@ type Querier interface {
 	RejectWorkspaceInvitation(ctx context.Context, arg RejectWorkspaceInvitationParams) (RejectWorkspaceInvitationRow, error)
 	RemoveWorkspaceMember(ctx context.Context, arg RemoveWorkspaceMemberParams) error
 	UpdateBlacklistToken(ctx context.Context, token string) error
+	UpdateResource(ctx context.Context, arg UpdateResourceParams) (Resource, error)
 	UpdateUser(ctx context.Context, arg UpdateUserParams) (UpdateUserRow, error)
 	UpdateUserAvatarURL(ctx context.Context, arg UpdateUserAvatarURLParams) (UpdateUserAvatarURLRow, error)
 	UpdateUserProfile(ctx context.Context, arg UpdateUserProfileParams) (UpdateUserProfileRow, error)

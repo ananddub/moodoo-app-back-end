@@ -25,6 +25,18 @@ type Mood struct {
 	CreatedAt pgtype.Timestamp `json:"created_at"`
 }
 
+type Resource struct {
+	ID          pgtype.UUID      `json:"id"`
+	WorkspaceID pgtype.UUID      `json:"workspace_id"`
+	Name        string           `json:"name"`
+	Description pgtype.Text      `json:"description"`
+	Url         pgtype.Text      `json:"url"`
+	Type        string           `json:"type"`
+	CreatedBy   pgtype.UUID      `json:"created_by"`
+	CreatedAt   pgtype.Timestamp `json:"created_at"`
+	UpdatedAt   pgtype.Timestamp `json:"updated_at"`
+}
+
 type User struct {
 	ID            pgtype.UUID      `json:"id"`
 	Email         string           `json:"email"`

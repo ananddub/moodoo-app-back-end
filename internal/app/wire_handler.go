@@ -9,6 +9,9 @@ import (
 	mood_http "moodo/internal/features/mood/delivery/http"
 	mood_repo "moodo/internal/features/mood/repository"
 	mood_service "moodo/internal/features/mood/service"
+	resource_http "moodo/internal/features/resource/delivery/http"
+	resource_repo "moodo/internal/features/resource/repository"
+	resource_service "moodo/internal/features/resource/service"
 	users_http "moodo/internal/features/users/delivery/http"
 	users_repo "moodo/internal/features/users/repository"
 	users_service "moodo/internal/features/users/service"
@@ -41,4 +44,11 @@ func NewUserHandler(deps *Dependencies, queries *sqlc.Queries) *users_http.UserH
 	repo := users_repo.NewUserRepository(queries)
 	service := users_service.NewUserService(repo, deps.S3)
 	return users_http.NewUserHandler(service, logger.Log)
+}
+
+func NewResourceHandler(deps *Dependencies, queries *sqlc.Queries) *resource_http.ResourceHandler {
+	repo := resource_repo.NewResourceRepository(queries)
+	wsRepo := workspace_repo.NewWorkspaceRepository(queries, deps.OpenFGA)
+	service := resource_service.NewResourceService(repo, wsRepo)
+	return resource_http.NewResourceHandler(service, logger.Log)
 }

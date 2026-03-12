@@ -34,7 +34,6 @@ func NewUserService(repo UserRepository, s3 *storage.S3Storage) *UserService {
 	}
 }
 
-// GetProfile retrieves user profile by ID
 func (s *UserService) GetProfile(ctx context.Context, userID string) (*users_dto.ProfileResponse, error) {
 	user, err := s.repo.GetUserByID(ctx, userID)
 	if err != nil {
@@ -53,7 +52,6 @@ func (s *UserService) GetProfile(ctx context.Context, userID string) (*users_dto
 	}, nil
 }
 
-// UpdateProfile updates user profile fields
 func (s *UserService) UpdateProfile(ctx context.Context, userID string, req users_dto.UpdateProfileRequest) (*users_dto.ProfileResponse, error) {
 	user, err := s.repo.UpdateUserProfile(ctx, userID, req.Name, req.PreferredName, req.Bio)
 	if err != nil {
@@ -72,9 +70,7 @@ func (s *UserService) UpdateProfile(ctx context.Context, userID string, req user
 	}, nil
 }
 
-// GetAvatarUploadURL generates a pre-signed URL for avatar upload
 func (s *UserService) GetAvatarUploadURL(ctx context.Context, userID string) (*users_dto.UploadURLResponse, error) {
-	// Generate unique key for the avatar
 	key := fmt.Sprintf("avatars/%s/%s.jpg", userID, uuid.New().String())
 
 	uploadURL, err := s.storage.GenerateUploadURL(ctx, key, "image/jpeg", UploadURLExpiry)
@@ -89,7 +85,6 @@ func (s *UserService) GetAvatarUploadURL(ctx context.Context, userID string) (*u
 	}, nil
 }
 
-// GetAvatarURL returns the public URL for user's avatar
 func (s *UserService) GetAvatarURL(ctx context.Context, userID string) (*users_dto.AvatarURLResponse, error) {
 	user, err := s.repo.GetUserByID(ctx, userID)
 	if err != nil {
@@ -105,9 +100,7 @@ func (s *UserService) GetAvatarURL(ctx context.Context, userID string) (*users_d
 	}, nil
 }
 
-// ConfirmAvatarUpload updates the user's avatar URL after successful upload
 func (s *UserService) ConfirmAvatarUpload(ctx context.Context, userID string, key string) (*users_dto.ProfileResponse, error) {
-	// Check if object exists (optional validation)
 	exists, err := s.storage.ObjectExists(ctx, key)
 	if err != nil {
 		return nil, fmt.Errorf("failed to verify upload: %w", err)
@@ -116,10 +109,8 @@ func (s *UserService) ConfirmAvatarUpload(ctx context.Context, userID string, ke
 		return nil, fmt.Errorf("avatar not found at specified key")
 	}
 
-	// Get public URL for the uploaded avatar
 	avatarURL := s.storage.GetPublicURL(key)
 
-	// Update user's avatar URL in database
 	user, err := s.repo.UpdateUserAvatarURL(ctx, userID, avatarURL)
 	if err != nil {
 		return nil, fmt.Errorf("failed to update avatar URL: %w", err)

@@ -1,257 +1,329 @@
 {
-  "schema_version": "1.1",
-  "type_definitions": [
-    {
-      "type": "user",
-      "relations": {},
-      "metadata": null
-    },
-    {
-      "type": "industry",
-      "relations": {
-        "admin": {
-          "this": {}
+    "schema_version": "1.1",
+    "type_definitions": [
+        {
+            "type": "user",
+            "relations": {},
+            "metadata": null
         },
-        "can_create": {
-          "union": {
-            "child": [
-              {
-                "computedUserset": {
-                  "relation": "superadmin"
+        {
+            "type": "industry",
+            "relations": {
+                "admin": {
+                    "this": {}
+                },
+                "can_create": {
+                    "union": {
+                        "child": [
+                            {
+                                "computedUserset": {
+                                    "object": "",
+                                    "relation": "superadmin"
+                                }
+                            },
+                            {
+                                "computedUserset": {
+                                    "object": "",
+                                    "relation": "admin"
+                                }
+                            }
+                        ]
+                    }
+                },
+                "member": {
+                    "this": {}
+                },
+                "superadmin": {
+                    "this": {}
                 }
-              },
-              {
-                "computedUserset": {
-                  "relation": "admin"
+            },
+            "metadata": {
+                "relations": {
+                    "admin": {
+                        "directly_related_user_types": [
+                            {
+                                "type": "user",
+                                "condition": ""
+                            }
+                        ],
+                        "module": "",
+                        "source_info": null
+                    },
+                    "can_create": {
+                        "directly_related_user_types": [],
+                        "module": "",
+                        "source_info": null
+                    },
+                    "member": {
+                        "directly_related_user_types": [
+                            {
+                                "type": "user",
+                                "condition": ""
+                            }
+                        ],
+                        "module": "",
+                        "source_info": null
+                    },
+                    "superadmin": {
+                        "directly_related_user_types": [
+                            {
+                                "type": "user",
+                                "condition": ""
+                            }
+                        ],
+                        "module": "",
+                        "source_info": null
+                    }
+                },
+                "module": "",
+                "source_info": null
+            }
+        },
+        {
+            "type": "mood",
+            "relations": {
+                "admin": {
+                    "this": {}
+                },
+                "can_insert": {
+                    "computedUserset": {
+                        "object": "",
+                        "relation": "owner"
+                    }
+                },
+                "can_update": {
+                    "computedUserset": {
+                        "object": "",
+                        "relation": "owner"
+                    }
+                },
+                "can_view": {
+                    "union": {
+                        "child": [
+                            {
+                                "computedUserset": {
+                                    "object": "",
+                                    "relation": "admin"
+                                }
+                            },
+                            {
+                                "computedUserset": {
+                                    "object": "",
+                                    "relation": "owner"
+                                }
+                            }
+                        ]
+                    }
+                },
+                "owner": {
+                    "this": {}
                 }
-              }
-            ]
-          }
+            },
+            "metadata": {
+                "relations": {
+                    "admin": {
+                        "directly_related_user_types": [
+                            {
+                                "type": "user",
+                                "condition": ""
+                            }
+                        ],
+                        "module": "",
+                        "source_info": null
+                    },
+                    "can_insert": {
+                        "directly_related_user_types": [],
+                        "module": "",
+                        "source_info": null
+                    },
+                    "can_update": {
+                        "directly_related_user_types": [],
+                        "module": "",
+                        "source_info": null
+                    },
+                    "can_view": {
+                        "directly_related_user_types": [],
+                        "module": "",
+                        "source_info": null
+                    },
+                    "owner": {
+                        "directly_related_user_types": [
+                            {
+                                "type": "user",
+                                "condition": ""
+                            }
+                        ],
+                        "module": "",
+                        "source_info": null
+                    }
+                },
+                "module": "",
+                "source_info": null
+            }
         },
-        "member": {
-          "this": {}
-        },
-        "superadmin": {
-          "this": {}
-        }
-      },
-      "metadata": {
-        "relations": {
-          "admin": {
-            "directly_related_user_types": [
-              {
-                "type": "user"
-              }
-            ]
-          },
-          "can_create": {
-            "directly_related_user_types": []
-          },
-          "member": {
-            "directly_related_user_types": [
-              {
-                "type": "user"
-              }
-            ]
-          },
-          "superadmin": {
-            "directly_related_user_types": [
-              {
-                "type": "user"
-              }
-            ]
-          }
-        }
-      }
-    },
-    {
-      "type": "mood",
-      "relations": {
-        "admin": {
-          "this": {}
-        },
-        "can_insert": {
-          "computedUserset": {
-            "relation": "owner"
-          }
-        },
-        "can_update": {
-          "computedUserset": {
-            "relation": "owner"
-          }
-        },
-        "can_view": {
-          "union": {
-            "child": [
-              {
-                "computedUserset": {
-                  "relation": "admin"
+        {
+            "type": "workspace",
+            "relations": {
+                "admin": {
+                    "this": {}
+                },
+                "can_invite": {
+                    "computedUserset": {
+                        "object": "",
+                        "relation": "admin"
+                    }
+                },
+                "can_remove": {
+                    "computedUserset": {
+                        "object": "",
+                        "relation": "admin"
+                    }
+                },
+                "can_update": {
+                    "computedUserset": {
+                        "object": "",
+                        "relation": "admin"
+                    }
+                },
+                "can_view": {
+                    "union": {
+                        "child": [
+                            {
+                                "computedUserset": {
+                                    "object": "",
+                                    "relation": "admin"
+                                }
+                            },
+                            {
+                                "computedUserset": {
+                                    "object": "",
+                                    "relation": "member"
+                                }
+                            }
+                        ]
+                    }
+                },
+                "can_view_analysis": {
+                    "computedUserset": {
+                        "object": "",
+                        "relation": "admin"
+                    }
+                },
+                "member": {
+                    "this": {}
+                },
+                "organization": {
+                    "this": {}
                 }
-              },
-              {
-                "computedUserset": {
-                  "relation": "owner"
+            },
+            "metadata": {
+                "relations": {
+                    "admin": {
+                        "directly_related_user_types": [
+                            {
+                                "type": "user",
+                                "condition": ""
+                            }
+                        ],
+                        "module": "",
+                        "source_info": null
+                    },
+                    "can_invite": {
+                        "directly_related_user_types": [],
+                        "module": "",
+                        "source_info": null
+                    },
+                    "can_remove": {
+                        "directly_related_user_types": [],
+                        "module": "",
+                        "source_info": null
+                    },
+                    "can_update": {
+                        "directly_related_user_types": [],
+                        "module": "",
+                        "source_info": null
+                    },
+                    "can_view": {
+                        "directly_related_user_types": [],
+                        "module": "",
+                        "source_info": null
+                    },
+                    "can_view_analysis": {
+                        "directly_related_user_types": [],
+                        "module": "",
+                        "source_info": null
+                    },
+                    "member": {
+                        "directly_related_user_types": [
+                            {
+                                "type": "user",
+                                "condition": ""
+                            }
+                        ],
+                        "module": "",
+                        "source_info": null
+                    },
+                    "organization": {
+                        "directly_related_user_types": [
+                            {
+                                "type": "industry",
+                                "condition": ""
+                            }
+                        ],
+                        "module": "",
+                        "source_info": null
+                    }
+                },
+                "module": "",
+                "source_info": null
+            }
+        },
+        {
+            "type": "profile",
+            "relations": {
+                "can_delete": {
+                    "computedUserset": {
+                        "object": "",
+                        "relation": "owner"
+                    }
+                },
+                "can_update": {
+                    "computedUserset": {
+                        "object": "",
+                        "relation": "owner"
+                    }
+                },
+                "owner": {
+                    "this": {}
                 }
-              }
-            ]
-          }
-        },
-        "owner": {
-          "this": {}
+            },
+            "metadata": {
+                "relations": {
+                    "can_delete": {
+                        "directly_related_user_types": [],
+                        "module": "",
+                        "source_info": null
+                    },
+                    "can_update": {
+                        "directly_related_user_types": [],
+                        "module": "",
+                        "source_info": null
+                    },
+                    "owner": {
+                        "directly_related_user_types": [
+                            {
+                                "type": "user",
+                                "condition": ""
+                            }
+                        ],
+                        "module": "",
+                        "source_info": null
+                    }
+                },
+                "module": "",
+                "source_info": null
+            }
         }
-      },
-      "metadata": {
-        "relations": {
-          "admin": {
-            "directly_related_user_types": [
-              {
-                "type": "user"
-              }
-            ]
-          },
-          "can_insert": {
-            "directly_related_user_types": []
-          },
-          "can_update": {
-            "directly_related_user_types": []
-          },
-          "can_view": {
-            "directly_related_user_types": []
-          },
-          "owner": {
-            "directly_related_user_types": [
-              {
-                "type": "user"
-              }
-            ]
-          }
-        }
-      }
-    },
-    {
-      "type": "workspace",
-      "relations": {
-        "admin": {
-          "this": {}
-        },
-        "can_invite": {
-          "computedUserset": {
-            "relation": "admin"
-          }
-        },
-        "can_remove": {
-          "computedUserset": {
-            "relation": "admin"
-          }
-        },
-        "can_update": {
-          "computedUserset": {
-            "relation": "admin"
-          }
-        },
-        "can_view_analysis": {
-          "computedUserset": {
-            "relation": "admin"
-          }
-        },
-        "can_view": {
-          "union": {
-            "child": [
-              {
-                "computedUserset": {
-                  "relation": "admin"
-                }
-              },
-              {
-                "computedUserset": {
-                  "relation": "member"
-                }
-              }
-            ]
-          }
-        },
-        "member": {
-          "this": {}
-        },
-        "organization": {
-          "this": {}
-        }
-      },
-      "metadata": {
-        "relations": {
-          "admin": {
-            "directly_related_user_types": [
-              {
-                "type": "user"
-              }
-            ]
-          },
-          "can_invite": {
-            "directly_related_user_types": []
-          },
-          "can_remove": {
-            "directly_related_user_types": []
-          },
-          "can_update": {
-            "directly_related_user_types": []
-          },
-          "can_view_analysis": {
-            "directly_related_user_types": []
-          },
-          "can_view": {
-            "directly_related_user_types": []
-          },
-          "member": {
-            "directly_related_user_types": [
-              {
-                "type": "user"
-              }
-            ]
-          },
-          "organization": {
-            "directly_related_user_types": [
-              {
-                "type": "industry"
-              }
-            ]
-          }
-        }
-      }
-    },
-    {
-      "type": "profile",
-      "relations": {
-        "can_delete": {
-          "computedUserset": {
-            "relation": "owner"
-          }
-        },
-        "can_update": {
-          "computedUserset": {
-            "relation": "owner"
-          }
-        },
-        "owner": {
-          "this": {}
-        }
-      },
-      "metadata": {
-        "relations": {
-          "can_delete": {
-            "directly_related_user_types": []
-          },
-          "can_update": {
-            "directly_related_user_types": []
-          },
-          "owner": {
-            "directly_related_user_types": [
-              {
-                "type": "user"
-              }
-            ]
-          }
-        }
-      }
-    }
-  ]
+    ],
+    "conditions": {}
 }
