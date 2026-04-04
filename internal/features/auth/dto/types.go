@@ -23,7 +23,7 @@ type RefreshRequest struct {
 }
 
 type LogoutRequest struct {
-	RefreshToken string `json:"refresh_token" validate:"required"` // To delete it from DB
+	RefreshToken string `json:"refresh_token" validate:"required"`
 }
 
 type UserProfile struct {
@@ -42,7 +42,6 @@ type AuthResponse struct {
 	User         UserProfile `json:"user"`
 }
 
-// Swagger response types
 type SuccessResponse struct {
 	Status       string `json:"status" example:"success"`
 	Message      string `json:"message" example:"Operation completed successfully"`

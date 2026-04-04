@@ -58,9 +58,9 @@ func (h *ResourceHandler) handleServiceError(c *fiber.Ctx, err error, logMsg str
 // @Produce json
 // @Param request body resource_dto.CreateResourceRequest true "Create Resource Request"
 // @Success 201 {object} dto.Response[resource_dto.ResourceResponse]
-// @Failure 400 {object} dto.Response[struct{}]
-// @Failure 403 {object} dto.Response[struct{}]
-// @Failure 500 {object} dto.Response[struct{}]
+// @Failure 400 {object} object
+// @Failure 403 {object} object
+// @Failure 500 {object} object
 // @Router /resources [post]
 func (h *ResourceHandler) CreateResource(c *fiber.Ctx) error {
 	userIDStr, ok := c.Locals("user_id").(string)
@@ -102,10 +102,10 @@ func (h *ResourceHandler) CreateResource(c *fiber.Ctx) error {
 // @Produce json
 // @Param id path string true "Resource ID"
 // @Success 200 {object} dto.Response[resource_dto.ResourceResponse]
-// @Failure 400 {object} dto.Response[struct{}]
-// @Failure 403 {object} dto.Response[struct{}]
-// @Failure 404 {object} dto.Response[struct{}]
-// @Failure 500 {object} dto.Response[struct{}]
+// @Failure 400 {object} object
+// @Failure 403 {object} object
+// @Failure 404 {object} object
+// @Failure 500 {object} object
 // @Router /resources/{id} [get]
 func (h *ResourceHandler) GetResource(c *fiber.Ctx) error {
 	userIDStr, ok := c.Locals("user_id").(string)
@@ -143,9 +143,9 @@ func (h *ResourceHandler) GetResource(c *fiber.Ctx) error {
 // @Produce json
 // @Param workspace_id query string true "Workspace ID"
 // @Success 200 {object} dto.Response[[]resource_dto.ResourceResponse]
-// @Failure 400 {object} dto.Response[struct{}]
-// @Failure 403 {object} dto.Response[struct{}]
-// @Failure 500 {object} dto.Response[struct{}]
+// @Failure 400 {object} object
+// @Failure 403 {object} object
+// @Failure 500 {object} object
 // @Router /resources [get]
 func (h *ResourceHandler) ListResources(c *fiber.Ctx) error {
 	workspaceIDStr := c.Query("workspace_id")
@@ -180,10 +180,10 @@ func (h *ResourceHandler) ListResources(c *fiber.Ctx) error {
 // @Param id path string true "Resource ID"
 // @Param request body resource_dto.UpdateResourceRequest true "Update Resource Request"
 // @Success 200 {object} dto.Response[resource_dto.ResourceResponse]
-// @Failure 400 {object} dto.Response[struct{}]
-// @Failure 403 {object} dto.Response[struct{}]
-// @Failure 404 {object} dto.Response[struct{}]
-// @Failure 500 {object} dto.Response[struct{}]
+// @Failure 400 {object} object
+// @Failure 403 {object} object
+// @Failure 404 {object} object
+// @Failure 500 {object} object
 // @Router /resources/{id} [patch]
 func (h *ResourceHandler) UpdateResource(c *fiber.Ctx) error {
 	userIDStr, ok := c.Locals("user_id").(string)
@@ -225,11 +225,11 @@ func (h *ResourceHandler) UpdateResource(c *fiber.Ctx) error {
 // @Accept json
 // @Produce json
 // @Param id path string true "Resource ID"
-// @Success 200 {object} dto.Response[struct{}]
-// @Failure 400 {object} dto.Response[struct{}]
-// @Failure 403 {object} dto.Response[struct{}]
-// @Failure 404 {object} dto.Response[struct{}]
-// @Failure 500 {object} dto.Response[struct{}]
+// @Success 200 {object} object
+// @Failure 400 {object} object
+// @Failure 403 {object} object
+// @Failure 404 {object} object
+// @Failure 500 {object} object
 // @Router /resources/{id} [delete]
 func (h *ResourceHandler) DeleteResource(c *fiber.Ctx) error {
 	userIDStr, ok := c.Locals("user_id").(string)

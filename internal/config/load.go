@@ -19,7 +19,8 @@ type Config struct {
 	Rate    RateConfig    `konf:"rate"`
 	OpenFGA OpenFGAConfig `konf:"openfga"`
 	Logger  LoggerConfig  `konf:"log"`
-	S3      S3Config      `konf:"s3"`
+	S3       S3Config       `konf:"s3"`
+	Razorpay RazorpayConfig `konf:"razorpay"`
 }
 
 func Load() *Config {
@@ -108,6 +109,10 @@ func LoadTest() *Config {
 			AccessKeyID:     "minioadmin",
 			SecretAccessKey: "minioadmin",
 			Bucket:          "profile",
+		},
+		Razorpay: RazorpayConfig{
+			KeyID:     "rzp_test_dummy",
+			KeySecret: "test_secret_dummy",
 		},
 	}
 }

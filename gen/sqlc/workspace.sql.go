@@ -514,3 +514,62 @@ func (q *Queries) UpdateWorkspace(ctx context.Context, arg UpdateWorkspaceParams
 	)
 	return i, err
 }
+
+const updateWorkspaceCurrentSubscription = `-- name: UpdateWorkspaceCurrentSubscription :one
+UPDATE workspaces
+SET current_subscription_id = $2, updated_at = NOW()
+WHERE id = $1
+RETURNING id, name, slug, description, logo_url, max_users, is_active, current_subscription_id, created_at, updated_at
+`
+
+type UpdateWorkspaceCurrentSubscriptionParams struct {
+	ID                    pgtype.UUID `json:"id"`
+	CurrentSubscriptionID pgtype.Int8 `json:"current_subscription_id"`
+}
+
+type UpdateWorkspaceCurrentSubscriptionRow struct {
+	ID                    pgtype.UUID        `json:"id"`
+	Name                  string             `json:"name"`
+	Slug                  string             `json:"slug"`
+	Description           pgtype.Text        `json:"description"`
+	LogoUrl               pgtype.Text        `json:"logo_url"`
+	MaxUsers              pgtype.Int4        `json:"max_users"`
+	IsActive              pgtype.Bool        `json:"is_active"`
+	CurrentSubscriptionID pgtype.Int8        `json:"current_subscription_id"`
+	CreatedAt             pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt             pgtype.Timestamptz `json:"updated_at"`
+}
+
+func (q *Queries) UpdateWorkspaceCurrentSubscription(ctx context.Context, arg UpdateWorkspaceCurrentSubscriptionParams) (UpdateWorkspaceCurrentSubscriptionRow, error) {
+	row := q.db.QueryRow(ctx, updateWorkspaceCurrentSubscription, arg.ID, arg.CurrentSubscriptionID)
+	var i UpdateWorkspaceCurrentSubscriptionRow
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Slug,
+		&i.Description,
+		&i.LogoUrl,
+		&i.MaxUsers,
+		&i.IsActive,
+		&i.CurrentSubscriptionID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const updateWorkspaceMaxUsers = `-- name: UpdateWorkspaceMaxUsers :exec
+UPDATE workspaces
+SET max_users = $2, updated_at = NOW()
+WHERE id = $1
+`
+
+type UpdateWorkspaceMaxUsersParams struct {
+	ID       pgtype.UUID `json:"id"`
+	MaxUsers pgtype.Int4 `json:"max_users"`
+}
+
+func (q *Queries) UpdateWorkspaceMaxUsers(ctx context.Context, arg UpdateWorkspaceMaxUsersParams) error {
+	_, err := q.db.Exec(ctx, updateWorkspaceMaxUsers, arg.ID, arg.MaxUsers)
+	return err
+}

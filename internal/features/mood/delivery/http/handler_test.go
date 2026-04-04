@@ -123,9 +123,7 @@ func SetupTest(ctx context.Context, t *testing.T) *TestSetup {
 	}
 }
 
-// SetupCompleteWorkspace - Creates admin, workspace, member - returns all tokens and IDs
 func SetupCompleteWorkspace(t *testing.T, ctx context.Context, setup *TestSetup) *WorkspaceTestData {
-	// Use unique emails to avoid conflicts
 	timestamp := time.Now().UnixNano()
 	adminEmail := fmt.Sprintf("admin_%d@test.com", timestamp)
 	memberEmail := fmt.Sprintf("member_%d@test.com", timestamp)

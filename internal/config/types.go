@@ -88,3 +88,8 @@ type S3Config struct {
 	SecretAccessKey string `konf:"secret_access_key"`
 	Bucket          string `konf:"bucket"`
 }
+
+type RazorpayConfig struct {
+	KeyID     string `konf:"key_id"`
+	KeySecret string `konf:"key_secret"`
+}

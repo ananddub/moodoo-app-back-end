@@ -25,6 +25,30 @@ type Mood struct {
 	CreatedAt pgtype.Timestamp `json:"created_at"`
 }
 
+type Plan struct {
+	ID           int32            `json:"id"`
+	Name         string           `json:"name"`
+	AmountPaise  int32            `json:"amount_paise"`
+	BillingCycle string           `json:"billing_cycle"`
+	RzpPlanID    pgtype.Text      `json:"rzp_plan_id"`
+	Currency     string           `json:"currency"`
+	IsActive     bool             `json:"is_active"`
+	CreatedAt    pgtype.Timestamp `json:"created_at"`
+}
+
+type RazorpayPayment struct {
+	ID             int32            `json:"id"`
+	SubscriptionID int64            `json:"subscription_id"`
+	Amount         int32            `json:"amount"`
+	Currency       string           `json:"currency"`
+	Status         string           `json:"status"`
+	RzpPaymentID   pgtype.Text      `json:"rzp_payment_id"`
+	RzpOrderID     pgtype.Text      `json:"rzp_order_id"`
+	RzpSignature   pgtype.Text      `json:"rzp_signature"`
+	PaidAt         pgtype.Timestamp `json:"paid_at"`
+	CreatedAt      pgtype.Timestamp `json:"created_at"`
+}
+
 type Resource struct {
 	ID          pgtype.UUID      `json:"id"`
 	WorkspaceID pgtype.UUID      `json:"workspace_id"`
@@ -35,6 +59,24 @@ type Resource struct {
 	CreatedBy   pgtype.UUID      `json:"created_by"`
 	CreatedAt   pgtype.Timestamp `json:"created_at"`
 	UpdatedAt   pgtype.Timestamp `json:"updated_at"`
+}
+
+type Subscription struct {
+	ID                int32            `json:"id"`
+	UserID            pgtype.UUID      `json:"user_id"`
+	WorkspaceID       pgtype.UUID      `json:"workspace_id"`
+	PlanID            int64            `json:"plan_id"`
+	MaxUsers          int32            `json:"max_users"`
+	Amount            int32            `json:"amount"`
+	AmountPaid        int32            `json:"amount_paid"`
+	Discount          int32            `json:"discount"`
+	Status            string           `json:"status"`
+	RzpSubscriptionID pgtype.Text      `json:"rzp_subscription_id"`
+	StartDate         pgtype.Timestamp `json:"start_date"`
+	ExpireDate        pgtype.Timestamp `json:"expire_date"`
+	CancelledAt       pgtype.Timestamp `json:"cancelled_at"`
+	CreatedAt         pgtype.Timestamp `json:"created_at"`
+	UpdatedAt         pgtype.Timestamp `json:"updated_at"`
 }
 
 type User struct {
@@ -63,15 +105,16 @@ type UserMoodo struct {
 }
 
 type Workspace struct {
-	ID          pgtype.UUID        `json:"id"`
-	Name        string             `json:"name"`
-	Slug        string             `json:"slug"`
-	Description pgtype.Text        `json:"description"`
-	LogoUrl     pgtype.Text        `json:"logo_url"`
-	IsActive    pgtype.Bool        `json:"is_active"`
-	CreatedAt   pgtype.Timestamptz `json:"created_at"`
-	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
-	MaxUsers    pgtype.Int4        `json:"max_users"`
+	ID                    pgtype.UUID        `json:"id"`
+	Name                  string             `json:"name"`
+	Slug                  string             `json:"slug"`
+	MaxUsers              pgtype.Int4        `json:"max_users"`
+	Description           pgtype.Text        `json:"description"`
+	LogoUrl               pgtype.Text        `json:"logo_url"`
+	IsActive              pgtype.Bool        `json:"is_active"`
+	CurrentSubscriptionID pgtype.Int8        `json:"current_subscription_id"`
+	CreatedAt             pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt             pgtype.Timestamptz `json:"updated_at"`
 }
 
 type WorkspaceMember struct {

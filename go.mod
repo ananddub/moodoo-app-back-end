@@ -18,6 +18,7 @@ require (
 	github.com/nil-go/konf v1.4.0
 	github.com/openfga/go-sdk v0.7.3
 	github.com/pressly/goose/v3 v3.26.0
+	github.com/razorpay/razorpay-go v1.4.0
 	github.com/redis/go-redis/v9 v9.17.2
 	github.com/stretchr/testify v1.11.1
 	github.com/swaggo/swag v1.16.6

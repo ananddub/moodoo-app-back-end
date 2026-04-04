@@ -79,3 +79,14 @@ SELECT w.id, w.name, w.slug, w.logo_url, wm.created_at as invited_at
 FROM workspaces w
 JOIN workspace_members wm ON w.id = wm.workspace_id
 WHERE wm.user_id = $1 AND wm.is_accepted = false AND wm.is_rejected = false AND wm.is_active = true AND wm.is_deleted = false;
+
+-- name: UpdateWorkspaceCurrentSubscription :one
+UPDATE workspaces
+SET current_subscription_id = $2, updated_at = NOW()
+WHERE id = $1
+RETURNING id, name, slug, description, logo_url, max_users, is_active, current_subscription_id, created_at, updated_at;
+
+-- name: UpdateWorkspaceMaxUsers :exec
+UPDATE workspaces
+SET max_users = $2, updated_at = NOW()
+WHERE id = $1;

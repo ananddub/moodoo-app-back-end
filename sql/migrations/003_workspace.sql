@@ -3,9 +3,11 @@ CREATE TABLE IF NOT EXISTS workspaces (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name VARCHAR(255) NOT NULL,
     slug VARCHAR(100) NOT NULL UNIQUE,
+    max_users INT DEFAULT 1,
     description TEXT,
     logo_url VARCHAR(500),
     is_active BOOLEAN DEFAULT TRUE,
+    current_subscription_id BIGINT DEFAULT NULL,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );

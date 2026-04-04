@@ -16,6 +16,48 @@ definitions:
       successfully:
         type: boolean
     type: object
+  moodo_internal_api_dto.Response-array_moodo_internal_features_plan_dto_PlanResponse:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/moodo_internal_features_plan_dto.PlanResponse'
+        type: array
+      error: {}
+      message:
+        type: string
+      status:
+        type: string
+      successfully:
+        type: boolean
+    type: object
+  moodo_internal_api_dto.Response-array_moodo_internal_features_resource_dto_ResourceResponse:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/moodo_internal_features_resource_dto.ResourceResponse'
+        type: array
+      error: {}
+      message:
+        type: string
+      status:
+        type: string
+      successfully:
+        type: boolean
+    type: object
+  moodo_internal_api_dto.Response-array_moodo_internal_features_subscription_dto_SubscriptionResponse:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/moodo_internal_features_subscription_dto.SubscriptionResponse'
+        type: array
+      error: {}
+      message:
+        type: string
+      status:
+        type: string
+      successfully:
+        type: boolean
+    type: object
   moodo_internal_api_dto.Response-array_moodo_internal_features_workspace_dto_InvitationResponse:
     properties:
       data:
@@ -86,6 +128,66 @@ definitions:
     properties:
       data:
         $ref: '#/definitions/moodo_internal_features_mood_dto.MoodResponse'
+      error: {}
+      message:
+        type: string
+      status:
+        type: string
+      successfully:
+        type: boolean
+    type: object
+  moodo_internal_api_dto.Response-moodo_internal_features_plan_dto_PlanResponse:
+    properties:
+      data:
+        $ref: '#/definitions/moodo_internal_features_plan_dto.PlanResponse'
+      error: {}
+      message:
+        type: string
+      status:
+        type: string
+      successfully:
+        type: boolean
+    type: object
+  moodo_internal_api_dto.Response-moodo_internal_features_resource_dto_ResourceResponse:
+    properties:
+      data:
+        $ref: '#/definitions/moodo_internal_features_resource_dto.ResourceResponse'
+      error: {}
+      message:
+        type: string
+      status:
+        type: string
+      successfully:
+        type: boolean
+    type: object
+  moodo_internal_api_dto.Response-moodo_internal_features_subscription_dto_SubscriptionResponse:
+    properties:
+      data:
+        $ref: '#/definitions/moodo_internal_features_subscription_dto.SubscriptionResponse'
+      error: {}
+      message:
+        type: string
+      status:
+        type: string
+      successfully:
+        type: boolean
+    type: object
+  moodo_internal_api_dto.Response-moodo_internal_features_subscription_dto_SubscriptionStatusResponse:
+    properties:
+      data:
+        $ref: '#/definitions/moodo_internal_features_subscription_dto.SubscriptionStatusResponse'
+      error: {}
+      message:
+        type: string
+      status:
+        type: string
+      successfully:
+        type: boolean
+    type: object
+  moodo_internal_api_dto.Response-moodo_internal_features_subscription_dto_SubscriptionWithPlanResponse:
+    properties:
+      data:
+        $ref: '#/definitions/moodo_internal_features_subscription_dto.SubscriptionWithPlanResponse'
       error: {}
       message:
         type: string
@@ -192,7 +294,6 @@ definitions:
   moodo_internal_features_auth_dto.LogoutRequest:
     properties:
       refresh_token:
-        description: To delete it from DB
         type: string
     required:
     - refresh_token
@@ -332,6 +433,229 @@ definitions:
     required:
     - x
     - "y"
+    type: object
+  moodo_internal_features_plan_dto.CreatePlanRequest:
+    properties:
+      amount_paise:
+        type: integer
+      billing_cycle:
+        enum:
+        - monthly
+        - yearly
+        type: string
+      currency:
+        type: string
+      is_active:
+        type: boolean
+      name:
+        type: string
+      rzp_plan_id:
+        type: string
+    required:
+    - amount_paise
+    - billing_cycle
+    - currency
+    - name
+    type: object
+  moodo_internal_features_plan_dto.PlanResponse:
+    properties:
+      amount_paise:
+        type: integer
+      billing_cycle:
+        type: string
+      created_at:
+        type: string
+      currency:
+        type: string
+      id:
+        type: integer
+      is_active:
+        type: boolean
+      name:
+        type: string
+      rzp_plan_id:
+        type: string
+    type: object
+  moodo_internal_features_plan_dto.UpdatePlanRequest:
+    properties:
+      amount_paise:
+        type: integer
+      billing_cycle:
+        enum:
+        - monthly
+        - yearly
+        type: string
+      is_active:
+        type: boolean
+      name:
+        type: string
+    required:
+    - amount_paise
+    - billing_cycle
+    - name
+    type: object
+  moodo_internal_features_resource_dto.CreateResourceRequest:
+    properties:
+      description:
+        type: string
+      name:
+        type: string
+      type:
+        type: string
+      url:
+        type: string
+      workspace_id:
+        type: string
+    required:
+    - name
+    - type
+    - workspace_id
+    type: object
+  moodo_internal_features_resource_dto.ResourceResponse:
+    properties:
+      created_at:
+        type: string
+      created_by:
+        type: string
+      description:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      type:
+        type: string
+      updated_at:
+        type: string
+      url:
+        type: string
+      workspace_id:
+        type: string
+    type: object
+  moodo_internal_features_resource_dto.UpdateResourceRequest:
+    properties:
+      description:
+        type: string
+      name:
+        type: string
+      type:
+        type: string
+      url:
+        type: string
+    type: object
+  moodo_internal_features_subscription_dto.CreateSubscriptionRequest:
+    properties:
+      max_users:
+        type: integer
+      plan_id:
+        type: integer
+      workspace_id:
+        type: string
+    required:
+    - max_users
+    - plan_id
+    - workspace_id
+    type: object
+  moodo_internal_features_subscription_dto.SubscriptionResponse:
+    properties:
+      amount:
+        type: integer
+      amount_paid:
+        type: integer
+      cancelled_at:
+        type: string
+      created_at:
+        type: string
+      discount:
+        type: integer
+      expire_date:
+        type: string
+      id:
+        type: integer
+      max_users:
+        type: integer
+      plan_id:
+        type: integer
+      rzp_order_id:
+        type: string
+      rzp_subscription_id:
+        type: string
+      start_date:
+        type: string
+      status:
+        type: string
+      updated_at:
+        type: string
+      user_id:
+        type: string
+      workspace_id:
+        type: string
+    type: object
+  moodo_internal_features_subscription_dto.SubscriptionStatusResponse:
+    properties:
+      is_verified:
+        type: boolean
+      status:
+        type: string
+    type: object
+  moodo_internal_features_subscription_dto.SubscriptionWithPlanResponse:
+    properties:
+      amount:
+        type: integer
+      amount_paid:
+        type: integer
+      amount_paise:
+        type: integer
+      billing_cycle:
+        type: string
+      cancelled_at:
+        type: string
+      created_at:
+        type: string
+      currency:
+        type: string
+      discount:
+        type: integer
+      expire_date:
+        type: string
+      id:
+        type: integer
+      max_users:
+        type: integer
+      plan_id:
+        type: integer
+      plan_name:
+        type: string
+      rzp_order_id:
+        type: string
+      rzp_subscription_id:
+        type: string
+      start_date:
+        type: string
+      status:
+        type: string
+      updated_at:
+        type: string
+      user_id:
+        type: string
+      workspace_id:
+        type: string
+    type: object
+  moodo_internal_features_subscription_dto.VerifyPaymentRequest:
+    properties:
+      rzp_order_id:
+        type: string
+      rzp_payment_id:
+        type: string
+      rzp_signature:
+        type: string
+      subscription_id:
+        type: integer
+    required:
+    - rzp_order_id
+    - rzp_payment_id
+    - rzp_signature
+    - subscription_id
     type: object
   moodo_internal_features_users_dto.AvatarURLResponse:
     properties:
@@ -713,6 +1037,121 @@ paths:
       summary: Get Current User Profile
       tags:
       - Auth
+  /payments/plans:
+    get:
+      description: Retrieve all active subscription plans
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/moodo_internal_api_dto.Response-array_moodo_internal_features_plan_dto_PlanResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            type: object
+      summary: Get all plans
+      tags:
+      - plans
+    post:
+      consumes:
+      - application/json
+      description: Create a new subscription plan
+      parameters:
+      - description: Create Plan Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/moodo_internal_features_plan_dto.CreatePlanRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/moodo_internal_api_dto.Response-moodo_internal_features_plan_dto_PlanResponse'
+        "400":
+          description: Bad Request
+          schema:
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            type: object
+      summary: Create a new plan
+      tags:
+      - plans
+  /payments/plans/{id}:
+    get:
+      description: Retrieve a specific plan by its ID
+      parameters:
+      - description: Plan ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/moodo_internal_api_dto.Response-moodo_internal_features_plan_dto_PlanResponse'
+        "400":
+          description: Bad Request
+          schema:
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            type: object
+      summary: Get plan by ID
+      tags:
+      - plans
+    patch:
+      consumes:
+      - application/json
+      description: Update an existing subscription plan
+      parameters:
+      - description: Plan ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Update Plan Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/moodo_internal_features_plan_dto.UpdatePlanRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/moodo_internal_api_dto.Response-moodo_internal_features_plan_dto_PlanResponse'
+        "400":
+          description: Bad Request
+          schema:
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            type: object
+      summary: Update a plan
+      tags:
+      - plans
   /profile:
     get:
       consumes:
@@ -839,6 +1278,449 @@ paths:
       summary: Get avatar upload URL
       tags:
       - Profile
+  /resources:
+    get:
+      consumes:
+      - application/json
+      description: List resources for a workspace
+      parameters:
+      - description: Workspace ID
+        in: query
+        name: workspace_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/moodo_internal_api_dto.Response-array_moodo_internal_features_resource_dto_ResourceResponse'
+        "400":
+          description: Bad Request
+          schema:
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            type: object
+      summary: List resources
+      tags:
+      - resources
+    post:
+      consumes:
+      - application/json
+      description: Create a new resource in a workspace
+      parameters:
+      - description: Create Resource Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/moodo_internal_features_resource_dto.CreateResourceRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/moodo_internal_api_dto.Response-moodo_internal_features_resource_dto_ResourceResponse'
+        "400":
+          description: Bad Request
+          schema:
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            type: object
+      summary: Create a new resource
+      tags:
+      - resources
+  /resources/{id}:
+    delete:
+      consumes:
+      - application/json
+      description: Delete a resource by its ID (creator only)
+      parameters:
+      - description: Resource ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            type: object
+      summary: Delete a resource
+      tags:
+      - resources
+    get:
+      consumes:
+      - application/json
+      description: Get a resource by its ID
+      parameters:
+      - description: Resource ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/moodo_internal_api_dto.Response-moodo_internal_features_resource_dto_ResourceResponse'
+        "400":
+          description: Bad Request
+          schema:
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            type: object
+      summary: Get a resource
+      tags:
+      - resources
+    patch:
+      consumes:
+      - application/json
+      description: Update a resource by its ID (creator only)
+      parameters:
+      - description: Resource ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Update Resource Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/moodo_internal_features_resource_dto.UpdateResourceRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/moodo_internal_api_dto.Response-moodo_internal_features_resource_dto_ResourceResponse'
+        "400":
+          description: Bad Request
+          schema:
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            type: object
+      summary: Update a resource
+      tags:
+      - resources
+  /subscriptions:
+    post:
+      consumes:
+      - application/json
+      description: Create a new subscription for the authenticated user
+      parameters:
+      - description: Create Subscription Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/moodo_internal_features_subscription_dto.CreateSubscriptionRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/moodo_internal_api_dto.Response-moodo_internal_features_subscription_dto_SubscriptionResponse'
+        "400":
+          description: Bad Request
+          schema:
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            type: object
+      summary: Create a new subscription
+      tags:
+      - subscriptions
+  /subscriptions/{id}:
+    get:
+      description: Retrieve a specific subscription by its ID
+      parameters:
+      - description: Subscription ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/moodo_internal_api_dto.Response-moodo_internal_features_subscription_dto_SubscriptionResponse'
+        "400":
+          description: Bad Request
+          schema:
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            type: object
+      summary: Get subscription by ID
+      tags:
+      - subscriptions
+  /subscriptions/{id}/cancel:
+    post:
+      description: Cancel an existing subscription (only the owner can cancel)
+      parameters:
+      - description: Subscription ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/moodo_internal_api_dto.Response-moodo_internal_features_subscription_dto_SubscriptionResponse'
+        "400":
+          description: Bad Request
+          schema:
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            type: object
+        "403":
+          description: Forbidden
+          schema:
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            type: object
+      summary: Cancel subscription
+      tags:
+      - subscriptions
+  /subscriptions/{id}/details:
+    get:
+      description: Retrieve a subscription along with its associated plan information
+      parameters:
+      - description: Subscription ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/moodo_internal_api_dto.Response-moodo_internal_features_subscription_dto_SubscriptionWithPlanResponse'
+        "400":
+          description: Bad Request
+          schema:
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            type: object
+      summary: Get subscription with plan details
+      tags:
+      - subscriptions
+  /subscriptions/{id}/status:
+    get:
+      description: Retrieve just the status and whether the payment is verified for
+        a subscription
+      parameters:
+      - description: Subscription ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/moodo_internal_api_dto.Response-moodo_internal_features_subscription_dto_SubscriptionStatusResponse'
+        "400":
+          description: Bad Request
+          schema:
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            type: object
+      summary: Get subscription status
+      tags:
+      - subscriptions
+  /subscriptions/{id}/verify:
+    post:
+      consumes:
+      - application/json
+      description: Verify the Razorpay payment signature and capture the payment
+      parameters:
+      - description: Subscription ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Verify Payment Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/moodo_internal_features_subscription_dto.VerifyPaymentRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/moodo_internal_api_dto.Response-moodo_internal_features_subscription_dto_SubscriptionResponse'
+        "400":
+          description: Bad Request
+          schema:
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            type: object
+      summary: Verify subscription payment
+      tags:
+      - subscriptions
+  /subscriptions/me:
+    get:
+      description: Retrieve all subscriptions for the currently authenticated user
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/moodo_internal_api_dto.Response-array_moodo_internal_features_subscription_dto_SubscriptionResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            type: object
+      summary: Get my subscriptions
+      tags:
+      - subscriptions
+  /subscriptions/workspace/{workspace_id}:
+    get:
+      description: Retrieve the active subscription for a specific workspace
+      parameters:
+      - description: Workspace ID (UUID)
+        in: path
+        name: workspace_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/moodo_internal_api_dto.Response-moodo_internal_features_subscription_dto_SubscriptionResponse'
+        "400":
+          description: Bad Request
+          schema:
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            type: object
+      summary: Get active subscription by workspace ID
+      tags:
+      - subscriptions
   /workspaces:
     get:
       produces:

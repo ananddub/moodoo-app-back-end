@@ -9,9 +9,15 @@ import (
 	mood_http "moodo/internal/features/mood/delivery/http"
 	mood_repo "moodo/internal/features/mood/repository"
 	mood_service "moodo/internal/features/mood/service"
+	plan_http "moodo/internal/features/plan/delivery/http"
+	plan_repo "moodo/internal/features/plan/repository"
+	plan_service "moodo/internal/features/plan/service"
 	resource_http "moodo/internal/features/resource/delivery/http"
 	resource_repo "moodo/internal/features/resource/repository"
 	resource_service "moodo/internal/features/resource/service"
+	payment_http "moodo/internal/features/subscription/delivery/http"
+	payment_repo "moodo/internal/features/subscription/repository"
+	payment_service "moodo/internal/features/subscription/service"
 	users_http "moodo/internal/features/users/delivery/http"
 	users_repo "moodo/internal/features/users/repository"
 	users_service "moodo/internal/features/users/service"
@@ -51,4 +57,16 @@ func NewResourceHandler(deps *Dependencies, queries *sqlc.Queries) *resource_htt
 	wsRepo := workspace_repo.NewWorkspaceRepository(queries, deps.OpenFGA)
 	service := resource_service.NewResourceService(repo, wsRepo)
 	return resource_http.NewResourceHandler(service, logger.Log)
+}
+
+func NewPlanHandler(deps *Dependencies, queries *sqlc.Queries) *plan_http.PlanHandler {
+	repo := plan_repo.NewPlanRepository(queries)
+	service := plan_service.NewPlanService(repo)
+	return plan_http.NewPlanHandler(service, logger.Log)
+}
+
+func NewPaymentHandler(deps *Dependencies, queries *sqlc.Queries) *payment_http.PaymentHandler {
+	repo := payment_repo.NewPaymentRepository(queries)
+	service := payment_service.NewPaymentService(repo, deps.Razorpay)
+	return payment_http.NewPaymentHandler(service, logger.Log)
 }

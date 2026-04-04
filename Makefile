@@ -53,8 +53,7 @@ docker-down:
 
 chrome:
 	google-chrome --disable-web-security --user-data-dir=/tmp/chrome_dev http://localhost:3002/playground
-fchrome:
-	flatpak run com.google.Chrome --disable-web-security --user-data-dir=/tmp/chrome_dev http://localhost:3002/playground
+
 
 build:
 	go build -o moodo cmd/main.go

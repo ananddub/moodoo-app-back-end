@@ -1,0 +1,24 @@
+apiVersion: 1
+
+datasources:
+  - name: PostgreSQL
+    type: postgres
+    url: timescaledb:5432
+    user: postgres
+    secureJsonData:
+      password: password
+    jsonData:
+      database: app_db
+      sslmode: disable
+      timescaledb: true
+    isDefault: true
+
+  - name: Redis
+    type: redis-datasource
+    url: redis://redis:6379
+    jsonData:
+      poolSize: 5
+
+  - name: Prometheus
+    type: prometheus
+    url: http://prometheus:9090

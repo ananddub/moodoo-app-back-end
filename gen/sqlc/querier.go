@@ -13,19 +13,27 @@ import (
 type Querier interface {
 	AcceptWorkspaceInvitation(ctx context.Context, arg AcceptWorkspaceInvitationParams) (AcceptWorkspaceInvitationRow, error)
 	AddWorkspaceMember(ctx context.Context, arg AddWorkspaceMemberParams) (AddWorkspaceMemberRow, error)
+	CapturePayment(ctx context.Context, arg CapturePaymentParams) (RazorpayPayment, error)
 	CheckSlugExists(ctx context.Context, slug string) (bool, error)
 	CreateAdminUser(ctx context.Context, arg CreateAdminUserParams) (CreateAdminUserRow, error)
+	CreatePayment(ctx context.Context, arg CreatePaymentParams) (RazorpayPayment, error)
+	CreatePlan(ctx context.Context, arg CreatePlanParams) (Plan, error)
 	CreateResource(ctx context.Context, arg CreateResourceParams) (Resource, error)
+	CreateSubscription(ctx context.Context, arg CreateSubscriptionParams) (Subscription, error)
 	CreateToken(ctx context.Context, arg CreateTokenParams) (Jwtoken, error)
 	CreateUser(ctx context.Context, arg CreateUserParams) (CreateUserRow, error)
 	CreateUserMood(ctx context.Context, arg CreateUserMoodParams) (UserMoodo, error)
 	CreateWorkspace(ctx context.Context, arg CreateWorkspaceParams) (CreateWorkspaceRow, error)
 	DeleteResource(ctx context.Context, id pgtype.UUID) (Resource, error)
 	DeleteTokensByUserID(ctx context.Context, userID pgtype.UUID) error
+	GetActiveSubscriptionByWorkspaceID(ctx context.Context, workspaceID pgtype.UUID) (Subscription, error)
 	GetAllMoods(ctx context.Context) ([]Mood, error)
+	GetAllPlans(ctx context.Context) ([]Plan, error)
 	GetMemberMoodAggregates(ctx context.Context, arg GetMemberMoodAggregatesParams) ([]GetMemberMoodAggregatesRow, error)
 	GetMoodWithXandY(ctx context.Context, arg GetMoodWithXandYParams) (Mood, error)
 	GetPendingInvitations(ctx context.Context, userID pgtype.UUID) ([]GetPendingInvitationsRow, error)
+	GetPlanByID(ctx context.Context, id int32) (Plan, error)
+	GetPlanByRzpID(ctx context.Context, rzpPlanID pgtype.Text) (Plan, error)
 	GetRawAllUserMoodo(ctx context.Context) ([]UserMoodo, error)
 	GetRawUserMoodByWorkSpaceMember(ctx context.Context, workspaceMembersID pgtype.UUID) ([]UserMoodo, error)
 	GetRefreshToken(ctx context.Context, userID pgtype.UUID) (string, error)
@@ -34,6 +42,9 @@ type Querier interface {
 	GetResourceByWorkspaceIdAndName(ctx context.Context, arg GetResourceByWorkspaceIdAndNameParams) (Resource, error)
 	GetResourceByWorkspaceIdAndType(ctx context.Context, arg GetResourceByWorkspaceIdAndTypeParams) ([]Resource, error)
 	GetResourceByWorkspaceIdAndUrl(ctx context.Context, arg GetResourceByWorkspaceIdAndUrlParams) (Resource, error)
+	GetSubscriptionByID(ctx context.Context, id int32) (Subscription, error)
+	GetSubscriptionByUserID(ctx context.Context, userID pgtype.UUID) ([]Subscription, error)
+	GetSubscriptionWithPlan(ctx context.Context, id int32) (GetSubscriptionWithPlanRow, error)
 	GetUserByEmail(ctx context.Context, email string) (GetUserByEmailRow, error)
 	GetUserByID(ctx context.Context, id pgtype.UUID) (GetUserByIDRow, error)
 	GetUserMoodHistory(ctx context.Context, arg GetUserMoodHistoryParams) ([]GetUserMoodHistoryRow, error)
@@ -51,11 +62,15 @@ type Querier interface {
 	RejectWorkspaceInvitation(ctx context.Context, arg RejectWorkspaceInvitationParams) (RejectWorkspaceInvitationRow, error)
 	RemoveWorkspaceMember(ctx context.Context, arg RemoveWorkspaceMemberParams) error
 	UpdateBlacklistToken(ctx context.Context, token string) error
+	UpdatePlan(ctx context.Context, arg UpdatePlanParams) (Plan, error)
 	UpdateResource(ctx context.Context, arg UpdateResourceParams) (Resource, error)
+	UpdateSubscriptionStatus(ctx context.Context, arg UpdateSubscriptionStatusParams) (Subscription, error)
 	UpdateUser(ctx context.Context, arg UpdateUserParams) (UpdateUserRow, error)
 	UpdateUserAvatarURL(ctx context.Context, arg UpdateUserAvatarURLParams) (UpdateUserAvatarURLRow, error)
 	UpdateUserProfile(ctx context.Context, arg UpdateUserProfileParams) (UpdateUserProfileRow, error)
 	UpdateWorkspace(ctx context.Context, arg UpdateWorkspaceParams) (UpdateWorkspaceRow, error)
+	UpdateWorkspaceCurrentSubscription(ctx context.Context, arg UpdateWorkspaceCurrentSubscriptionParams) (UpdateWorkspaceCurrentSubscriptionRow, error)
+	UpdateWorkspaceMaxUsers(ctx context.Context, arg UpdateWorkspaceMaxUsersParams) error
 }
 
 var _ Querier = (*Queries)(nil)

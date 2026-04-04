@@ -10,6 +10,7 @@ import (
 	"github.com/IBM/sarama"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/openfga/go-sdk/client"
+	razorpay "github.com/razorpay/razorpay-go"
 	"github.com/redis/go-redis/v9"
 )
 
@@ -20,6 +21,7 @@ type Dependencies struct {
 	OpenFGA     *client.OpenFgaClient
 	EmailClient *infrastructure.EmailClient
 	S3          *storage.S3Storage
+	Razorpay    *razorpay.Client
 }
 
 func Bootstrap(cfg *config.Config) (*Dependencies, error) {
@@ -59,6 +61,8 @@ func Bootstrap(cfg *config.Config) (*Dependencies, error) {
 
 	go job.SetupQueue(*cfg)
 
+	rzpClient := infrastructure.NewRazorpay(&cfg.Razorpay)
+
 	return &Dependencies{
 		DB:          db,
 		Redis:       rdb,
@@ -66,6 +70,7 @@ func Bootstrap(cfg *config.Config) (*Dependencies, error) {
 		EmailClient: emailClient,
 		OpenFGA:     openfgaClient,
 		S3:          s3Storage,
+		Razorpay:    rzpClient,
 	}, nil
 }
 

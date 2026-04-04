@@ -78,6 +78,7 @@ services:
       - openfga
     ports:
       - "9092:9092"
+      - "29092:29092"
       - "9644:9644"
     command:
       - redpanda
@@ -93,23 +94,22 @@ services:
       - "0"
       - --check=false
       - --kafka-addr
-      - PLAINTEXT://0.0.0.0:9092
+      - INTERNAL://0.0.0.0:29092,EXTERNAL://0.0.0.0:9092
       - --advertise-kafka-addr
-      - PLAINTEXT://localhost:9092
+      - INTERNAL://redpanda:29092,EXTERNAL://localhost:9092
+
     volumes:
       - redpanda_data:/var/lib/redpanda/data
 
-  kafka-ui:
-    image: provectuslabs/kafka-ui:latest
-    container_name: kafka-ui
+  redpanda-console:
+    image: redpandadata/console:latest
+    container_name: redpanda-console
     networks:
       - openfga
     ports:
       - "8082:8080"
     environment:
-      KAFKA_CLUSTERS_0_NAME: local-redpanda
-      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: redpanda:9092
-      KAFKA_CLUSTERS_0_ZOOKEEPER: ""
+      KAFKA_BROKERS: redpanda:29092
     depends_on:
       - redpanda
     restart: unless-stopped
@@ -142,11 +142,44 @@ services:
 
     command: server /data --console-address ":9001"
 
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: prometheus
+    networks:
+      - openfga
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./configs/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus_data:/prometheus
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana
+    networks:
+      - openfga
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_INSTALL_PLUGINS=redis-datasource
+    volumes:
+      - /tmp/grafana_data:/var/lib/grafana
+      - ./configs/grafana/provisioning:/etc/grafana/provisioning
+    depends_on:
+      - prometheus
+      - redis
+      - timescaledb
+    restart: unless-stopped
+
 volumes:
   timescaledb_data:
   postgres_data:
   redis_data:
   redpanda_data:
   minio_data:
+  prometheus_data:
+  grafana_data:
 
 

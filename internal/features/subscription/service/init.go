@@ -1,0 +1,37 @@
+package service
+
+import (
+	"context"
+
+	"moodo/internal/features/subscription/dto"
+	"moodo/internal/features/subscription/repository"
+
+	"github.com/google/uuid"
+	razorpay "github.com/razorpay/razorpay-go"
+)
+
+type PaymentService interface {
+	// Plans
+	// Moved to PlanService
+
+	// Subscriptions
+	CreateSubscription(ctx context.Context, req dto.CreateSubscriptionRequest, userID uuid.UUID) (*dto.SubscriptionResponse, error)
+	GetSubscriptionByID(ctx context.Context, id int32) (*dto.SubscriptionResponse, error)
+	GetMySubscriptions(ctx context.Context, userID uuid.UUID) ([]dto.SubscriptionResponse, error)
+	GetActiveSubscriptionByWorkspaceID(ctx context.Context, workspaceID uuid.UUID) (*dto.SubscriptionResponse, error)
+	GetSubscriptionWithPlan(ctx context.Context, id int32) (*dto.SubscriptionWithPlanResponse, error)
+	UpdateSubscriptionStatus(ctx context.Context, id int32, status string) (*dto.SubscriptionResponse, error)
+	CancelSubscription(ctx context.Context, id int32, userID uuid.UUID) (*dto.SubscriptionResponse, error)
+
+	// Razorpay
+	VerifyPaymentSignature(ctx context.Context, req dto.VerifyPaymentRequest) (*dto.PaymentResponse, error)
+}
+
+type paymentService struct {
+	repo repository.PaymentRepository
+	rzp  *razorpay.Client
+}
+
+func NewPaymentService(repo repository.PaymentRepository, rzp *razorpay.Client) PaymentService {
+	return &paymentService{repo: repo, rzp: rzp}
+}

@@ -52,6 +52,7 @@ func (m *Container) Terminate(ctx context.Context) {
 }
 
 func Init(ctx context.Context, t *testing.T) Container {
+	// os.Setenv("TESTCONTAINERS_RYUK_DISABLED", "true")
 	fmt.Println("running redis")
 	redis, err := test_rs.Run(ctx, "redis:6",
 		testcontainers.WithReuseByName("testing_redis"),

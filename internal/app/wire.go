@@ -5,7 +5,9 @@ import (
 	"moodo/internal/config"
 	auth_http "moodo/internal/features/auth/delivery/http"
 	mood_http "moodo/internal/features/mood/delivery/http"
+	plan_http "moodo/internal/features/plan/delivery/http"
 	resource_http "moodo/internal/features/resource/delivery/http"
+	payment_http "moodo/internal/features/subscription/delivery/http"
 	users_http "moodo/internal/features/users/delivery/http"
 	workspace_http "moodo/internal/features/workspace/delivery/http"
 
@@ -19,6 +21,8 @@ func Wire(app *fiber.App, deps *Dependencies, cfg *config.Config) {
 	moodHandler := NewMoodHandler(deps, queries)
 	userHandler := NewUserHandler(deps, queries)
 	resourceHandler := NewResourceHandler(deps, queries)
+	paymentHandler := NewPaymentHandler(deps, queries)
+	planHandler := NewPlanHandler(deps, queries)
 
 	api := app.Group("/api/v1")
 	auth_http.SetupAuthRoutes(api, authHandler, cfg)
@@ -26,4 +30,6 @@ func Wire(app *fiber.App, deps *Dependencies, cfg *config.Config) {
 	mood_http.SetupMoodRoutes(api, moodHandler, cfg, deps.OpenFGA, deps.Redis)
 	users_http.SetupUserRoutes(api, userHandler, cfg, deps.Redis)
 	resource_http.SetupResourceRoutes(api, resourceHandler, cfg, deps.OpenFGA, deps.Redis)
+	payment_http.SetupPaymentRoutes(api, paymentHandler, cfg, deps.Redis)
+	plan_http.SetupPlanRoutes(api, planHandler, cfg)
 }

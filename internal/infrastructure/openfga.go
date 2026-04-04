@@ -46,7 +46,6 @@ func ensureStoreExists(ctx context.Context, c *client.OpenFgaClient) (string, er
 		}
 	}
 
-	// agar store mila hi nahi
 	newStore, err := c.CreateStore(ctx).Body(client.ClientCreateStoreRequest{
 		Name: "moodo",
 	}).Execute()
