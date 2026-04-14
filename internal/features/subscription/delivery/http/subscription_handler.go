@@ -25,26 +25,22 @@ import (
 // @Failure 500 {object} object
 // @Router /subscriptions [post]
 func (h *PaymentHandler) CreateSubscription(c *fiber.Ctx) error {
-	userIDStr, ok := c.Locals("user_id").(string)
-	if !ok {
-		return h.sendError(c, errs.NewUnauthorizedError("User not authenticated", false))
-	}
-	userID, err := uuid.Parse(userIDStr)
+	userID, err := h.GetUserID(c)
 	if err != nil {
-		return h.sendError(c, errs.NewUnauthorizedError("Invalid user ID", false))
+		return err
 	}
 
 	var req payment_dto.CreateSubscriptionRequest
-	if err := c.BodyParser(&req); err != nil {
-		return h.sendError(c, errs.NewBadRequestError("Invalid request body", false, nil, nil, nil))
+	if err := h.ParseBody(c, &req); err != nil {
+		return err
 	}
-	if err := h.validate.Struct(req); err != nil {
-		return h.sendError(c, errs.ValidationError(err))
+	if err := h.ValidateStruct(c, req); err != nil {
+		return err
 	}
 
 	sub, err := h.service.CreateSubscription(c.Context(), req, userID)
 	if err != nil {
-		return h.handleServiceError(c, err, "Failed to create subscription")
+		return h.HandleServiceError(c, err, "Failed to create subscription")
 	}
 
 	return c.Status(fiber.StatusCreated).JSON(dto.Response[payment_dto.SubscriptionResponse]{
@@ -71,28 +67,32 @@ func (h *PaymentHandler) CreateSubscription(c *fiber.Ctx) error {
 func (h *PaymentHandler) VerifySubscriptionPayment(c *fiber.Ctx) error {
 	id, err := strconv.Atoi(c.Params("id"))
 	if err != nil {
-		return h.sendError(c, errs.NewBadRequestError("Invalid subscription ID", false, nil, nil, nil))
+		return h.SendError(c, errs.NewBadRequestError("Invalid subscription ID", false, nil, nil, nil))
 	}
 
 	var req payment_dto.VerifyPaymentRequest
-	if err := c.BodyParser(&req); err != nil {
-		return h.sendError(c, errs.NewBadRequestError("Invalid request body", false, nil, nil, nil))
+	if err := h.ParseBody(c, &req); err != nil {
+		return err
 	}
 
 	req.SubscriptionID = int64(id)
 
-	if err := h.validate.Struct(req); err != nil {
-		return h.sendError(c, errs.ValidationError(err))
+	if err := h.ValidateStruct(c, req); err != nil {
+		return err
 	}
 
-	_, err = h.service.VerifyPaymentSignature(c.Context(), req)
+	payment, err := h.service.VerifyPaymentSignature(c.Context(), req)
 	if err != nil {
-		return h.handleServiceError(c, err, "Payment verification failed")
+		return h.HandleServiceError(c, err, "Payment verification failed")
+	}
+
+	if err := h.service.UpdateSubscriptionAmountPaid(c.Context(), int32(id), payment.Amount); err != nil {
+		return h.HandleServiceError(c, err, "Payment verified but failed to update amount paid")
 	}
 
 	sub, err := h.service.UpdateSubscriptionStatus(c.Context(), int32(id), "active")
 	if err != nil {
-		return h.handleServiceError(c, err, "Payment verified but failed to activate subscription")
+		return h.HandleServiceError(c, err, "Payment verified but failed to activate subscription")
 	}
 
 	return c.JSON(dto.Response[payment_dto.SubscriptionResponse]{
@@ -115,14 +115,23 @@ func (h *PaymentHandler) VerifySubscriptionPayment(c *fiber.Ctx) error {
 // @Failure 500 {object} object
 // @Router /subscriptions/{id} [get]
 func (h *PaymentHandler) GetSubscriptionByID(c *fiber.Ctx) error {
+	userID, err := h.GetUserID(c)
+	if err != nil {
+		return err
+	}
+
 	id, err := strconv.Atoi(c.Params("id"))
 	if err != nil {
-		return h.sendError(c, errs.NewBadRequestError("Invalid subscription ID", false, nil, nil, nil))
+		return h.SendError(c, errs.NewBadRequestError("Invalid subscription ID", false, nil, nil, nil))
 	}
 
 	sub, err := h.service.GetSubscriptionByID(c.Context(), int32(id))
 	if err != nil {
-		return h.handleServiceError(c, err, "Failed to get subscription")
+		return h.HandleServiceError(c, err, "Failed to get subscription")
+	}
+
+	if sub.UserID != userID {
+		return h.SendError(c, errs.NewForbiddenError("You do not have access to this subscription", false))
 	}
 
 	return c.JSON(dto.Response[payment_dto.SubscriptionResponse]{
@@ -143,18 +152,14 @@ func (h *PaymentHandler) GetSubscriptionByID(c *fiber.Ctx) error {
 // @Failure 500 {object} object
 // @Router /subscriptions/me [get]
 func (h *PaymentHandler) GetMySubscriptions(c *fiber.Ctx) error {
-	userIDStr, ok := c.Locals("user_id").(string)
-	if !ok {
-		return h.sendError(c, errs.NewUnauthorizedError("User not authenticated", false))
-	}
-	userID, err := uuid.Parse(userIDStr)
+	userID, err := h.GetUserID(c)
 	if err != nil {
-		return h.sendError(c, errs.NewUnauthorizedError("Invalid user ID", false))
+		return err
 	}
 
 	subs, err := h.service.GetMySubscriptions(c.Context(), userID)
 	if err != nil {
-		return h.handleServiceError(c, err, "Failed to get subscriptions")
+		return h.HandleServiceError(c, err, "Failed to get subscriptions")
 	}
 
 	return c.JSON(dto.Response[[]payment_dto.SubscriptionResponse]{
@@ -177,14 +182,23 @@ func (h *PaymentHandler) GetMySubscriptions(c *fiber.Ctx) error {
 // @Failure 500 {object} object
 // @Router /subscriptions/{id}/status [get]
 func (h *PaymentHandler) GetSubscriptionStatus(c *fiber.Ctx) error {
+	userID, err := h.GetUserID(c)
+	if err != nil {
+		return err
+	}
+
 	id, err := strconv.Atoi(c.Params("id"))
 	if err != nil {
-		return h.sendError(c, errs.NewBadRequestError("Invalid subscription ID", false, nil, nil, nil))
+		return h.SendError(c, errs.NewBadRequestError("Invalid subscription ID", false, nil, nil, nil))
 	}
 
 	sub, err := h.service.GetSubscriptionByID(c.Context(), int32(id))
 	if err != nil {
-		return h.handleServiceError(c, err, "Failed to get subscription")
+		return h.HandleServiceError(c, err, "Failed to get subscription")
+	}
+
+	if sub.UserID != userID {
+		return h.SendError(c, errs.NewForbiddenError("You do not have access to this subscription", false))
 	}
 
 	isVerified := sub.Status == "active" || sub.Status == "completed"
@@ -216,12 +230,12 @@ func (h *PaymentHandler) GetSubscriptionStatus(c *fiber.Ctx) error {
 func (h *PaymentHandler) GetActiveSubscriptionByWorkspaceID(c *fiber.Ctx) error {
 	workspaceID, err := uuid.Parse(c.Params("workspace_id"))
 	if err != nil {
-		return h.sendError(c, errs.NewBadRequestError("Invalid workspace ID", false, nil, nil, nil))
+		return h.SendError(c, errs.NewBadRequestError("Invalid workspace ID", false, nil, nil, nil))
 	}
 
 	sub, err := h.service.GetActiveSubscriptionByWorkspaceID(c.Context(), workspaceID)
 	if err != nil {
-		return h.handleServiceError(c, err, "Failed to get active subscription")
+		return h.HandleServiceError(c, err, "Failed to get active subscription")
 	}
 
 	return c.JSON(dto.Response[payment_dto.SubscriptionResponse]{
@@ -244,14 +258,23 @@ func (h *PaymentHandler) GetActiveSubscriptionByWorkspaceID(c *fiber.Ctx) error 
 // @Failure 500 {object} object
 // @Router /subscriptions/{id}/details [get]
 func (h *PaymentHandler) GetSubscriptionWithPlan(c *fiber.Ctx) error {
+	userID, err := h.GetUserID(c)
+	if err != nil {
+		return err
+	}
+
 	id, err := strconv.Atoi(c.Params("id"))
 	if err != nil {
-		return h.sendError(c, errs.NewBadRequestError("Invalid subscription ID", false, nil, nil, nil))
+		return h.SendError(c, errs.NewBadRequestError("Invalid subscription ID", false, nil, nil, nil))
 	}
 
 	sub, err := h.service.GetSubscriptionWithPlan(c.Context(), int32(id))
 	if err != nil {
-		return h.handleServiceError(c, err, "Failed to get subscription with plan")
+		return h.HandleServiceError(c, err, "Failed to get subscription with plan")
+	}
+
+	if sub.UserID != userID {
+		return h.SendError(c, errs.NewForbiddenError("You do not have access to this subscription", false))
 	}
 
 	return c.JSON(dto.Response[payment_dto.SubscriptionWithPlanResponse]{
@@ -276,23 +299,19 @@ func (h *PaymentHandler) GetSubscriptionWithPlan(c *fiber.Ctx) error {
 // @Failure 500 {object} object
 // @Router /subscriptions/{id}/cancel [post]
 func (h *PaymentHandler) CancelSubscription(c *fiber.Ctx) error {
-	userIDStr, ok := c.Locals("user_id").(string)
-	if !ok {
-		return h.sendError(c, errs.NewUnauthorizedError("User not authenticated", false))
-	}
-	userID, err := uuid.Parse(userIDStr)
+	userID, err := h.GetUserID(c)
 	if err != nil {
-		return h.sendError(c, errs.NewUnauthorizedError("Invalid user ID", false))
+		return err
 	}
 
 	id, err := strconv.Atoi(c.Params("id"))
 	if err != nil {
-		return h.sendError(c, errs.NewBadRequestError("Invalid subscription ID", false, nil, nil, nil))
+		return h.SendError(c, errs.NewBadRequestError("Invalid subscription ID", false, nil, nil, nil))
 	}
 
 	sub, err := h.service.CancelSubscription(c.Context(), int32(id), userID)
 	if err != nil {
-		return h.handleServiceError(c, err, "Failed to cancel subscription")
+		return h.HandleServiceError(c, err, "Failed to cancel subscription")
 	}
 
 	return c.JSON(dto.Response[payment_dto.SubscriptionResponse]{

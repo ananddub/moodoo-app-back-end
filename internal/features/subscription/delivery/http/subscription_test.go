@@ -88,7 +88,6 @@ func TestSubscriptionFeature(t *testing.T) {
 			BillingCycle: "yearly",
 			Currency:     "INR",
 			IsActive:     true,
-			RzpPlanID:    pgtype.Text{Valid: false},
 		})
 		require.NoError(t, err)
 		planID = plan.ID
@@ -120,7 +119,6 @@ func TestSubscriptionFeature(t *testing.T) {
 	t.Run("admin can create subscription for workspace", create_admin_create)
 
 	t.Run("admin can verify payment and sync max users", func(t *testing.T) {
-		create_admin_create(t)
 		req := payment_dto.VerifyPaymentRequest{
 			SubscriptionID: int64(subscriptionID),
 			RzpOrderID:     orderID,
@@ -134,12 +132,14 @@ func TestSubscriptionFeature(t *testing.T) {
 		require.True(t, result.Successfully, "failed to verify payment: %s", result.Message)
 		require.NotNil(t, result.Data)
 		assert.Equal(t, "active", result.Data.Status)
+		assert.Equal(t, int32(999000), result.Data.AmountPaid) // 99900 paise * 10 users
 
-		// Check if workspace max_users increased
+		// Check if workspace max_users was synced
 		wsUUID, _ := uuid.Parse(data.WorkspaceID)
 		ws, err := setup.DB.GetWorkspaceByID(ctx, pgtype.UUID{Bytes: wsUUID, Valid: true})
 		require.NoError(t, err)
-		assert.Equal(t, int32(10), ws.MaxUsers)
+		assert.True(t, ws.MaxUsers.Valid)
+		assert.Equal(t, int32(10), ws.MaxUsers.Int32)
 	})
 
 	t.Run("admin can get own subscriptions", func(t *testing.T) {

@@ -33,7 +33,6 @@ type Querier interface {
 	GetMoodWithXandY(ctx context.Context, arg GetMoodWithXandYParams) (Mood, error)
 	GetPendingInvitations(ctx context.Context, userID pgtype.UUID) ([]GetPendingInvitationsRow, error)
 	GetPlanByID(ctx context.Context, id int32) (Plan, error)
-	GetPlanByRzpID(ctx context.Context, rzpPlanID pgtype.Text) (Plan, error)
 	GetRawAllUserMoodo(ctx context.Context) ([]UserMoodo, error)
 	GetRawUserMoodByWorkSpaceMember(ctx context.Context, workspaceMembersID pgtype.UUID) ([]UserMoodo, error)
 	GetRefreshToken(ctx context.Context, userID pgtype.UUID) (string, error)
@@ -64,6 +63,7 @@ type Querier interface {
 	UpdateBlacklistToken(ctx context.Context, token string) error
 	UpdatePlan(ctx context.Context, arg UpdatePlanParams) (Plan, error)
 	UpdateResource(ctx context.Context, arg UpdateResourceParams) (Resource, error)
+	UpdateSubscriptionAmountPaid(ctx context.Context, arg UpdateSubscriptionAmountPaidParams) (Subscription, error)
 	UpdateSubscriptionStatus(ctx context.Context, arg UpdateSubscriptionStatusParams) (Subscription, error)
 	UpdateUser(ctx context.Context, arg UpdateUserParams) (UpdateUserRow, error)
 	UpdateUserAvatarURL(ctx context.Context, arg UpdateUserAvatarURLParams) (UpdateUserAvatarURLRow, error)

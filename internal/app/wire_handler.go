@@ -66,7 +66,7 @@ func NewPlanHandler(deps *Dependencies, queries *sqlc.Queries) *plan_http.PlanHa
 }
 
 func NewPaymentHandler(deps *Dependencies, queries *sqlc.Queries) *payment_http.PaymentHandler {
-	repo := payment_repo.NewPaymentRepository(queries)
+	repo := payment_repo.NewPaymentRepository(queries, deps.DB)
 	service := payment_service.NewPaymentService(repo, deps.Razorpay)
 	return payment_http.NewPaymentHandler(service, logger.Log)
 }

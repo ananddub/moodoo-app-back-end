@@ -8,6 +8,7 @@ import (
 
 	"moodo/gen/sqlc"
 	"moodo/internal/features/subscription/dto"
+	"moodo/internal/features/subscription/repository"
 	"moodo/internal/pkg/errors/errs"
 
 	"github.com/google/uuid"
@@ -48,35 +49,36 @@ func (s *paymentService) CreateSubscription(ctx context.Context, req dto.CreateS
 	expireDate := startDate.AddDate(0, billingMonths, 0)
 
 	arg := sqlc.CreateSubscriptionParams{
-		UserID:            pgtype.UUID{Bytes: userID, Valid: true},
-		WorkspaceID:       pgtype.UUID{Bytes: req.WorkspaceID, Valid: true},
-		PlanID:            req.PlanID,
-		MaxUsers:          req.MaxUsers,
-		Amount:            amount,
-		AmountPaid:        0,
-		Discount:          0,
-		Status:            "created",
-		RzpSubscriptionID: pgtype.Text{Valid: false},
-		StartDate:         pgtype.Timestamp{Time: startDate, Valid: true},
-		ExpireDate:        pgtype.Timestamp{Time: expireDate, Valid: true},
-	}
-	sub, err := s.repo.CreateSubscription(ctx, arg)
-	if err != nil {
-		return nil, err
+		UserID:      pgtype.UUID{Bytes: userID, Valid: true},
+		WorkspaceID: pgtype.UUID{Bytes: req.WorkspaceID, Valid: true},
+		PlanID:      req.PlanID,
+		MaxUsers:    req.MaxUsers,
+		Amount:      amount,
+		AmountPaid:  0,
+		Discount:    0,
+		Status:      "created",
+		RzpOrderID:  pgtype.Text{Valid: false},
+		StartDate:   pgtype.Timestamp{Time: startDate, Valid: true},
+		ExpireDate:  pgtype.Timestamp{Time: expireDate, Valid: true},
 	}
 
-	_, err = s.repo.CreatePayment(ctx, dto.CreatePaymentRequest{
-		SubscriptionID: int64(sub.ID),
-		Amount:         amount,
-		Currency:       plan.Currency,
-		Status:         "created",
-		RzpOrderID:     orderID,
+	var sub *sqlc.Subscription
+	err = s.repo.WithTx(ctx, func(txRepo repository.PaymentRepository) error {
+		var txErr error
+		sub, txErr = txRepo.CreateSubscription(ctx, arg)
+		if txErr != nil {
+			return txErr
+		}
+
+		_, txErr = txRepo.CreatePayment(ctx, dto.CreatePaymentRequest{
+			SubscriptionID: int64(sub.ID),
+			Amount:         amount,
+			Currency:       plan.Currency,
+			Status:         "created",
+			RzpOrderID:     orderID,
+		})
+		return txErr
 	})
-	if err != nil {
-		return nil, err
-	}
-
-	err = s.repo.UpdateWorkspaceCurrentSubscription(ctx, req.WorkspaceID, sub.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -146,13 +148,23 @@ func (s *paymentService) UpdateSubscriptionStatus(ctx context.Context, id int32,
 	}
 
 	if status == "active" {
-		_ = s.repo.UpdateWorkspaceMaxUsers(ctx, uuid.UUID(sub.WorkspaceID.Bytes), sub.MaxUsers)
+		if err := s.repo.UpdateWorkspaceCurrentSubscription(ctx, uuid.UUID(sub.WorkspaceID.Bytes), sub.ID); err != nil {
+			return nil, err
+		}
+		if err := s.repo.UpdateWorkspaceMaxUsers(ctx, uuid.UUID(sub.WorkspaceID.Bytes), sub.MaxUsers); err != nil {
+			return nil, err
+		}
 	}
 
 	return toSubscriptionResponse(sub), nil
 }
 
 
+
+func (s *paymentService) UpdateSubscriptionAmountPaid(ctx context.Context, id int32, amountPaid int32) error {
+	_, err := s.repo.UpdateSubscriptionAmountPaid(ctx, id, amountPaid)
+	return err
+}
 
 func (s *paymentService) CancelSubscription(ctx context.Context, id int32, userID uuid.UUID) (*dto.SubscriptionResponse, error) {
 	existing, err := s.repo.GetSubscriptionByID(ctx, id)
@@ -179,37 +191,37 @@ func (s *paymentService) CancelSubscription(ctx context.Context, id int32, userI
 }
 
 func toSubscriptionResponse(s *sqlc.Subscription) *dto.SubscriptionResponse {
-	var rzpSubID *string
-	if s.RzpSubscriptionID.Valid {
-		rzpSubID = &s.RzpSubscriptionID.String
+	var rzpOrderID *string
+	if s.RzpOrderID.Valid {
+		rzpOrderID = &s.RzpOrderID.String
 	}
 	var cancelledAt *time.Time
 	if s.CancelledAt.Valid {
 		cancelledAt = &s.CancelledAt.Time
 	}
 	return &dto.SubscriptionResponse{
-		ID:                s.ID,
-		UserID:            uuid.UUID(s.UserID.Bytes),
-		WorkspaceID:       uuid.UUID(s.WorkspaceID.Bytes),
-		PlanID:            s.PlanID,
-		MaxUsers:          s.MaxUsers,
-		Amount:            s.Amount,
-		AmountPaid:        s.AmountPaid,
-		Discount:          s.Discount,
-		Status:            s.Status,
-		RzpSubscriptionID: rzpSubID,
-		StartDate:         s.StartDate.Time,
-		ExpireDate:        s.ExpireDate.Time,
-		CancelledAt:       cancelledAt,
-		CreatedAt:         s.CreatedAt.Time,
-		UpdatedAt:         s.UpdatedAt.Time,
+		ID:          s.ID,
+		UserID:      uuid.UUID(s.UserID.Bytes),
+		WorkspaceID: uuid.UUID(s.WorkspaceID.Bytes),
+		PlanID:      s.PlanID,
+		MaxUsers:    s.MaxUsers,
+		Amount:      s.Amount,
+		AmountPaid:  s.AmountPaid,
+		Discount:    s.Discount,
+		Status:      s.Status,
+		RzpOrderID:  rzpOrderID,
+		StartDate:   s.StartDate.Time,
+		ExpireDate:  s.ExpireDate.Time,
+		CancelledAt: cancelledAt,
+		CreatedAt:   s.CreatedAt.Time,
+		UpdatedAt:   s.UpdatedAt.Time,
 	}
 }
 
 func toSubscriptionWithPlanResponse(row *sqlc.GetSubscriptionWithPlanRow) *dto.SubscriptionWithPlanResponse {
-	var rzpSubID *string
-	if row.RzpSubscriptionID.Valid {
-		rzpSubID = &row.RzpSubscriptionID.String
+	var rzpOrderID *string
+	if row.RzpOrderID.Valid {
+		rzpOrderID = &row.RzpOrderID.String
 	}
 	var cancelledAt *time.Time
 	if row.CancelledAt.Valid {
@@ -217,21 +229,21 @@ func toSubscriptionWithPlanResponse(row *sqlc.GetSubscriptionWithPlanRow) *dto.S
 	}
 	return &dto.SubscriptionWithPlanResponse{
 		SubscriptionResponse: dto.SubscriptionResponse{
-			ID:                row.ID,
-			UserID:            uuid.UUID(row.UserID.Bytes),
-			WorkspaceID:       uuid.UUID(row.WorkspaceID.Bytes),
-			PlanID:            row.PlanID,
-			MaxUsers:          row.MaxUsers,
-			Amount:            row.Amount,
-			AmountPaid:        row.AmountPaid,
-			Discount:          row.Discount,
-			Status:            row.Status,
-			RzpSubscriptionID: rzpSubID,
-			StartDate:         row.StartDate.Time,
-			ExpireDate:        row.ExpireDate.Time,
-			CancelledAt:       cancelledAt,
-			CreatedAt:         row.CreatedAt.Time,
-			UpdatedAt:         row.UpdatedAt.Time,
+			ID:          row.ID,
+			UserID:      uuid.UUID(row.UserID.Bytes),
+			WorkspaceID: uuid.UUID(row.WorkspaceID.Bytes),
+			PlanID:      row.PlanID,
+			MaxUsers:    row.MaxUsers,
+			Amount:      row.Amount,
+			AmountPaid:  row.AmountPaid,
+			Discount:    row.Discount,
+			Status:      row.Status,
+			RzpOrderID:  rzpOrderID,
+			StartDate:   row.StartDate.Time,
+			ExpireDate:  row.ExpireDate.Time,
+			CancelledAt: cancelledAt,
+			CreatedAt:   row.CreatedAt.Time,
+			UpdatedAt:   row.UpdatedAt.Time,
 		},
 		PlanName:     row.PlanName,
 		AmountPaise:  row.AmountPaise,

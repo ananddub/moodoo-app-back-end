@@ -5,11 +5,12 @@ import (
 	"moodo/internal/config"
 
 	"github.com/gofiber/fiber/v2"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/openfga/go-sdk/client"
 	"github.com/redis/go-redis/v9"
 )
 
-func SetupResourceRoutes(api fiber.Router, handler *ResourceHandler, cfg *config.Config, fgaClient *client.OpenFgaClient, redis *redis.Client) {
+func SetupResourceRoutes(api fiber.Router, handler *ResourceHandler, cfg *config.Config, fgaClient *client.OpenFgaClient, redis *redis.Client, db *pgxpool.Pool) {
 	resources := api.Group("/resources", middleware.Protected(cfg.JWT))
 
 	// workspace_id is read from JSON body by the FGA middleware.
@@ -18,6 +19,11 @@ func SetupResourceRoutes(api fiber.Router, handler *ResourceHandler, cfg *config
 			Client:      fgaClient,
 			Relation:    "member",
 			ObjectType:  "workspace",
+			ParamName:   "workspace_id",
+			ParamSource: "body",
+		}),
+		middleware.RequireActiveSubscription(middleware.SubscriptionCheckConfig{
+			DB:          db,
 			ParamName:   "workspace_id",
 			ParamSource: "body",
 		}),
@@ -32,6 +38,11 @@ func SetupResourceRoutes(api fiber.Router, handler *ResourceHandler, cfg *config
 			Client:      fgaClient,
 			Relation:    "member",
 			ObjectType:  "workspace",
+			ParamName:   "workspace_id",
+			ParamSource: "query",
+		}),
+		middleware.RequireActiveSubscription(middleware.SubscriptionCheckConfig{
+			DB:          db,
 			ParamName:   "workspace_id",
 			ParamSource: "query",
 		}),

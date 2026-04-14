@@ -82,7 +82,7 @@ func SetupTest(ctx context.Context, t *testing.T) *TestSetup {
 	queries := sqlc.New(connections.DB)
 	authRepo := auth_repository.NewAuthRepository(queries, connections.Redis)
 	wsRepo := workspace_repository.NewWorkspaceRepository(queries, fgaClient)
-	paymentRepo := payment_repository.NewPaymentRepository(queries)
+	paymentRepo := payment_repository.NewPaymentRepository(queries, connections.DB)
 
 	host, _ := container.Redpanda.KafkaSeedBroker(ctx)
 	scfg := sarama.NewConfig()

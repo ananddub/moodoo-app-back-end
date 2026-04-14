@@ -30,7 +30,6 @@ type Plan struct {
 	Name         string           `json:"name"`
 	AmountPaise  int32            `json:"amount_paise"`
 	BillingCycle string           `json:"billing_cycle"`
-	RzpPlanID    pgtype.Text      `json:"rzp_plan_id"`
 	Currency     string           `json:"currency"`
 	IsActive     bool             `json:"is_active"`
 	CreatedAt    pgtype.Timestamp `json:"created_at"`
@@ -71,7 +70,7 @@ type Subscription struct {
 	AmountPaid        int32            `json:"amount_paid"`
 	Discount          int32            `json:"discount"`
 	Status            string           `json:"status"`
-	RzpSubscriptionID pgtype.Text      `json:"rzp_subscription_id"`
+	RzpOrderID pgtype.Text      `json:"rzp_order_id"`
 	StartDate         pgtype.Timestamp `json:"start_date"`
 	ExpireDate        pgtype.Timestamp `json:"expire_date"`
 	CancelledAt       pgtype.Timestamp `json:"cancelled_at"`

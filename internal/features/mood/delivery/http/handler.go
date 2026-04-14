@@ -6,10 +6,10 @@ import (
 	"strconv"
 
 	"moodo/internal/api/dto"
+	"moodo/internal/api/handler"
 	mood_dto "moodo/internal/features/mood/dto"
 	"moodo/internal/pkg/errors/errs"
 
-	"github.com/go-playground/validator/v10"
 	"github.com/gofiber/fiber/v2"
 )
 
@@ -21,26 +21,15 @@ type MoodService interface {
 }
 
 type MoodHandler struct {
-	service  MoodService
-	validate *validator.Validate
-	log      *slog.Logger
+	handler.Base
+	service MoodService
 }
 
 func NewMoodHandler(service MoodService, log *slog.Logger) *MoodHandler {
 	return &MoodHandler{
-		service:  service,
-		validate: validator.New(),
-		log:      log,
+		Base:    handler.NewBase(log),
+		service: service,
 	}
-}
-
-func (h *MoodHandler) sendError(c *fiber.Ctx, httpErr *errs.HTTPError) error {
-	return c.Status(httpErr.Status).JSON(dto.Response[dto.Empty]{
-		Status:       "error",
-		Message:      httpErr.Message,
-		Successfully: false,
-		Error:        httpErr,
-	})
 }
 
 // SubmitMood godoc
@@ -53,29 +42,29 @@ func (h *MoodHandler) sendError(c *fiber.Ctx, httpErr *errs.HTTPError) error {
 // @Success 200 {object} dto.Response[mood_dto.MoodResponse]
 // @Router /workspaces/{id}/mood [post]
 func (h *MoodHandler) SubmitMood(c *fiber.Ctx) error {
-	userID, ok := c.Locals("user_id").(string)
-	if !ok || userID == "" {
-		return h.sendError(c, errs.NewUnauthorizedError("unauthorized", false))
+	userID, err := h.GetUserIDString(c)
+	if err != nil {
+		return err
 	}
 
 	workspaceID := c.Params("id")
 	if workspaceID == "" {
-		return h.sendError(c, errs.NewBadRequestError("workspace id required", false, nil, nil, nil))
+		return h.SendError(c, errs.NewBadRequestError("workspace id required", false, nil, nil, nil))
 	}
 
 	var req mood_dto.SubmitMoodRequest
-	if err := c.BodyParser(&req); err != nil {
-		return h.sendError(c, errs.NewBadRequestError("invalid request body", false, nil, nil, nil))
+	if err := h.ParseBody(c, &req); err != nil {
+		return err
 	}
 
-	if err := h.validate.Struct(req); err != nil {
-		return h.sendError(c, errs.ValidationError(err))
+	if err := h.ValidateStruct(c, req); err != nil {
+		return err
 	}
 
 	result, err := h.service.SubmitMood(c.Context(), userID, workspaceID, req.X, req.Y)
 	if err != nil {
-		h.log.Error("failed to submit mood", "error", err)
-		return h.sendError(c, errs.NewInternalServerError().WithMessage(err.Error()))
+		h.Log.Error("failed to submit mood", "error", err)
+		return h.SendError(c, errs.NewInternalServerError().WithMessage(err.Error()))
 	}
 
 	return c.JSON(dto.Response[mood_dto.MoodResponse]{
@@ -95,14 +84,14 @@ func (h *MoodHandler) SubmitMood(c *fiber.Ctx) error {
 // @Success 200 {object} dto.Response[[]mood_dto.MoodResponse]
 // @Router /workspaces/{id}/mood/me [get]
 func (h *MoodHandler) GetMyMoodHistory(c *fiber.Ctx) error {
-	userID, ok := c.Locals("user_id").(string)
-	if !ok || userID == "" {
-		return h.sendError(c, errs.NewUnauthorizedError("unauthorized", false))
+	userID, err := h.GetUserIDString(c)
+	if err != nil {
+		return err
 	}
 
 	workspaceID := c.Params("id")
 	if workspaceID == "" {
-		return h.sendError(c, errs.NewBadRequestError("workspace id required", false, nil, nil, nil))
+		return h.SendError(c, errs.NewBadRequestError("workspace id required", false, nil, nil, nil))
 	}
 
 	limit := 50
@@ -114,8 +103,8 @@ func (h *MoodHandler) GetMyMoodHistory(c *fiber.Ctx) error {
 
 	result, err := h.service.GetMyMoodHistory(c.Context(), userID, workspaceID, limit)
 	if err != nil {
-		h.log.Error("failed to get mood history", "error", err)
-		return h.sendError(c, errs.NewInternalServerError().WithMessage(err.Error()))
+		h.Log.Error("failed to get mood history", "error", err)
+		return h.SendError(c, errs.NewInternalServerError().WithMessage(err.Error()))
 	}
 
 	return c.JSON(dto.Response[[]mood_dto.MoodResponse]{
@@ -136,13 +125,13 @@ func (h *MoodHandler) GetMyMoodHistory(c *fiber.Ctx) error {
 func (h *MoodHandler) GetWeeklyAnalysis(c *fiber.Ctx) error {
 	workspaceID := c.Params("id")
 	if workspaceID == "" {
-		return h.sendError(c, errs.NewBadRequestError("workspace id required", false, nil, nil, nil))
+		return h.SendError(c, errs.NewBadRequestError("workspace id required", false, nil, nil, nil))
 	}
 
 	result, err := h.service.GetWeeklyAnalysis(c.Context(), workspaceID)
 	if err != nil {
-		h.log.Error("failed to get weekly analysis", "error", err)
-		return h.sendError(c, errs.NewInternalServerError().WithMessage(err.Error()))
+		h.Log.Error("failed to get weekly analysis", "error", err)
+		return h.SendError(c, errs.NewInternalServerError().WithMessage(err.Error()))
 	}
 
 	return c.JSON(dto.Response[mood_dto.MoodAnalysis]{
@@ -163,13 +152,13 @@ func (h *MoodHandler) GetWeeklyAnalysis(c *fiber.Ctx) error {
 func (h *MoodHandler) GetMonthlyAnalysis(c *fiber.Ctx) error {
 	workspaceID := c.Params("id")
 	if workspaceID == "" {
-		return h.sendError(c, errs.NewBadRequestError("workspace id required", false, nil, nil, nil))
+		return h.SendError(c, errs.NewBadRequestError("workspace id required", false, nil, nil, nil))
 	}
 
 	result, err := h.service.GetMonthlyAnalysis(c.Context(), workspaceID)
 	if err != nil {
-		h.log.Error("failed to get monthly analysis", "error", err)
-		return h.sendError(c, errs.NewInternalServerError().WithMessage(err.Error()))
+		h.Log.Error("failed to get monthly analysis", "error", err)
+		return h.SendError(c, errs.NewInternalServerError().WithMessage(err.Error()))
 	}
 
 	return c.JSON(dto.Response[mood_dto.MoodAnalysis]{

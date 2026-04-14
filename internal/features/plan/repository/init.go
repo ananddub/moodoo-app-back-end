@@ -5,8 +5,6 @@ import (
 
 	"moodo/gen/sqlc"
 	"moodo/internal/features/plan/dto"
-
-	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type PlanRepository interface {
@@ -22,11 +20,4 @@ type planRepository struct {
 
 func NewPlanRepository(queries *sqlc.Queries) PlanRepository {
 	return &planRepository{queries: queries}
-}
-
-func toPgText(s string) pgtype.Text {
-	if s == "" {
-		return pgtype.Text{Valid: false}
-	}
-	return pgtype.Text{String: s, Valid: true}
 }

@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"fmt"
 
 	"moodo/gen/sqlc"
 
@@ -83,5 +84,35 @@ func (r *paymentRepository) UpdateWorkspaceMaxUsers(ctx context.Context, workspa
 		ID:       pgtype.UUID{Bytes: workspaceID, Valid: true},
 		MaxUsers: pgMaxUsers,
 	})
+}
+
+func (r *paymentRepository) UpdateSubscriptionAmountPaid(ctx context.Context, id int32, amountPaid int32) (*sqlc.Subscription, error) {
+	sub, err := r.queries.UpdateSubscriptionAmountPaid(ctx, sqlc.UpdateSubscriptionAmountPaidParams{
+		ID:         id,
+		AmountPaid: amountPaid,
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &sub, nil
+}
+
+func (r *paymentRepository) WithTx(ctx context.Context, fn func(repo PaymentRepository) error) error {
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("begin transaction: %w", err)
+	}
+	defer tx.Rollback(ctx)
+
+	txRepo := &paymentRepository{
+		queries: r.queries.WithTx(tx),
+		pool:    r.pool,
+	}
+
+	if err := fn(txRepo); err != nil {
+		return err
+	}
+
+	return tx.Commit(ctx)
 }
 

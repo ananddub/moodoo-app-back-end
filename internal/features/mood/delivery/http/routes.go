@@ -7,6 +7,7 @@ import (
 	"moodo/internal/config"
 
 	"github.com/gofiber/fiber/v2"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/openfga/go-sdk/client"
 	"github.com/redis/go-redis/v9"
 )
@@ -17,7 +18,7 @@ const (
 	MonthlyCacheTTL = 10 * time.Minute
 )
 
-func SetupMoodRoutes(api fiber.Router, handler *MoodHandler, cfg *config.Config, fgaClient *client.OpenFgaClient, redis *redis.Client) {
+func SetupMoodRoutes(api fiber.Router, handler *MoodHandler, cfg *config.Config, fgaClient *client.OpenFgaClient, redis *redis.Client, db *pgxpool.Pool) {
 	memberMood := api.Group("/workspaces/:id/mood",
 		middleware.Protected(cfg.JWT),
 		middleware.AuthRateLimiter(cfg.Rate),
@@ -26,6 +27,10 @@ func SetupMoodRoutes(api fiber.Router, handler *MoodHandler, cfg *config.Config,
 			Relation:   "can_view",
 			ObjectType: "workspace",
 			ParamName:  "id",
+		}),
+		middleware.RequireActiveSubscription(middleware.SubscriptionCheckConfig{
+			DB:        db,
+			ParamName: "id",
 		}),
 	)
 
@@ -56,6 +61,10 @@ func SetupMoodRoutes(api fiber.Router, handler *MoodHandler, cfg *config.Config,
 			Relation:   "can_view_analysis",
 			ObjectType: "workspace",
 			ParamName:  "id",
+		}),
+		middleware.RequireActiveSubscription(middleware.SubscriptionCheckConfig{
+			DB:        db,
+			ParamName: "id",
 		}),
 	)
 

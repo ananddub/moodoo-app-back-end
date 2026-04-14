@@ -85,18 +85,17 @@ func (q *Queries) CreatePayment(ctx context.Context, arg CreatePaymentParams) (R
 }
 
 const createPlan = `-- name: CreatePlan :one
-INSERT INTO plans (name, amount_paise, billing_cycle, rzp_plan_id, currency, is_active)
-VALUES ($1, $2, $3, $4, $5, $6)
-RETURNING id, name, amount_paise, billing_cycle, rzp_plan_id, currency, is_active, created_at
+INSERT INTO plans (name, amount_paise, billing_cycle, currency, is_active)
+VALUES ($1, $2, $3, $4, $5)
+RETURNING id, name, amount_paise, billing_cycle, currency, is_active, created_at
 `
 
 type CreatePlanParams struct {
-	Name         string      `json:"name"`
-	AmountPaise  int32       `json:"amount_paise"`
-	BillingCycle string      `json:"billing_cycle"`
-	RzpPlanID    pgtype.Text `json:"rzp_plan_id"`
-	Currency     string      `json:"currency"`
-	IsActive     bool        `json:"is_active"`
+	Name         string `json:"name"`
+	AmountPaise  int32  `json:"amount_paise"`
+	BillingCycle string `json:"billing_cycle"`
+	Currency     string `json:"currency"`
+	IsActive     bool   `json:"is_active"`
 }
 
 func (q *Queries) CreatePlan(ctx context.Context, arg CreatePlanParams) (Plan, error) {
@@ -104,7 +103,6 @@ func (q *Queries) CreatePlan(ctx context.Context, arg CreatePlanParams) (Plan, e
 		arg.Name,
 		arg.AmountPaise,
 		arg.BillingCycle,
-		arg.RzpPlanID,
 		arg.Currency,
 		arg.IsActive,
 	)
@@ -114,7 +112,6 @@ func (q *Queries) CreatePlan(ctx context.Context, arg CreatePlanParams) (Plan, e
 		&i.Name,
 		&i.AmountPaise,
 		&i.BillingCycle,
-		&i.RzpPlanID,
 		&i.Currency,
 		&i.IsActive,
 		&i.CreatedAt,
@@ -123,23 +120,23 @@ func (q *Queries) CreatePlan(ctx context.Context, arg CreatePlanParams) (Plan, e
 }
 
 const createSubscription = `-- name: CreateSubscription :one
-INSERT INTO subscriptions (user_id, workspace_id, plan_id, max_users, amount, amount_paid, discount, status, rzp_subscription_id, start_date, expire_date)
+INSERT INTO subscriptions (user_id, workspace_id, plan_id, max_users, amount, amount_paid, discount, status, rzp_order_id, start_date, expire_date)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-RETURNING id, user_id, workspace_id, plan_id, max_users, amount, amount_paid, discount, status, rzp_subscription_id, start_date, expire_date, cancelled_at, created_at, updated_at
+RETURNING id, user_id, workspace_id, plan_id, max_users, amount, amount_paid, discount, status, rzp_order_id, start_date, expire_date, cancelled_at, created_at, updated_at
 `
 
 type CreateSubscriptionParams struct {
-	UserID            pgtype.UUID      `json:"user_id"`
-	WorkspaceID       pgtype.UUID      `json:"workspace_id"`
-	PlanID            int64            `json:"plan_id"`
-	MaxUsers          int32            `json:"max_users"`
-	Amount            int32            `json:"amount"`
-	AmountPaid        int32            `json:"amount_paid"`
-	Discount          int32            `json:"discount"`
-	Status            string           `json:"status"`
-	RzpSubscriptionID pgtype.Text      `json:"rzp_subscription_id"`
-	StartDate         pgtype.Timestamp `json:"start_date"`
-	ExpireDate        pgtype.Timestamp `json:"expire_date"`
+	UserID      pgtype.UUID      `json:"user_id"`
+	WorkspaceID pgtype.UUID      `json:"workspace_id"`
+	PlanID      int64            `json:"plan_id"`
+	MaxUsers    int32            `json:"max_users"`
+	Amount      int32            `json:"amount"`
+	AmountPaid  int32            `json:"amount_paid"`
+	Discount    int32            `json:"discount"`
+	Status      string           `json:"status"`
+	RzpOrderID  pgtype.Text      `json:"rzp_order_id"`
+	StartDate   pgtype.Timestamp `json:"start_date"`
+	ExpireDate  pgtype.Timestamp `json:"expire_date"`
 }
 
 func (q *Queries) CreateSubscription(ctx context.Context, arg CreateSubscriptionParams) (Subscription, error) {
@@ -152,7 +149,7 @@ func (q *Queries) CreateSubscription(ctx context.Context, arg CreateSubscription
 		arg.AmountPaid,
 		arg.Discount,
 		arg.Status,
-		arg.RzpSubscriptionID,
+		arg.RzpOrderID,
 		arg.StartDate,
 		arg.ExpireDate,
 	)
@@ -167,7 +164,7 @@ func (q *Queries) CreateSubscription(ctx context.Context, arg CreateSubscription
 		&i.AmountPaid,
 		&i.Discount,
 		&i.Status,
-		&i.RzpSubscriptionID,
+		&i.RzpOrderID,
 		&i.StartDate,
 		&i.ExpireDate,
 		&i.CancelledAt,
@@ -178,7 +175,7 @@ func (q *Queries) CreateSubscription(ctx context.Context, arg CreateSubscription
 }
 
 const getActiveSubscriptionByWorkspaceID = `-- name: GetActiveSubscriptionByWorkspaceID :one
-SELECT s.id, s.user_id, s.workspace_id, s.plan_id, s.max_users, s.amount, s.amount_paid, s.discount, s.status, s.rzp_subscription_id, s.start_date, s.expire_date, s.cancelled_at, s.created_at, s.updated_at
+SELECT s.id, s.user_id, s.workspace_id, s.plan_id, s.max_users, s.amount, s.amount_paid, s.discount, s.status, s.rzp_order_id, s.start_date, s.expire_date, s.cancelled_at, s.created_at, s.updated_at
 FROM subscriptions s
 WHERE s.workspace_id = $1 AND s.status = 'active'
 `
@@ -196,7 +193,7 @@ func (q *Queries) GetActiveSubscriptionByWorkspaceID(ctx context.Context, worksp
 		&i.AmountPaid,
 		&i.Discount,
 		&i.Status,
-		&i.RzpSubscriptionID,
+		&i.RzpOrderID,
 		&i.StartDate,
 		&i.ExpireDate,
 		&i.CancelledAt,
@@ -207,7 +204,7 @@ func (q *Queries) GetActiveSubscriptionByWorkspaceID(ctx context.Context, worksp
 }
 
 const getAllPlans = `-- name: GetAllPlans :many
-SELECT id, name, amount_paise, billing_cycle, rzp_plan_id, currency, is_active, created_at
+SELECT id, name, amount_paise, billing_cycle, currency, is_active, created_at
 FROM plans
 WHERE is_active = true
 ORDER BY created_at DESC
@@ -227,7 +224,6 @@ func (q *Queries) GetAllPlans(ctx context.Context) ([]Plan, error) {
 			&i.Name,
 			&i.AmountPaise,
 			&i.BillingCycle,
-			&i.RzpPlanID,
 			&i.Currency,
 			&i.IsActive,
 			&i.CreatedAt,
@@ -243,7 +239,7 @@ func (q *Queries) GetAllPlans(ctx context.Context) ([]Plan, error) {
 }
 
 const getPlanByID = `-- name: GetPlanByID :one
-SELECT id, name, amount_paise, billing_cycle, rzp_plan_id, currency, is_active, created_at
+SELECT id, name, amount_paise, billing_cycle, currency, is_active, created_at
 FROM plans
 WHERE id = $1
 `
@@ -256,29 +252,6 @@ func (q *Queries) GetPlanByID(ctx context.Context, id int32) (Plan, error) {
 		&i.Name,
 		&i.AmountPaise,
 		&i.BillingCycle,
-		&i.RzpPlanID,
-		&i.Currency,
-		&i.IsActive,
-		&i.CreatedAt,
-	)
-	return i, err
-}
-
-const getPlanByRzpID = `-- name: GetPlanByRzpID :one
-SELECT id, name, amount_paise, billing_cycle, rzp_plan_id, currency, is_active, created_at
-FROM plans
-WHERE rzp_plan_id = $1
-`
-
-func (q *Queries) GetPlanByRzpID(ctx context.Context, rzpPlanID pgtype.Text) (Plan, error) {
-	row := q.db.QueryRow(ctx, getPlanByRzpID, rzpPlanID)
-	var i Plan
-	err := row.Scan(
-		&i.ID,
-		&i.Name,
-		&i.AmountPaise,
-		&i.BillingCycle,
-		&i.RzpPlanID,
 		&i.Currency,
 		&i.IsActive,
 		&i.CreatedAt,
@@ -287,7 +260,7 @@ func (q *Queries) GetPlanByRzpID(ctx context.Context, rzpPlanID pgtype.Text) (Pl
 }
 
 const getSubscriptionByID = `-- name: GetSubscriptionByID :one
-SELECT id, user_id, workspace_id, plan_id, max_users, amount, amount_paid, discount, status, rzp_subscription_id, start_date, expire_date, cancelled_at, created_at, updated_at
+SELECT id, user_id, workspace_id, plan_id, max_users, amount, amount_paid, discount, status, rzp_order_id, start_date, expire_date, cancelled_at, created_at, updated_at
 FROM subscriptions
 WHERE id = $1
 `
@@ -305,7 +278,7 @@ func (q *Queries) GetSubscriptionByID(ctx context.Context, id int32) (Subscripti
 		&i.AmountPaid,
 		&i.Discount,
 		&i.Status,
-		&i.RzpSubscriptionID,
+		&i.RzpOrderID,
 		&i.StartDate,
 		&i.ExpireDate,
 		&i.CancelledAt,
@@ -316,7 +289,7 @@ func (q *Queries) GetSubscriptionByID(ctx context.Context, id int32) (Subscripti
 }
 
 const getSubscriptionByUserID = `-- name: GetSubscriptionByUserID :many
-SELECT id, user_id, workspace_id, plan_id, max_users, amount, amount_paid, discount, status, rzp_subscription_id, start_date, expire_date, cancelled_at, created_at, updated_at
+SELECT id, user_id, workspace_id, plan_id, max_users, amount, amount_paid, discount, status, rzp_order_id, start_date, expire_date, cancelled_at, created_at, updated_at
 FROM subscriptions
 WHERE user_id = $1
 ORDER BY created_at DESC
@@ -341,7 +314,7 @@ func (q *Queries) GetSubscriptionByUserID(ctx context.Context, userID pgtype.UUI
 			&i.AmountPaid,
 			&i.Discount,
 			&i.Status,
-			&i.RzpSubscriptionID,
+			&i.RzpOrderID,
 			&i.StartDate,
 			&i.ExpireDate,
 			&i.CancelledAt,
@@ -359,7 +332,7 @@ func (q *Queries) GetSubscriptionByUserID(ctx context.Context, userID pgtype.UUI
 }
 
 const getSubscriptionWithPlan = `-- name: GetSubscriptionWithPlan :one
-SELECT s.id, s.user_id, s.workspace_id, s.plan_id, s.max_users, s.amount, s.amount_paid, s.discount, s.status, s.rzp_subscription_id, s.start_date, s.expire_date, s.cancelled_at, s.created_at, s.updated_at,
+SELECT s.id, s.user_id, s.workspace_id, s.plan_id, s.max_users, s.amount, s.amount_paid, s.discount, s.status, s.rzp_order_id, s.start_date, s.expire_date, s.cancelled_at, s.created_at, s.updated_at,
        p.name as plan_name, p.amount_paise, p.billing_cycle, p.currency
 FROM subscriptions s
 JOIN plans p ON s.plan_id = p.id
@@ -367,25 +340,25 @@ WHERE s.id = $1
 `
 
 type GetSubscriptionWithPlanRow struct {
-	ID                int32            `json:"id"`
-	UserID            pgtype.UUID      `json:"user_id"`
-	WorkspaceID       pgtype.UUID      `json:"workspace_id"`
-	PlanID            int64            `json:"plan_id"`
-	MaxUsers          int32            `json:"max_users"`
-	Amount            int32            `json:"amount"`
-	AmountPaid        int32            `json:"amount_paid"`
-	Discount          int32            `json:"discount"`
-	Status            string           `json:"status"`
-	RzpSubscriptionID pgtype.Text      `json:"rzp_subscription_id"`
-	StartDate         pgtype.Timestamp `json:"start_date"`
-	ExpireDate        pgtype.Timestamp `json:"expire_date"`
-	CancelledAt       pgtype.Timestamp `json:"cancelled_at"`
-	CreatedAt         pgtype.Timestamp `json:"created_at"`
-	UpdatedAt         pgtype.Timestamp `json:"updated_at"`
-	PlanName          string           `json:"plan_name"`
-	AmountPaise       int32            `json:"amount_paise"`
-	BillingCycle      string           `json:"billing_cycle"`
-	Currency          string           `json:"currency"`
+	ID          int32            `json:"id"`
+	UserID      pgtype.UUID      `json:"user_id"`
+	WorkspaceID pgtype.UUID      `json:"workspace_id"`
+	PlanID      int64            `json:"plan_id"`
+	MaxUsers    int32            `json:"max_users"`
+	Amount      int32            `json:"amount"`
+	AmountPaid  int32            `json:"amount_paid"`
+	Discount    int32            `json:"discount"`
+	Status      string           `json:"status"`
+	RzpOrderID  pgtype.Text      `json:"rzp_order_id"`
+	StartDate   pgtype.Timestamp `json:"start_date"`
+	ExpireDate  pgtype.Timestamp `json:"expire_date"`
+	CancelledAt pgtype.Timestamp `json:"cancelled_at"`
+	CreatedAt   pgtype.Timestamp `json:"created_at"`
+	UpdatedAt   pgtype.Timestamp `json:"updated_at"`
+	PlanName    string           `json:"plan_name"`
+	AmountPaise int32            `json:"amount_paise"`
+	BillingCycle string          `json:"billing_cycle"`
+	Currency    string           `json:"currency"`
 }
 
 func (q *Queries) GetSubscriptionWithPlan(ctx context.Context, id int32) (GetSubscriptionWithPlanRow, error) {
@@ -401,7 +374,7 @@ func (q *Queries) GetSubscriptionWithPlan(ctx context.Context, id int32) (GetSub
 		&i.AmountPaid,
 		&i.Discount,
 		&i.Status,
-		&i.RzpSubscriptionID,
+		&i.RzpOrderID,
 		&i.StartDate,
 		&i.ExpireDate,
 		&i.CancelledAt,
@@ -419,7 +392,7 @@ const updatePlan = `-- name: UpdatePlan :one
 UPDATE plans
 SET name = $2, amount_paise = $3, billing_cycle = $4, is_active = $5
 WHERE id = $1
-RETURNING id, name, amount_paise, billing_cycle, rzp_plan_id, currency, is_active, created_at
+RETURNING id, name, amount_paise, billing_cycle, currency, is_active, created_at
 `
 
 type UpdatePlanParams struct {
@@ -444,7 +417,6 @@ func (q *Queries) UpdatePlan(ctx context.Context, arg UpdatePlanParams) (Plan, e
 		&i.Name,
 		&i.AmountPaise,
 		&i.BillingCycle,
-		&i.RzpPlanID,
 		&i.Currency,
 		&i.IsActive,
 		&i.CreatedAt,
@@ -452,11 +424,46 @@ func (q *Queries) UpdatePlan(ctx context.Context, arg UpdatePlanParams) (Plan, e
 	return i, err
 }
 
+const updateSubscriptionAmountPaid = `-- name: UpdateSubscriptionAmountPaid :one
+UPDATE subscriptions
+SET amount_paid = $2, updated_at = NOW()
+WHERE id = $1
+RETURNING id, user_id, workspace_id, plan_id, max_users, amount, amount_paid, discount, status, rzp_order_id, start_date, expire_date, cancelled_at, created_at, updated_at
+`
+
+type UpdateSubscriptionAmountPaidParams struct {
+	ID         int32 `json:"id"`
+	AmountPaid int32 `json:"amount_paid"`
+}
+
+func (q *Queries) UpdateSubscriptionAmountPaid(ctx context.Context, arg UpdateSubscriptionAmountPaidParams) (Subscription, error) {
+	row := q.db.QueryRow(ctx, updateSubscriptionAmountPaid, arg.ID, arg.AmountPaid)
+	var i Subscription
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.WorkspaceID,
+		&i.PlanID,
+		&i.MaxUsers,
+		&i.Amount,
+		&i.AmountPaid,
+		&i.Discount,
+		&i.Status,
+		&i.RzpOrderID,
+		&i.StartDate,
+		&i.ExpireDate,
+		&i.CancelledAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const updateSubscriptionStatus = `-- name: UpdateSubscriptionStatus :one
 UPDATE subscriptions
-SET status = $2, cancelled_at = CASE WHEN $2 = 'cancelled' THEN NOW() ELSE cancelled_at END, updated_at = NOW()
+SET status = $2, cancelled_at = CASE WHEN $2::varchar = 'cancelled' THEN NOW() ELSE cancelled_at END, updated_at = NOW()
 WHERE id = $1
-RETURNING id, user_id, workspace_id, plan_id, max_users, amount, amount_paid, discount, status, rzp_subscription_id, start_date, expire_date, cancelled_at, created_at, updated_at
+RETURNING id, user_id, workspace_id, plan_id, max_users, amount, amount_paid, discount, status, rzp_order_id, start_date, expire_date, cancelled_at, created_at, updated_at
 `
 
 type UpdateSubscriptionStatusParams struct {
@@ -477,7 +484,7 @@ func (q *Queries) UpdateSubscriptionStatus(ctx context.Context, arg UpdateSubscr
 		&i.AmountPaid,
 		&i.Discount,
 		&i.Status,
-		&i.RzpSubscriptionID,
+		&i.RzpOrderID,
 		&i.StartDate,
 		&i.ExpireDate,
 		&i.CancelledAt,

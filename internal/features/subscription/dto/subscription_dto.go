@@ -23,8 +23,7 @@ type SubscriptionResponse struct {
 	AmountPaid        int32      `json:"amount_paid"`
 	Discount          int32      `json:"discount"`
 	Status            string     `json:"status"`
-	RzpOrderID        *string    `json:"rzp_order_id,omitempty"`
-	RzpSubscriptionID *string    `json:"rzp_subscription_id,omitempty"`
+	RzpOrderID *string `json:"rzp_order_id,omitempty"`
 	StartDate         time.Time  `json:"start_date"`
 	ExpireDate        time.Time  `json:"expire_date"`
 	CancelledAt       *time.Time `json:"cancelled_at,omitempty"`

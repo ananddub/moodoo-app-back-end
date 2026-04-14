@@ -3,12 +3,12 @@ package workspace_http
 import (
 	"log/slog"
 	"moodo/internal/api/dto"
+	"moodo/internal/api/handler"
 	workspace_dto "moodo/internal/features/workspace/dto"
 	"moodo/internal/pkg/errors/errs"
 
 	"context"
 
-	"github.com/go-playground/validator/v10"
 	"github.com/gofiber/fiber/v2"
 )
 
@@ -25,26 +25,15 @@ type WorkspaceService interface {
 }
 
 type WorkspaceHandler struct {
-	service  WorkspaceService
-	validate *validator.Validate
-	log      *slog.Logger
+	handler.Base
+	service WorkspaceService
 }
 
 func NewWorkspaceHandler(service WorkspaceService, log *slog.Logger) *WorkspaceHandler {
 	return &WorkspaceHandler{
-		service:  service,
-		validate: validator.New(),
-		log:      log,
+		Base:    handler.NewBase(log),
+		service: service,
 	}
-}
-
-func (h *WorkspaceHandler) sendError(c *fiber.Ctx, httpErr *errs.HTTPError) error {
-	return c.Status(httpErr.Status).JSON(dto.Response[dto.Empty]{
-		Status:       "error",
-		Message:      httpErr.Message,
-		Successfully: false,
-		Error:        httpErr,
-	})
 }
 
 // CreateWorkspace godoc
@@ -56,25 +45,27 @@ func (h *WorkspaceHandler) sendError(c *fiber.Ctx, httpErr *errs.HTTPError) erro
 // @Success 200 {object} dto.Response[workspace_dto.WorkspaceResponse]
 // @Router /workspaces [post]
 func (h *WorkspaceHandler) Create(c *fiber.Ctx) error {
-
-	userID := c.Locals("user_id").(string)
-
-	var req workspace_dto.CreateWorkspaceRequest
-	if err := c.BodyParser(&req); err != nil {
-		return h.sendError(c, errs.NewBadRequestError("Invalid request body", false, nil, nil, nil))
+	userID, err := h.GetUserIDString(c)
+	if err != nil {
+		return err
 	}
 
-	if err := h.validate.Struct(req); err != nil {
-		return h.sendError(c, errs.ValidationError(err))
+	var req workspace_dto.CreateWorkspaceRequest
+	if err := h.ParseBody(c, &req); err != nil {
+		return err
+	}
+
+	if err := h.ValidateStruct(c, req); err != nil {
+		return err
 	}
 
 	res, err := h.service.CreateWorkspace(c.Context(), userID, req)
 	if err != nil {
 		if err.Error() == "workspace already exists" {
-			return h.sendError(c, errs.NewConflictError("Slug already exists", false))
+			return h.SendError(c, errs.NewConflictError("Slug already exists", false))
 		}
-		h.log.Error("CreateWorkspace: Failed", "error", err)
-		return h.sendError(c, errs.NewInternalServerError().WithMessage(err.Error()))
+		h.Log.Error("CreateWorkspace: Failed", "error", err)
+		return h.SendError(c, errs.NewInternalServerError().WithMessage(err.Error()))
 	}
 
 	return c.Status(fiber.StatusCreated).JSON(dto.Response[workspace_dto.WorkspaceResponse]{
@@ -92,12 +83,15 @@ func (h *WorkspaceHandler) Create(c *fiber.Ctx) error {
 // @Success 200 {object} dto.Response[[]workspace_dto.WorkspaceResponse]
 // @Router /workspaces [get]
 func (h *WorkspaceHandler) ListWorkspaces(c *fiber.Ctx) error {
-	userID := c.Locals("user_id").(string)
+	userID, err := h.GetUserIDString(c)
+	if err != nil {
+		return err
+	}
 
 	res, err := h.service.GetWorkspaces(c.Context(), userID)
 	if err != nil {
-		h.log.Error("ListWorkspaces: Failed", "error", err)
-		return h.sendError(c, errs.NewInternalServerError().WithMessage(err.Error()))
+		h.Log.Error("ListWorkspaces: Failed", "error", err)
+		return h.SendError(c, errs.NewInternalServerError().WithMessage(err.Error()))
 	}
 
 	return c.JSON(dto.Response[[]workspace_dto.WorkspaceResponse]{
@@ -120,9 +114,8 @@ func (h *WorkspaceHandler) GetDetails(c *fiber.Ctx) error {
 
 	res, err := h.service.GetWorkspace(c.Context(), workspaceID)
 	if err != nil {
-		// Assume internal error unless not found specific
-		h.log.Error("GetDetails: Failed", "error", err)
-		return h.sendError(c, errs.NewInternalServerError().WithMessage(err.Error()))
+		h.Log.Error("GetDetails: Failed", "error", err)
+		return h.SendError(c, errs.NewInternalServerError().WithMessage(err.Error()))
 	}
 
 	return c.JSON(dto.Response[workspace_dto.WorkspaceResponse]{
@@ -143,22 +136,25 @@ func (h *WorkspaceHandler) GetDetails(c *fiber.Ctx) error {
 // @Success 200 {object} dto.Response[dto.Empty]
 // @Router /workspaces/{id}/members [post]
 func (h *WorkspaceHandler) InviteMembers(c *fiber.Ctx) error {
-	userID := c.Locals("user_id").(string)
+	userID, err := h.GetUserIDString(c)
+	if err != nil {
+		return err
+	}
 	workspaceID := c.Params("id")
 
 	var req workspace_dto.InviteMembersRequest
-	if err := c.BodyParser(&req); err != nil {
-		return h.sendError(c, errs.NewBadRequestError("Invalid request body", false, nil, nil, nil))
+	if err := h.ParseBody(c, &req); err != nil {
+		return err
 	}
 
-	if err := h.validate.Struct(req); err != nil {
-		return h.sendError(c, errs.ValidationError(err))
+	if err := h.ValidateStruct(c, req); err != nil {
+		return err
 	}
 
-	err := h.service.InviteMembers(c.Context(), userID, workspaceID, req)
+	err = h.service.InviteMembers(c.Context(), userID, workspaceID, req)
 	if err != nil {
-		h.log.Error("InviteMembers: Failed", "error", err)
-		return h.sendError(c, errs.NewInternalServerError().WithMessage(err.Error()))
+		h.Log.Error("InviteMembers: Failed", "error", err)
+		return h.SendError(c, errs.NewInternalServerError().WithMessage(err.Error()))
 	}
 
 	return c.JSON(dto.Response[dto.Empty]{
@@ -175,11 +171,14 @@ func (h *WorkspaceHandler) InviteMembers(c *fiber.Ctx) error {
 // @Success 200 {object} dto.Response[[]workspace_dto.InvitationResponse]
 // @Router /workspaces/invitations [get]
 func (h *WorkspaceHandler) GetPendingInvitations(c *fiber.Ctx) error {
-	userID := c.Locals("user_id").(string)
-	res, err := h.service.GetPendingInvitations(c.Context(), userID)
-
+	userID, err := h.GetUserIDString(c)
 	if err != nil {
-		return h.sendError(c, errs.NewInternalServerError().WithMessage(err.Error()))
+		return err
+	}
+
+	res, err := h.service.GetPendingInvitations(c.Context(), userID)
+	if err != nil {
+		return h.SendError(c, errs.NewInternalServerError().WithMessage(err.Error()))
 	}
 
 	return c.JSON(dto.Response[[]workspace_dto.InvitationResponse]{
@@ -199,15 +198,18 @@ func (h *WorkspaceHandler) GetPendingInvitations(c *fiber.Ctx) error {
 // @Failure 409 {object} dto.Response[dto.Empty] "User is already a member"
 // @Router /workspaces/{id}/invitations/accept [post]
 func (h *WorkspaceHandler) AcceptInvitation(c *fiber.Ctx) error {
-	userID := c.Locals("user_id").(string)
+	userID, err := h.GetUserIDString(c)
+	if err != nil {
+		return err
+	}
 	workspaceID := c.Params("id")
 
-	err := h.service.AcceptInvitation(c.Context(), userID, workspaceID)
+	err = h.service.AcceptInvitation(c.Context(), userID, workspaceID)
 	if err != nil {
 		if err.Error() == "user is already a member of this workspace" {
-			return h.sendError(c, errs.NewConflictError(err.Error(), false))
+			return h.SendError(c, errs.NewConflictError(err.Error(), false))
 		}
-		return h.sendError(c, errs.NewInternalServerError().WithMessage(err.Error()))
+		return h.SendError(c, errs.NewInternalServerError().WithMessage(err.Error()))
 	}
 	return c.JSON(dto.Response[dto.Empty]{
 		Status:       "success",
@@ -224,12 +226,15 @@ func (h *WorkspaceHandler) AcceptInvitation(c *fiber.Ctx) error {
 // @Success 200 {object} dto.Response[dto.Empty]
 // @Router /workspaces/{id}/invitations/reject [post]
 func (h *WorkspaceHandler) RejectInvitation(c *fiber.Ctx) error {
-	userID := c.Locals("user_id").(string)
+	userID, err := h.GetUserIDString(c)
+	if err != nil {
+		return err
+	}
 	workspaceID := c.Params("id")
 
-	err := h.service.RejectInvitation(c.Context(), userID, workspaceID)
+	err = h.service.RejectInvitation(c.Context(), userID, workspaceID)
 	if err != nil {
-		return h.sendError(c, errs.NewInternalServerError().WithMessage(err.Error()))
+		return h.SendError(c, errs.NewInternalServerError().WithMessage(err.Error()))
 	}
 	return c.JSON(dto.Response[dto.Empty]{
 		Status:       "success",
@@ -250,8 +255,8 @@ func (h *WorkspaceHandler) ListMembers(c *fiber.Ctx) error {
 
 	res, err := h.service.ListMembers(c.Context(), workspaceID)
 	if err != nil {
-		h.log.Error("ListMembers: Failed", "error", err)
-		return h.sendError(c, errs.NewInternalServerError().WithMessage(err.Error()))
+		h.Log.Error("ListMembers: Failed", "error", err)
+		return h.SendError(c, errs.NewInternalServerError().WithMessage(err.Error()))
 	}
 
 	return c.JSON(dto.Response[[]workspace_dto.MemberResponse]{
@@ -276,8 +281,8 @@ func (h *WorkspaceHandler) RemoveMember(c *fiber.Ctx) error {
 
 	err := h.service.RemoveMember(c.Context(), workspaceID, targetUserID)
 	if err != nil {
-		h.log.Error("RemoveMember: Failed", "error", err)
-		return h.sendError(c, errs.NewInternalServerError().WithMessage(err.Error()))
+		h.Log.Error("RemoveMember: Failed", "error", err)
+		return h.SendError(c, errs.NewInternalServerError().WithMessage(err.Error()))
 	}
 
 	return c.JSON(dto.Response[dto.Empty]{

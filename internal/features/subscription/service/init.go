@@ -21,6 +21,7 @@ type PaymentService interface {
 	GetActiveSubscriptionByWorkspaceID(ctx context.Context, workspaceID uuid.UUID) (*dto.SubscriptionResponse, error)
 	GetSubscriptionWithPlan(ctx context.Context, id int32) (*dto.SubscriptionWithPlanResponse, error)
 	UpdateSubscriptionStatus(ctx context.Context, id int32, status string) (*dto.SubscriptionResponse, error)
+	UpdateSubscriptionAmountPaid(ctx context.Context, id int32, amountPaid int32) error
 	CancelSubscription(ctx context.Context, id int32, userID uuid.UUID) (*dto.SubscriptionResponse, error)
 
 	// Razorpay

@@ -141,18 +141,35 @@ services:
       - minio_data:/data
 
     command: server /data --console-address ":9001"
-
-  prometheus:
-    image: prom/prometheus:latest
-    container_name: prometheus
+  app:
+    build: .
+    container_name: moodo
     networks:
       - openfga
     ports:
-      - "9090:9090"
-    volumes:
-      - ./configs/prometheus.yml:/etc/prometheus/prometheus.yml
-      - prometheus_data:/prometheus
+      - "4000:4000"
+    env_file:
+      - .env
+    depends_on:
+      timescaledb:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      openfga:
+        condition: service_started
     restart: unless-stopped
+
+  prometheus:
+      image: prom/prometheus:latest
+      container_name: prometheus
+      networks:
+        - openfga
+      ports:
+        - "9090:9090"
+      volumes:
+        - ./configs/prometheus.yml:/etc/prometheus/prometheus.yml
+        - prometheus_data:/prometheus
+      restart: unless-stopped
 
   grafana:
     image: grafana/grafana:latest

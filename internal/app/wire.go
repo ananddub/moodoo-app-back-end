@@ -27,9 +27,9 @@ func Wire(app *fiber.App, deps *Dependencies, cfg *config.Config) {
 	api := app.Group("/api/v1")
 	auth_http.SetupAuthRoutes(api, authHandler, cfg)
 	workspace_http.SetupWorkspaceRoutes(api, wsHandler, cfg, deps.OpenFGA, deps.Redis)
-	mood_http.SetupMoodRoutes(api, moodHandler, cfg, deps.OpenFGA, deps.Redis)
+	mood_http.SetupMoodRoutes(api, moodHandler, cfg, deps.OpenFGA, deps.Redis, deps.DB)
 	users_http.SetupUserRoutes(api, userHandler, cfg, deps.Redis)
-	resource_http.SetupResourceRoutes(api, resourceHandler, cfg, deps.OpenFGA, deps.Redis)
+	resource_http.SetupResourceRoutes(api, resourceHandler, cfg, deps.OpenFGA, deps.Redis, deps.DB)
 	payment_http.SetupPaymentRoutes(api, paymentHandler, cfg, deps.Redis)
 	plan_http.SetupPlanRoutes(api, planHandler, cfg)
 }

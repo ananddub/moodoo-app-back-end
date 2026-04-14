@@ -2,12 +2,12 @@ package repository
 
 import (
 	"context"
-
 	"moodo/gen/sqlc"
 	"moodo/internal/features/subscription/dto"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type PaymentRepository interface {
@@ -22,6 +22,7 @@ type PaymentRepository interface {
 	GetActiveSubscriptionByWorkspaceID(ctx context.Context, workspaceID uuid.UUID) (*sqlc.Subscription, error)
 	GetSubscriptionWithPlan(ctx context.Context, id int32) (*sqlc.GetSubscriptionWithPlanRow, error)
 	UpdateSubscriptionStatus(ctx context.Context, id int32, status string) (*sqlc.Subscription, error)
+	UpdateSubscriptionAmountPaid(ctx context.Context, id int32, amountPaid int32) (*sqlc.Subscription, error)
 
 	// Payments
 	CreatePayment(ctx context.Context, req dto.CreatePaymentRequest) (*sqlc.RazorpayPayment, error)
@@ -30,14 +31,18 @@ type PaymentRepository interface {
 	// Workspace mapping
 	UpdateWorkspaceCurrentSubscription(ctx context.Context, workspaceID uuid.UUID, subscriptionID int32) error
 	UpdateWorkspaceMaxUsers(ctx context.Context, workspaceID uuid.UUID, maxUsers int32) error
+
+	// Transaction support
+	WithTx(ctx context.Context, fn func(repo PaymentRepository) error) error
 }
 
 type paymentRepository struct {
 	queries *sqlc.Queries
+	pool    *pgxpool.Pool
 }
 
-func NewPaymentRepository(queries *sqlc.Queries) PaymentRepository {
-	return &paymentRepository{queries: queries}
+func NewPaymentRepository(queries *sqlc.Queries, pool *pgxpool.Pool) PaymentRepository {
+	return &paymentRepository{queries: queries, pool: pool}
 }
 
 func toPgText(s string) pgtype.Text {

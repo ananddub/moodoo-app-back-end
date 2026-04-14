@@ -59,16 +59,11 @@ func (s *planService) UpdatePlan(ctx context.Context, id int32, req dto.UpdatePl
 }
 
 func toPlanResponse(p *sqlc.Plan) *dto.PlanResponse {
-	var rzpPlanID *string
-	if p.RzpPlanID.Valid {
-		rzpPlanID = &p.RzpPlanID.String
-	}
 	return &dto.PlanResponse{
 		ID:           p.ID,
 		Name:         p.Name,
 		AmountPaise:  p.AmountPaise,
 		BillingCycle: p.BillingCycle,
-		RzpPlanID:    rzpPlanID,
 		Currency:     p.Currency,
 		IsActive:     p.IsActive,
 		CreatedAt:    p.CreatedAt.Time,

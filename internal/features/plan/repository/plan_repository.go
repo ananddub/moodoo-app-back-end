@@ -12,7 +12,6 @@ func (r *planRepository) CreatePlan(ctx context.Context, req dto.CreatePlanReque
 		Name:         req.Name,
 		AmountPaise:  req.AmountPaise,
 		BillingCycle: req.BillingCycle,
-		RzpPlanID:    toPgText(req.RzpPlanID),
 		Currency:     req.Currency,
 		IsActive:     req.IsActive,
 	})

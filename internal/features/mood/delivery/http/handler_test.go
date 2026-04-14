@@ -109,7 +109,7 @@ func SetupTest(ctx context.Context, t *testing.T) *TestSetup {
 
 	auth_http.SetupAuthRoutes(api, authHandler, cfg)
 	workspace_http.SetupWorkspaceRoutes(api, wsHandler, cfg, fgaClient, connections.Redis)
-	mood_http.SetupMoodRoutes(api, moodHandler, cfg, fgaClient, connections.Redis)
+	mood_http.SetupMoodRoutes(api, moodHandler, cfg, fgaClient, connections.Redis, connections.DB)
 
 	return &TestSetup{
 		App:         app,
