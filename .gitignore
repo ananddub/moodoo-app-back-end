@@ -297,5 +297,20 @@ _gsdata_
 .env
 tmp/
 .vagrant
+
+# Compiled binary
+moodo
+server
+
+# AI tool configs
+.claude/
+.kiro/
+.cursorrules
+.windsurfrules
+.mcp.json
+.opencode.json
+AGENTS.md
+GEMINI.md
+
 # Added by code-review-graph
 .code-review-graph/
