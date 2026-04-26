@@ -297,3 +297,5 @@ _gsdata_
 .env
 tmp/
 .vagrant
+# Added by code-review-graph
+.code-review-graph/

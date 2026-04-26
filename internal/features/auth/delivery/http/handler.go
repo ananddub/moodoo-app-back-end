@@ -8,8 +8,6 @@ import (
 	auth_dto "moodo/internal/features/auth/dto"
 	"moodo/internal/pkg/errors/errs"
 
-	"strings"
-
 	"github.com/gofiber/fiber/v2"
 )
 
@@ -58,7 +56,7 @@ func (h *AuthHandler) AdminSignUp(c *fiber.Ctx) error {
 
 	if err := h.service.RequestAdminSignUp(c.Context(), req); err != nil {
 		h.Log.Error("AdminSignUp: Failed to request sign up", "email", req.Email, "error", err)
-		return h.SendError(c, errs.NewInternalServerError().WithMessage(err.Error()))
+		return h.SendError(c, errs.NewInternalServerError())
 	}
 
 	h.Log.Info("AdminSignUp: OTP sent successfully", "email", req.Email)
@@ -223,11 +221,7 @@ func (h *AuthHandler) Logout(c *fiber.Ctx) error {
 	}
 
 	if err := h.service.Logout(c.Context(), req); err != nil {
-		h.Log.Error("Logout: Failed to logout", "error", err)
-		if strings.Contains(err.Error(), "token") {
-			return h.SendError(c, errs.NewBadRequestError(err.Error(), false, nil, nil, nil))
-		}
-		return h.SendError(c, errs.NewInternalServerError().WithMessage(err.Error()))
+		return h.HandleServiceError(c, err, "Logout: Failed")
 	}
 
 	return c.JSON(dto.Response[struct{}]{
@@ -255,11 +249,7 @@ func (h *AuthHandler) WhoAmI(c *fiber.Ctx) error {
 
 	res, err := h.service.WhoAmI(c.Context(), userID)
 	if err != nil {
-		h.Log.Error("WhoAmI: Failed to get user profile", "error", err)
-		if strings.Contains(err.Error(), "user not found") {
-			return h.SendError(c, errs.NewNotFoundError(err.Error(), false, nil))
-		}
-		return h.SendError(c, errs.NewInternalServerError().WithMessage(err.Error()))
+		return h.HandleServiceError(c, err, "WhoAmI: Failed to get user profile")
 	}
 
 	h.Log.Info("WhoAmI: User profile retrieved successfully", "user_id", userID)

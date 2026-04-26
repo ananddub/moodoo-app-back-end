@@ -10,6 +10,8 @@ import (
 	auth_repository "moodo/internal/features/auth/repository"
 	workspace_dto "moodo/internal/features/workspace/dto"
 	workspace_repository "moodo/internal/features/workspace/repository"
+	"moodo/internal/pkg/errors/errs"
+	sqlerr "moodo/internal/pkg/errors/sql"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -37,7 +39,7 @@ func (s *WorkspaceService) CreateWorkspace(ctx context.Context, userID string, r
 		return nil, err
 	}
 	if exists {
-		return nil, errors.New("slug already exists")
+		return nil, errs.NewConflictError("Slug already exists", false)
 	}
 
 	ws, err := s.repo.CreateWorkspace(ctx, sqlc.CreateWorkspaceParams{
@@ -49,7 +51,7 @@ func (s *WorkspaceService) CreateWorkspace(ctx context.Context, userID string, r
 	})
 
 	if err != nil {
-		return nil, err
+		return nil, sqlerr.HandleError(err)
 	}
 
 	userUUID, err := uuid.Parse(userID)
@@ -139,7 +141,7 @@ func (s *WorkspaceService) AcceptInvitation(ctx context.Context, userID, workspa
 	// Check if user is already a member
 	_, err = s.repo.GetWorkspaceMemberID(ctx, pgtype.UUID{Bytes: wsUUID, Valid: true}, pgtype.UUID{Bytes: userUUID, Valid: true})
 	if err == nil {
-		return errors.New("user is already a member of this workspace")
+		return errs.NewConflictError("user is already a member of this workspace", false)
 	}
 
 	_, err = s.repo.AcceptWorkspaceInvitation(ctx, sqlc.AcceptWorkspaceInvitationParams{

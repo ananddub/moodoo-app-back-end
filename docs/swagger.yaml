@@ -430,9 +430,6 @@ definitions:
         maximum: 10
         minimum: 0
         type: integer
-    required:
-    - x
-    - "y"
     type: object
   moodo_internal_features_plan_dto.CreatePlanRequest:
     properties:
@@ -448,8 +445,6 @@ definitions:
       is_active:
         type: boolean
       name:
-        type: string
-      rzp_plan_id:
         type: string
     required:
     - amount_paise
@@ -472,8 +467,6 @@ definitions:
       is_active:
         type: boolean
       name:
-        type: string
-      rzp_plan_id:
         type: string
     type: object
   moodo_internal_features_plan_dto.UpdatePlanRequest:
@@ -578,8 +571,6 @@ definitions:
         type: integer
       rzp_order_id:
         type: string
-      rzp_subscription_id:
-        type: string
       start_date:
         type: string
       status:
@@ -627,8 +618,6 @@ definitions:
       plan_name:
         type: string
       rzp_order_id:
-        type: string
-      rzp_subscription_id:
         type: string
       start_date:
         type: string

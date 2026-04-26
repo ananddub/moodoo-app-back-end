@@ -63,8 +63,7 @@ func (h *MoodHandler) SubmitMood(c *fiber.Ctx) error {
 
 	result, err := h.service.SubmitMood(c.Context(), userID, workspaceID, req.X, req.Y)
 	if err != nil {
-		h.Log.Error("failed to submit mood", "error", err)
-		return h.SendError(c, errs.NewInternalServerError().WithMessage(err.Error()))
+		return h.HandleServiceError(c, err, "failed to submit mood")
 	}
 
 	return c.JSON(dto.Response[mood_dto.MoodResponse]{
@@ -103,8 +102,7 @@ func (h *MoodHandler) GetMyMoodHistory(c *fiber.Ctx) error {
 
 	result, err := h.service.GetMyMoodHistory(c.Context(), userID, workspaceID, limit)
 	if err != nil {
-		h.Log.Error("failed to get mood history", "error", err)
-		return h.SendError(c, errs.NewInternalServerError().WithMessage(err.Error()))
+		return h.HandleServiceError(c, err, "failed to get mood history")
 	}
 
 	return c.JSON(dto.Response[[]mood_dto.MoodResponse]{
@@ -130,8 +128,7 @@ func (h *MoodHandler) GetWeeklyAnalysis(c *fiber.Ctx) error {
 
 	result, err := h.service.GetWeeklyAnalysis(c.Context(), workspaceID)
 	if err != nil {
-		h.Log.Error("failed to get weekly analysis", "error", err)
-		return h.SendError(c, errs.NewInternalServerError().WithMessage(err.Error()))
+		return h.HandleServiceError(c, err, "failed to get weekly analysis")
 	}
 
 	return c.JSON(dto.Response[mood_dto.MoodAnalysis]{
@@ -157,8 +154,7 @@ func (h *MoodHandler) GetMonthlyAnalysis(c *fiber.Ctx) error {
 
 	result, err := h.service.GetMonthlyAnalysis(c.Context(), workspaceID)
 	if err != nil {
-		h.Log.Error("failed to get monthly analysis", "error", err)
-		return h.SendError(c, errs.NewInternalServerError().WithMessage(err.Error()))
+		return h.HandleServiceError(c, err, "failed to get monthly analysis")
 	}
 
 	return c.JSON(dto.Response[mood_dto.MoodAnalysis]{

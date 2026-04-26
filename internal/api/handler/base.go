@@ -45,7 +45,7 @@ func (b *Base) HandleServiceError(c *fiber.Ctx, err error, logMsg string) error 
 		return b.SendError(c, httpErr)
 	}
 	b.Log.Error(logMsg, "error", err)
-	return b.SendError(c, errs.NewInternalServerError().WithMessage(err.Error()))
+	return b.SendError(c, errs.NewInternalServerError())
 }
 
 // ParseBody parses the request body and returns a bad request error on failure.

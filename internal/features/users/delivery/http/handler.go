@@ -3,12 +3,10 @@ package users_http
 import (
 	"context"
 	"log/slog"
-	"strings"
 
 	"moodo/internal/api/dto"
 	"moodo/internal/api/handler"
 	users_dto "moodo/internal/features/users/dto"
-	"moodo/internal/pkg/errors/errs"
 
 	"github.com/gofiber/fiber/v2"
 )
@@ -51,11 +49,7 @@ func (h *UserHandler) GetProfile(c *fiber.Ctx) error {
 
 	profile, err := h.service.GetProfile(c.Context(), userID)
 	if err != nil {
-		h.Log.Error("GetProfile: Failed to get profile", "error", err)
-		if strings.Contains(err.Error(), "user not found") {
-			return h.SendError(c, errs.NewNotFoundError(err.Error(), false, nil))
-		}
-		return h.SendError(c, errs.NewInternalServerError().WithMessage(err.Error()))
+		return h.HandleServiceError(c, err, "GetProfile: Failed to get profile")
 	}
 
 	return c.JSON(dto.Response[users_dto.ProfileResponse]{
@@ -95,8 +89,7 @@ func (h *UserHandler) UpdateProfile(c *fiber.Ctx) error {
 
 	profile, err := h.service.UpdateProfile(c.Context(), userID, req)
 	if err != nil {
-		h.Log.Error("UpdateProfile: Failed to update profile", "error", err)
-		return h.SendError(c, errs.NewInternalServerError().WithMessage(err.Error()))
+		return h.HandleServiceError(c, err, "UpdateProfile: Failed to update profile")
 	}
 
 	h.Log.Info("UpdateProfile: Profile updated successfully", "user_id", userID)
@@ -126,8 +119,7 @@ func (h *UserHandler) GetAvatarUploadURL(c *fiber.Ctx) error {
 
 	resp, err := h.service.GetAvatarUploadURL(c.Context(), userID)
 	if err != nil {
-		h.Log.Error("GetAvatarUploadURL: Failed to generate upload URL", "error", err)
-		return h.SendError(c, errs.NewInternalServerError().WithMessage(err.Error()))
+		return h.HandleServiceError(c, err, "GetAvatarUploadURL: Failed to generate upload URL")
 	}
 
 	h.Log.Info("GetAvatarUploadURL: Upload URL generated", "user_id", userID)
@@ -157,8 +149,7 @@ func (h *UserHandler) GetAvatarURL(c *fiber.Ctx) error {
 
 	resp, err := h.service.GetAvatarURL(c.Context(), userID)
 	if err != nil {
-		h.Log.Error("GetAvatarURL: Failed to get avatar URL", "error", err)
-		return h.SendError(c, errs.NewInternalServerError().WithMessage(err.Error()))
+		return h.HandleServiceError(c, err, "GetAvatarURL: Failed to get avatar URL")
 	}
 
 	return c.JSON(dto.Response[users_dto.AvatarURLResponse]{
@@ -198,11 +189,7 @@ func (h *UserHandler) ConfirmAvatarUpload(c *fiber.Ctx) error {
 
 	profile, err := h.service.ConfirmAvatarUpload(c.Context(), userID, req.Key)
 	if err != nil {
-		h.Log.Error("ConfirmAvatarUpload: Failed to confirm upload", "error", err)
-		if strings.Contains(err.Error(), "not found") {
-			return h.SendError(c, errs.NewBadRequestError(err.Error(), false, nil, nil, nil))
-		}
-		return h.SendError(c, errs.NewInternalServerError().WithMessage(err.Error()))
+		return h.HandleServiceError(c, err, "ConfirmAvatarUpload: Failed to confirm upload")
 	}
 
 	h.Log.Info("ConfirmAvatarUpload: Avatar upload confirmed", "user_id", userID)

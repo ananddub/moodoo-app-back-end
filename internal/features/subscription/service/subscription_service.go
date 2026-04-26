@@ -27,6 +27,44 @@ func (s *paymentService) CreateSubscription(ctx context.Context, req dto.CreateS
 
 	amount := plan.AmountPaise * req.MaxUsers
 
+	var billingMonths int
+	if plan.BillingCycle == "yearly" {
+		billingMonths = 12
+	} else {
+		billingMonths = 1
+	}
+	startDate := time.Now()
+	expireDate := startDate.AddDate(0, billingMonths, 0)
+
+	// Free plan — skip Razorpay, activate immediately
+	if amount == 0 {
+		arg := sqlc.CreateSubscriptionParams{
+			UserID:      pgtype.UUID{Bytes: userID, Valid: true},
+			WorkspaceID: pgtype.UUID{Bytes: req.WorkspaceID, Valid: true},
+			PlanID:      req.PlanID,
+			MaxUsers:    req.MaxUsers,
+			Amount:      0,
+			AmountPaid:  0,
+			Discount:    0,
+			Status:      "active",
+			RzpOrderID:  pgtype.Text{Valid: false},
+			StartDate:   pgtype.Timestamp{Time: startDate, Valid: true},
+			ExpireDate:  pgtype.Timestamp{Time: expireDate, Valid: true},
+		}
+		sub, err := s.repo.CreateSubscription(ctx, arg)
+		if err != nil {
+			return nil, err
+		}
+		if err := s.repo.UpdateWorkspaceCurrentSubscription(ctx, req.WorkspaceID, sub.ID); err != nil {
+			return nil, err
+		}
+		if err := s.repo.UpdateWorkspaceMaxUsers(ctx, req.WorkspaceID, sub.MaxUsers); err != nil {
+			return nil, err
+		}
+		return toSubscriptionResponse(sub), nil
+	}
+
+	// Paid plan — create Razorpay order
 	rzpOrder, err := s.CreateRazorpayOrder(ctx, dto.CreateRazorpayOrderRequest{
 		Amount:   int64(amount),
 		Currency: plan.Currency,
@@ -38,15 +76,6 @@ func (s *paymentService) CreateSubscription(ctx context.Context, req dto.CreateS
 	if !ok {
 		return nil, fmt.Errorf("failed to parse Razorpay Order ID")
 	}
-
-	var billingMonths int
-	if plan.BillingCycle == "yearly" {
-		billingMonths = 12
-	} else {
-		billingMonths = 1
-	}
-	startDate := time.Now()
-	expireDate := startDate.AddDate(0, billingMonths, 0)
 
 	arg := sqlc.CreateSubscriptionParams{
 		UserID:      pgtype.UUID{Bytes: userID, Valid: true},
@@ -69,7 +98,6 @@ func (s *paymentService) CreateSubscription(ctx context.Context, req dto.CreateS
 		if txErr != nil {
 			return txErr
 		}
-
 		_, txErr = txRepo.CreatePayment(ctx, dto.CreatePaymentRequest{
 			SubscriptionID: int64(sub.ID),
 			Amount:         amount,

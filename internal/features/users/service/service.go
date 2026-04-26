@@ -7,6 +7,8 @@ import (
 
 	"moodo/gen/sqlc"
 	users_dto "moodo/internal/features/users/dto"
+	"moodo/internal/pkg/errors/errs"
+	sqlerr "moodo/internal/pkg/errors/sql"
 	"moodo/internal/pkg/storage"
 
 	"github.com/google/uuid"
@@ -37,7 +39,7 @@ func NewUserService(repo UserRepository, s3 *storage.S3Storage) *UserService {
 func (s *UserService) GetProfile(ctx context.Context, userID string) (*users_dto.ProfileResponse, error) {
 	user, err := s.repo.GetUserByID(ctx, userID)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get user: %w", err)
+		return nil, sqlerr.HandleError(err)
 	}
 
 	return &users_dto.ProfileResponse{
@@ -55,7 +57,7 @@ func (s *UserService) GetProfile(ctx context.Context, userID string) (*users_dto
 func (s *UserService) UpdateProfile(ctx context.Context, userID string, req users_dto.UpdateProfileRequest) (*users_dto.ProfileResponse, error) {
 	user, err := s.repo.UpdateUserProfile(ctx, userID, req.Name, req.PreferredName, req.Bio)
 	if err != nil {
-		return nil, fmt.Errorf("failed to update profile: %w", err)
+		return nil, sqlerr.HandleError(err)
 	}
 
 	return &users_dto.ProfileResponse{
@@ -88,7 +90,7 @@ func (s *UserService) GetAvatarUploadURL(ctx context.Context, userID string) (*u
 func (s *UserService) GetAvatarURL(ctx context.Context, userID string) (*users_dto.AvatarURLResponse, error) {
 	user, err := s.repo.GetUserByID(ctx, userID)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get user: %w", err)
+		return nil, sqlerr.HandleError(err)
 	}
 
 	if user.AvatarUrl.String == "" {
@@ -106,14 +108,14 @@ func (s *UserService) ConfirmAvatarUpload(ctx context.Context, userID string, ke
 		return nil, fmt.Errorf("failed to verify upload: %w", err)
 	}
 	if !exists {
-		return nil, fmt.Errorf("avatar not found at specified key")
+		return nil, errs.NewNotFoundError("Avatar not found at the specified key", false, nil)
 	}
 
 	avatarURL := s.storage.GetPublicURL(key)
 
 	user, err := s.repo.UpdateUserAvatarURL(ctx, userID, avatarURL)
 	if err != nil {
-		return nil, fmt.Errorf("failed to update avatar URL: %w", err)
+		return nil, sqlerr.HandleError(err)
 	}
 
 	return &users_dto.ProfileResponse{

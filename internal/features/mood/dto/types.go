@@ -3,8 +3,8 @@ package mood_dto
 import "time"
 
 type SubmitMoodRequest struct {
-	X int `json:"x" validate:"required,min=0,max=10"`
-	Y int `json:"y" validate:"required,min=0,max=10"`
+	X int `json:"x" validate:"gte=0,lte=10"`
+	Y int `json:"y" validate:"gte=0,lte=10"`
 }
 
 type MoodResponse struct {

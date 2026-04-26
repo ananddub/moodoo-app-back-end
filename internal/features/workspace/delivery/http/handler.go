@@ -1,13 +1,12 @@
 package workspace_http
 
 import (
+	"context"
 	"log/slog"
+
 	"moodo/internal/api/dto"
 	"moodo/internal/api/handler"
 	workspace_dto "moodo/internal/features/workspace/dto"
-	"moodo/internal/pkg/errors/errs"
-
-	"context"
 
 	"github.com/gofiber/fiber/v2"
 )
@@ -61,11 +60,7 @@ func (h *WorkspaceHandler) Create(c *fiber.Ctx) error {
 
 	res, err := h.service.CreateWorkspace(c.Context(), userID, req)
 	if err != nil {
-		if err.Error() == "workspace already exists" {
-			return h.SendError(c, errs.NewConflictError("Slug already exists", false))
-		}
-		h.Log.Error("CreateWorkspace: Failed", "error", err)
-		return h.SendError(c, errs.NewInternalServerError().WithMessage(err.Error()))
+		return h.HandleServiceError(c, err, "CreateWorkspace: Failed")
 	}
 
 	return c.Status(fiber.StatusCreated).JSON(dto.Response[workspace_dto.WorkspaceResponse]{
@@ -90,8 +85,7 @@ func (h *WorkspaceHandler) ListWorkspaces(c *fiber.Ctx) error {
 
 	res, err := h.service.GetWorkspaces(c.Context(), userID)
 	if err != nil {
-		h.Log.Error("ListWorkspaces: Failed", "error", err)
-		return h.SendError(c, errs.NewInternalServerError().WithMessage(err.Error()))
+		return h.HandleServiceError(c, err, "ListWorkspaces: Failed")
 	}
 
 	return c.JSON(dto.Response[[]workspace_dto.WorkspaceResponse]{
@@ -114,8 +108,7 @@ func (h *WorkspaceHandler) GetDetails(c *fiber.Ctx) error {
 
 	res, err := h.service.GetWorkspace(c.Context(), workspaceID)
 	if err != nil {
-		h.Log.Error("GetDetails: Failed", "error", err)
-		return h.SendError(c, errs.NewInternalServerError().WithMessage(err.Error()))
+		return h.HandleServiceError(c, err, "GetDetails: Failed")
 	}
 
 	return c.JSON(dto.Response[workspace_dto.WorkspaceResponse]{
@@ -153,8 +146,7 @@ func (h *WorkspaceHandler) InviteMembers(c *fiber.Ctx) error {
 
 	err = h.service.InviteMembers(c.Context(), userID, workspaceID, req)
 	if err != nil {
-		h.Log.Error("InviteMembers: Failed", "error", err)
-		return h.SendError(c, errs.NewInternalServerError().WithMessage(err.Error()))
+		return h.HandleServiceError(c, err, "InviteMembers: Failed")
 	}
 
 	return c.JSON(dto.Response[dto.Empty]{
@@ -178,7 +170,7 @@ func (h *WorkspaceHandler) GetPendingInvitations(c *fiber.Ctx) error {
 
 	res, err := h.service.GetPendingInvitations(c.Context(), userID)
 	if err != nil {
-		return h.SendError(c, errs.NewInternalServerError().WithMessage(err.Error()))
+		return h.HandleServiceError(c, err, "GetPendingInvitations: Failed")
 	}
 
 	return c.JSON(dto.Response[[]workspace_dto.InvitationResponse]{
@@ -206,10 +198,7 @@ func (h *WorkspaceHandler) AcceptInvitation(c *fiber.Ctx) error {
 
 	err = h.service.AcceptInvitation(c.Context(), userID, workspaceID)
 	if err != nil {
-		if err.Error() == "user is already a member of this workspace" {
-			return h.SendError(c, errs.NewConflictError(err.Error(), false))
-		}
-		return h.SendError(c, errs.NewInternalServerError().WithMessage(err.Error()))
+		return h.HandleServiceError(c, err, "AcceptInvitation: Failed")
 	}
 	return c.JSON(dto.Response[dto.Empty]{
 		Status:       "success",
@@ -234,7 +223,7 @@ func (h *WorkspaceHandler) RejectInvitation(c *fiber.Ctx) error {
 
 	err = h.service.RejectInvitation(c.Context(), userID, workspaceID)
 	if err != nil {
-		return h.SendError(c, errs.NewInternalServerError().WithMessage(err.Error()))
+		return h.HandleServiceError(c, err, "RejectInvitation: Failed")
 	}
 	return c.JSON(dto.Response[dto.Empty]{
 		Status:       "success",
@@ -255,8 +244,7 @@ func (h *WorkspaceHandler) ListMembers(c *fiber.Ctx) error {
 
 	res, err := h.service.ListMembers(c.Context(), workspaceID)
 	if err != nil {
-		h.Log.Error("ListMembers: Failed", "error", err)
-		return h.SendError(c, errs.NewInternalServerError().WithMessage(err.Error()))
+		return h.HandleServiceError(c, err, "ListMembers: Failed")
 	}
 
 	return c.JSON(dto.Response[[]workspace_dto.MemberResponse]{
@@ -281,8 +269,7 @@ func (h *WorkspaceHandler) RemoveMember(c *fiber.Ctx) error {
 
 	err := h.service.RemoveMember(c.Context(), workspaceID, targetUserID)
 	if err != nil {
-		h.Log.Error("RemoveMember: Failed", "error", err)
-		return h.SendError(c, errs.NewInternalServerError().WithMessage(err.Error()))
+		return h.HandleServiceError(c, err, "RemoveMember: Failed")
 	}
 
 	return c.JSON(dto.Response[dto.Empty]{

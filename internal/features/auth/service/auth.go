@@ -16,6 +16,8 @@ import (
 	"moodo/gen/sqlc"
 	"moodo/internal/config"
 	auth_dto "moodo/internal/features/auth/dto"
+	"moodo/internal/pkg/errors/errs"
+	sqlerr "moodo/internal/pkg/errors/sql"
 	"moodo/internal/pkg/jwt"
 
 	go_jwt "github.com/golang-jwt/jwt/v5"
@@ -56,7 +58,7 @@ func generateOTP() string {
 }
 
 const (
-	OtpTTL     = 5 * time.Minute
+	OtpTTL     = 15 * time.Minute
 	PendingTTL = 10 * time.Minute
 	KafkaTopic = "otp-notifications"
 )
@@ -66,29 +68,27 @@ const (
 func (s *AuthService) RequestAdminSignUp(ctx context.Context, req auth_dto.SignUpRequest) error {
 	_, err := s.repo.GetUserByEmail(ctx, req.Email)
 	if err == nil {
-		return errors.New("user already exists")
+		// User already exists — treat as a sign-in so they receive a fresh OTP
+		// rather than hitting a dead end. VerifyOTP handles existing users correctly.
+		return s.sendOTP(ctx, req.Email, "SIGNIN")
 	}
 
 	// Force IsAdmin to true for this flow
 	req.IsAdmin = true
 
-	// 2. Generate OTP
 	otp := generateOTP()
 
-	// 3. Store OTP in Redis
 	otpKey := fmt.Sprintf("AUTH:OTP:%s", req.Email)
 	if err := s.redis.Set(ctx, otpKey, otp, OtpTTL).Err(); err != nil {
 		return err
 	}
 
-	// 4. Store Pending User Data in Redis
 	pendingKey := fmt.Sprintf("AUTH:PENDING:%s", req.Email)
 	pendingData, _ := json.Marshal(req)
 	if err := s.redis.Set(ctx, pendingKey, pendingData, PendingTTL).Err(); err != nil {
 		return err
 	}
 
-	// 5. Send OTP via Kafka
 	msgPayload := map[string]string{
 		"email": req.Email,
 		"otp":   otp,
@@ -333,12 +333,12 @@ func (s *AuthService) RefreshToken(ctx context.Context, req auth_dto.RefreshRequ
 
 func (s *AuthService) Logout(ctx context.Context, req auth_dto.LogoutRequest) error {
 	if _, err := s.verifyToken(req.RefreshToken); err != nil {
-		return err
+		return errs.NewBadRequestError(err.Error(), false, nil, nil, nil)
 	}
 
 	isBlacklisted, err := s.repo.IsTokenBlacklisted(ctx, req.RefreshToken)
 	if err == nil && isBlacklisted.Bool {
-		return errors.New("token is blacklisted")
+		return errs.NewBadRequestError("token is blacklisted", false, nil, nil, nil)
 	}
 
 	return s.repo.BlacklistToken(ctx, req.RefreshToken)
@@ -353,7 +353,7 @@ func (s *AuthService) WhoAmI(ctx context.Context, userID string) (*auth_dto.User
 
 	user, err := s.repo.GetUserByID(ctx, pgtype.UUID{Bytes: parsedUUID, Valid: true})
 	if err != nil {
-		return nil, fmt.Errorf("user not found: %w", err)
+		return nil, sqlerr.HandleError(err)
 	}
 
 	return &auth_dto.UserProfile{

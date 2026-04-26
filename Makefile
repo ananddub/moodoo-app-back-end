@@ -1,4 +1,4 @@
-.PHONY: migrate-up migrate-down migrate-status migrate-create run dev
+.PHONY: migrate-up migrate-down migrate-status migrate-create run dev reset-users
 
 # Load environment variables
 include .env
@@ -20,6 +20,12 @@ migrate-status:
 migrate-create:
 	@read -p "Migration name: " name; \
 	goose -dir sql/migrations create $$name sql
+
+# Reset user data only (cascades to JWTokens, workspace_members, resources)
+reset-users:
+	@echo "Resetting all user data..."
+	@docker exec timescaledb psql -U $(DB_USER) -d $(DB_NAME) -c "TRUNCATE users CASCADE;"
+	@echo "Done."
 
 # Development commands
 run: openapi3
@@ -72,3 +78,6 @@ enable-podman:
 
 test: clean_cache_test
 	go test ./... -v
+
+up:
+	docker compose up -d --build app

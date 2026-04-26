@@ -9,247 +9,174 @@ A mood tracking backend API built with Go and Fiber framework.
 go mod tidy
 ```
 
-2. Run the server:
+2. Copy and configure environment:
 ```bash
-go run cmd/main.go
+cp .env.example .env
 ```
 
-3. Test the API:
+3. Run with Docker:
 ```bash
-curl http://localhost:8080/health
+make up
+```
+
+4. Or run locally (requires Postgres, Redis, Kafka, OpenFGA running):
+```bash
+make dev
+```
+
+5. Test the API:
+```bash
+curl http://localhost:4000/health
 ```
 
 ## API Documentation
 
-The Moodo API provides comprehensive documentation through multiple interfaces:
+### Scalar UI (interactive)
+```
+http://localhost:4000/scalar
+```
 
-### 📚 Available Documentation Endpoints
-
-- **Scalar UI (OpenAPI 3.0)**: `http://localhost:4000/reference` - Modern, interactive API documentation with OpenAPI 3.0
-- **Swagger UI (Legacy)**: `http://localhost:4000/swagger/index.html` - Traditional Swagger 2.0 interface  
-- **OpenAPI 3.0 Spec**: `http://localhost:4000/openapi.json` - Raw OpenAPI 3.0 specification
-- **Swagger 2.0 Spec**: `http://localhost:4000/swagger.json` - Raw Swagger 2.0 specification
-
-### 🚀 Recommended Interface
-
-We recommend using **Scalar UI** at `/reference` for the best experience. It provides:
-- Modern, clean interface with OpenAPI 3.0 support
-- Built-in API testing capabilities
-- Better user experience than traditional Swagger UI
-- Interactive playground
-
-### 🛠 Generating Documentation
+### Generating Docs
 
 ```bash
-# Generate OpenAPI 3.0 docs (recommended)
+# Generate Swagger 2.0 + OpenAPI 3.0
 make openapi3
 
-# Generate Swagger 2.0 docs only
-make swagger
-
-# Generate docs and run server
-make docs-dev
+# Generate and run
+make run
 ```
+
+> Docs are auto-generated into `docs/` during Docker build.
 
 ## API Endpoints
 
-### Health Check
-- `GET /health` - Health check endpoint
+All routes are prefixed with `/api/v1`.
 
-### Authentication
-- `POST /api/v1/auth/signup` - User signup
-- `POST /api/v1/auth/signin` - User signin  
-- `POST /api/v1/auth/verify` - Verify OTP
+### Auth — `/api/v1/auth`
+| Method | Path | Description |
+|--------|------|-------------|
+| POST | `/auth/signin` | Sign in |
+| POST | `/auth/verify` | Verify OTP |
+| POST | `/auth/refresh` | Refresh access token |
+| POST | `/auth/logout` | Logout |
+| GET | `/auth/whoami` | Get current user (auth required) |
+| POST | `/auth/admin/signup` | Admin signup |
+| POST | `/auth/admin/signin` | Admin signin |
 
-### Mood
-- `POST /api/v1/mood/submit` - Submit daily mood
-- `GET /api/v1/mood/history` - Get mood history
+### Profile — `/api/v1/profile`
+| Method | Path | Description |
+|--------|------|-------------|
+| GET | `/profile` | Get profile |
+| PATCH | `/profile` | Update profile |
+| POST | `/profile/avatar/upload-url` | Get S3 upload URL |
+| GET | `/profile/avatar` | Get avatar URL |
+| POST | `/profile/avatar/confirm` | Confirm avatar upload |
 
-### Dashboard
-- `GET /api/v1/dashboard` - Get dashboard data
+### Workspaces — `/api/v1/workspaces`
+| Method | Path | Description |
+|--------|------|-------------|
+| POST | `/workspaces` | Create workspace |
+| GET | `/workspaces` | List my workspaces |
+| GET | `/workspaces/:id` | Get workspace details |
+| GET | `/workspaces/:id/members` | List members |
+| POST | `/workspaces/:id/members` | Invite members |
+| DELETE | `/workspaces/:id/members/:userId` | Remove member |
+| GET | `/workspaces/invitations` | Get pending invitations |
+| POST | `/workspaces/:id/invitations/accept` | Accept invitation |
+| POST | `/workspaces/:id/invitations/reject` | Reject invitation |
+
+### Mood — `/api/v1/workspaces/:id/mood`
+| Method | Path | Description |
+|--------|------|-------------|
+| POST | `/workspaces/:id/mood` | Submit mood |
+| GET | `/workspaces/:id/mood/me` | Get my mood history |
+| GET | `/workspaces/:id/mood/analysis/weekly` | Weekly analysis |
+| GET | `/workspaces/:id/mood/analysis/monthly` | Monthly analysis |
+
+### Resources — `/api/v1/resources`
+| Method | Path | Description |
+|--------|------|-------------|
+| POST | `/resources` | Create resource |
+| GET | `/resources` | List resources (query: `workspace_id`) |
+| GET | `/resources/:id` | Get resource |
+| PATCH | `/resources/:id` | Update resource |
+| DELETE | `/resources/:id` | Delete resource |
+
+### Plans — `/api/v1/plans`
+| Method | Path | Description |
+|--------|------|-------------|
+| POST | `/plans` | Create plan |
+| GET | `/plans` | List plans |
+| GET | `/plans/:id` | Get plan |
+| PATCH | `/plans/:id` | Update plan |
+
+### Subscriptions — `/api/v1/subscriptions`
+| Method | Path | Description |
+|--------|------|-------------|
+| POST | `/subscriptions` | Create subscription |
+| GET | `/subscriptions/me` | My subscriptions |
+| GET | `/subscriptions/:id` | Get subscription |
+| GET | `/subscriptions/:id/details` | Get with plan details |
+| GET | `/subscriptions/:id/status` | Get status |
+| GET | `/subscriptions/workspace/:workspace_id` | Active sub for workspace |
+| POST | `/subscriptions/:id/cancel` | Cancel subscription |
+| POST | `/subscriptions/:id/verify` | Verify payment |
 
 ## Project Structure
 
 ```
-moodo/
-├── cmd/
-│   └── main.go                 # Application entry point
+moodo-backend/
+├── cmd/main.go                         # Entry point
 ├── internal/
-│   ├── config/                 # Configuration
-│   ├── domain/                 # Domain entities
-│   ├── usecase/               # Business logic
-│   ├── repository/            # Data access
-│   ├── delivery/              # HTTP handlers
-│   ├── middleware/            # Middleware
-│   └── infrastructure/        # External services
-├── migrations/                # Database migrations
-├── configs/                   # Configuration files
-└── go.mod                     # Go modules
+│   ├── app/                            # Bootstrap, wiring, Fiber setup
+│   ├── api/
+│   │   ├── dto/                        # Shared response types
+│   │   └── middleware/                 # Auth, rate limit, cache, FGA, subscription
+│   ├── config/                         # Config loading
+│   ├── features/
+│   │   ├── auth/                       # Signup, signin, OTP, JWT
+│   │   ├── users/                      # Profile, avatar
+│   │   ├── workspace/                  # Workspaces, members, invitations
+│   │   ├── mood/                       # Mood submission & analysis
+│   │   ├── resource/                   # Resources
+│   │   ├── plan/                       # Subscription plans
+│   │   └── subscription/               # Razorpay subscriptions
+│   ├── infrastructure/                 # Postgres, Redis, Kafka, OpenFGA, Email, Razorpay
+│   ├── pkg/                            # JWT, logger, validation, S3, utils
+│   └── template/                       # Email templates
+├── gen/sqlc/                           # sqlc generated DB code
+├── sql/
+│   ├── migrations/                     # Goose migrations
+│   └── query/                          # sqlc SQL queries
+├── fga/                                # OpenFGA model
+├── docs/                               # Generated Swagger/OpenAPI docs
+├── configs/                            # Prometheus, Grafana config
+└── job/                                # Kafka consumer / email worker
 ```
 
-## Architecture UML Diagram
+## Infrastructure
 
-The following diagram illustrates the clean architecture and feature-based structure of the Moodo backend:
+| Service | Purpose |
+|---------|---------|
+| TimescaleDB (Postgres) | Primary database |
+| Redis | Caching, session storage |
+| Redpanda (Kafka) | Async messaging (OTP emails) |
+| OpenFGA | Fine-grained authorization |
+| Razorpay | Subscription payments |
+| S3-compatible | Avatar / file storage |
 
-```mermaid
-classDiagram
-    direction TB
-    
-    %% HTTP Layer
-    class FiberApp {
-        +Listen(addr string)
-        +Use(middleware)
-        +Group(prefix string)
-    }
-    
-    %% ============ AUTH FEATURE ============
-    class AuthHandler {
-        -service AuthService
-        +SignUp(c *fiber.Ctx) error
-        +SignIn(c *fiber.Ctx) error
-        +Verify(c *fiber.Ctx) error
-        +RefreshToken(c *fiber.Ctx) error
-        +Logout(c *fiber.Ctx) error
-    }
-    
-    class AuthService {
-        -repo AuthRepository
-        -redis RedisClient
-        -kafka KafkaProducer
-        +SignUp(ctx, req) Response
-        +SignIn(ctx, req) Response
-        +Verify(ctx, otp) Response
-        +RefreshToken(ctx, token) Response
-        +Logout(ctx, userID) error
-    }
-    
-    class AuthRepository {
-        <<interface>>
-        +CreateUser(ctx, params) User
-        +GetUserByEmail(ctx, email) User
-        +GetUserByID(ctx, id) User
-        +StoreRefreshToken(ctx, params) error
-        +DeleteRefreshToken(ctx, token) error
-    }
-    
-    %% ============ MOOD FEATURE ============
-    class MoodHandler {
-        -service MoodService
-        +SubmitMood(c *fiber.Ctx) error
-        +GetMoodHistory(c *fiber.Ctx) error
-        +GetWeeklyAnalysis(c *fiber.Ctx) error
-        +GetMonthlyAnalysis(c *fiber.Ctx) error
-    }
-    
-    class MoodService {
-        -repo MoodRepository
-        +SubmitMood(ctx, userID, wsID, x, y) Response
-        +GetMyMoodHistory(ctx, userID, wsID, limit) []Response
-        +GetWeeklyAnalysis(ctx, wsID) Analysis
-        +GetMonthlyAnalysis(ctx, wsID) Analysis
-    }
-    
-    class MoodRepository {
-        <<interface>>
-        +CreateUserMood(ctx, memberID, x, y) UserMood
-        +GetUserMoodHistory(ctx, memberID, limit) []MoodRow
-        +GetWorkspaceMemberID(ctx, wsID, userID) UUID
-        +GetMoodWithXandY(ctx, x, y) Mood
-        +GetWorkspaceMoodAggregates(ctx, wsID, start, end) Aggregates
-    }
-    
-    %% ============ WORKSPACE FEATURE ============
-    class WorkspaceHandler {
-        -service WorkspaceService
-        +CreateWorkspace(c *fiber.Ctx) error
-        +GetWorkspace(c *fiber.Ctx) error
-        +ListWorkspaces(c *fiber.Ctx) error
-        +AddMember(c *fiber.Ctx) error
-    }
-    
-    class WorkspaceService {
-        -repo WorkspaceRepository
-        +CreateWorkspace(ctx, userID, name) Response
-        +GetWorkspace(ctx, id) Response
-        +ListUserWorkspaces(ctx, userID) []Response
-        +AddMember(ctx, wsID, userID) error
-    }
-    
-    class WorkspaceRepository {
-        <<interface>>
-        +CreateWorkspace(ctx, params) Workspace
-        +GetWorkspaceByID(ctx, id) Workspace
-        +ListUserWorkspaces(ctx, userID) []Workspace
-        +AddMember(ctx, wsID, userID) error
-    }
-    
-    %% ============ INFRASTRUCTURE ============
-    class PostgresDB {
-        +Connect() *pgxpool.Pool
-        +Queries *sqlc.Queries
-    }
-    
-    class RedisClient {
-        +Set(ctx, key, value, ttl) error
-        +Get(ctx, key) string
-        +Delete(ctx, key) error
-    }
-    
-    class KafkaProducer {
-        +Produce(topic, message) error
-    }
-    
-    class EmailService {
-        +SendOTP(email, otp) error
-    }
-    
-    %% ============ MIDDLEWARE ============
-    class AuthMiddleware {
-        +ValidateJWT(c *fiber.Ctx) error
-    }
-    
-    class RateLimitMiddleware {
-        +Limit(c *fiber.Ctx) error
-    }
-    
-    %% ============ RELATIONSHIPS ============
-    
-    %% Fiber routes to handlers
-    FiberApp --> AuthHandler : routes
-    FiberApp --> MoodHandler : routes
-    FiberApp --> WorkspaceHandler : routes
-    FiberApp --> AuthMiddleware : uses
-    FiberApp --> RateLimitMiddleware : uses
-    
-    %% Handler to Service (Dependency Injection)
-    AuthHandler --> AuthService : depends on
-    MoodHandler --> MoodService : depends on
-    WorkspaceHandler --> WorkspaceService : depends on
-    
-    %% Service to Repository (Interface)
-    AuthService --> AuthRepository : uses
-    MoodService --> MoodRepository : uses
-    WorkspaceService --> WorkspaceRepository : uses
-    
-    %% Service to Infrastructure
-    AuthService --> RedisClient : uses
-    AuthService --> KafkaProducer : uses
-    
-    %% Repository to Database
-    AuthRepository --> PostgresDB : queries
-    MoodRepository --> PostgresDB : queries
-    WorkspaceRepository --> PostgresDB : queries
-    
-    %% Kafka to Email
-    KafkaProducer ..> EmailService : async triggers
+## Makefile Commands
+
+```bash
+make up              # Build and start app container
+make dev             # Run locally without doc generation
+make run             # Generate docs then run locally
+make openapi3        # Generate Swagger + OpenAPI 3.0 docs
+make generate        # Run sqlc code generation
+make migrate-up      # Run DB migrations
+make migrate-down    # Rollback last migration
+make migrate-status  # Show migration status
+make migrate-create  # Create new migration file
+make test            # Run all tests
+make build           # Build binary
 ```
-
-### Layer Description
-
-| Layer | Description |
-|-------|-------------|
-| **Delivery (HTTP)** | Fiber handlers that process HTTP requests and responses |
-| **Service** | Business logic layer containing use cases |
-| **Repository** | Data access layer with interface abstractions |
-| **Infrastructure** | External services (PostgreSQL, Redis, Kafka, Email) |
-| **Middleware** | Cross-cutting concerns (Auth, Rate Limiting) |

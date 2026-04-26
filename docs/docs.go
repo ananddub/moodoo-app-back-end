@@ -2402,10 +2402,6 @@ const docTemplate = `{
         },
         "moodo_internal_features_mood_dto.SubmitMoodRequest": {
             "type": "object",
-            "required": [
-                "x",
-                "y"
-            ],
             "properties": {
                 "x": {
                     "type": "integer",
@@ -2446,9 +2442,6 @@ const docTemplate = `{
                 },
                 "name": {
                     "type": "string"
-                },
-                "rzp_plan_id": {
-                    "type": "string"
                 }
             }
         },
@@ -2474,9 +2467,6 @@ const docTemplate = `{
                     "type": "boolean"
                 },
                 "name": {
-                    "type": "string"
-                },
-                "rzp_plan_id": {
                     "type": "string"
                 }
             }
@@ -2633,9 +2623,6 @@ const docTemplate = `{
                 "rzp_order_id": {
                     "type": "string"
                 },
-                "rzp_subscription_id": {
-                    "type": "string"
-                },
                 "start_date": {
                     "type": "string"
                 },
@@ -2707,9 +2694,6 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "rzp_order_id": {
-                    "type": "string"
-                },
-                "rzp_subscription_id": {
                     "type": "string"
                 },
                 "start_date": {
