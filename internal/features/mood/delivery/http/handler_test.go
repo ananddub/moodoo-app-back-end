@@ -38,6 +38,7 @@ import (
 	"github.com/openfga/go-sdk/client"
 	"github.com/redis/go-redis/v9"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 type TestSetup struct {
@@ -159,6 +160,8 @@ func SetupCompleteWorkspace(t *testing.T, ctx context.Context, setup *TestSetup)
 	}
 	workspaceID := wsResp.Data.ID
 
+	seedActiveSubscription(t, ctx, setup, adminAuth.User.ID, workspaceID)
+
 	// 3. Create Member user (signup first) - use IsAdmin: false
 	memberReq := auth_dto.SignUpRequest{
 		Email:         memberEmail,
@@ -233,6 +236,38 @@ func createRequest(method, url string, body []byte, token string) *http.Request 
 		req.Header.Set("Authorization", "Bearer "+token)
 	}
 	return req
+}
+
+func seedActiveSubscription(t *testing.T, ctx context.Context, setup *TestSetup, adminID, workspaceID string) {
+	t.Helper()
+	adminUUID, err := uuid.Parse(adminID)
+	require.NoError(t, err)
+	wsUUID, err := uuid.Parse(workspaceID)
+	require.NoError(t, err)
+
+	plan, err := setup.DB.CreatePlan(ctx, sqlc.CreatePlanParams{
+		Name:         "Test Plan",
+		AmountPaise:  0,
+		BillingCycle: "monthly",
+		Currency:     "INR",
+		IsActive:     true,
+	})
+	require.NoError(t, err)
+
+	_, err = setup.DB.CreateSubscription(ctx, sqlc.CreateSubscriptionParams{
+		UserID:      pgtype.UUID{Bytes: adminUUID, Valid: true},
+		WorkspaceID: pgtype.UUID{Bytes: wsUUID, Valid: true},
+		PlanID:      int64(plan.ID),
+		MaxUsers:    100,
+		Amount:      0,
+		AmountPaid:  0,
+		Discount:    0,
+		Status:      "active",
+		RzpOrderID:  pgtype.Text{Valid: false},
+		StartDate:   pgtype.Timestamp{Time: time.Now(), Valid: true},
+		ExpireDate:  pgtype.Timestamp{Time: time.Now().Add(365 * 24 * time.Hour), Valid: true},
+	})
+	require.NoError(t, err)
 }
 
 // ==================== MOOD API HELPERS ====================
@@ -345,8 +380,9 @@ func TestMoodFeature(t *testing.T) {
 	t.Run("admin can view weekly analysis", func(t *testing.T) {
 		memberCanSubmitMood(t)
 		resp, result, err := GetWeeklyAnalysis(t, setup, data.AdminToken, data.WorkspaceID)
-		assert.NoError(t, err)
-		assert.Equal(t, http.StatusOK, resp.StatusCode)
+		require.NoError(t, err)
+		require.Equal(t, http.StatusOK, resp.StatusCode)
+		require.NotNil(t, result.Data)
 		assert.True(t, result.Successfully)
 		assert.Equal(t, "pleasant high", result.Data.MoodName)
 	})

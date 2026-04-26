@@ -32,10 +32,13 @@ import (
 	"github.com/IBM/sarama"
 	"github.com/gofiber/fiber/v2"
 	"moodo/internal/api/handler"
+	"github.com/google/uuid"
 	_ "github.com/jackc/pgx/v5/stdlib"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/openfga/go-sdk/client"
 	"github.com/redis/go-redis/v9"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 // ==================== TEST SETUP ====================
@@ -122,6 +125,39 @@ func SetupTest(ctx context.Context, t *testing.T) *TestSetup {
 	}
 }
 
+// seedActiveSubscription creates a plan and active subscription for a workspace.
+func seedActiveSubscription(t *testing.T, ctx context.Context, setup *TestSetup, adminID, workspaceID string) {
+	t.Helper()
+	adminUUID, err := uuid.Parse(adminID)
+	require.NoError(t, err)
+	wsUUID, err := uuid.Parse(workspaceID)
+	require.NoError(t, err)
+
+	plan, err := setup.DB.CreatePlan(ctx, sqlc.CreatePlanParams{
+		Name:         "Test Plan",
+		AmountPaise:  0,
+		BillingCycle: "monthly",
+		Currency:     "INR",
+		IsActive:     true,
+	})
+	require.NoError(t, err)
+
+	_, err = setup.DB.CreateSubscription(ctx, sqlc.CreateSubscriptionParams{
+		UserID:      pgtype.UUID{Bytes: adminUUID, Valid: true},
+		WorkspaceID: pgtype.UUID{Bytes: wsUUID, Valid: true},
+		PlanID:      int64(plan.ID),
+		MaxUsers:    100,
+		Amount:      0,
+		AmountPaid:  0,
+		Discount:    0,
+		Status:      "active",
+		RzpOrderID:  pgtype.Text{Valid: false},
+		StartDate:   pgtype.Timestamp{Time: time.Now(), Valid: true},
+		ExpireDate:  pgtype.Timestamp{Time: time.Now().Add(365 * 24 * time.Hour), Valid: true},
+	})
+	require.NoError(t, err)
+}
+
 // SetupCompleteWorkspace - Creates admin, workspace, member - returns all tokens and IDs
 func SetupCompleteWorkspace(t *testing.T, ctx context.Context, setup *TestSetup) *WorkspaceTestData {
 	timestamp := time.Now().UnixNano()
@@ -150,7 +186,10 @@ func SetupCompleteWorkspace(t *testing.T, ctx context.Context, setup *TestSetup)
 	}
 	workspaceID := wsResp.Data.ID
 
-	// 3. Create Member user
+	// 3. Seed active subscription so resource routes pass RequireActiveSubscription.
+	seedActiveSubscription(t, ctx, setup, adminAuth.User.ID, workspaceID)
+
+	// 4. Create Member user
 	memberAuth := CreateTestUser(t, ctx, setup, auth_dto.SignUpRequest{
 		Email: memberEmail, Name: "Member", PreferredName: "Member", IsAdmin: false,
 	})
@@ -158,13 +197,13 @@ func SetupCompleteWorkspace(t *testing.T, ctx context.Context, setup *TestSetup)
 		t.Fatal("Failed to create member user")
 	}
 
-	// 4. Admin invites member
+	// 5. Admin invites member
 	inviteReq := workspace_dto.InviteMembersRequest{Emails: []string{memberEmail}}
 	body, _ = json.Marshal(inviteReq)
 	inviteResp, _ := setup.App.Test(createRequest("POST", fmt.Sprintf("/api/v1/workspaces/%s/members", workspaceID), body, adminAuth.AccessToken))
 	t.Logf("Invite response status: %d", inviteResp.StatusCode)
 
-	// 5. Member accepts invitation
+	// 6. Member accepts invitation
 	acceptResp, _ := setup.App.Test(createRequest("POST", fmt.Sprintf("/api/v1/workspaces/%s/invitations/accept", workspaceID), nil, memberAuth.AccessToken))
 	t.Logf("Accept response status: %d", acceptResp.StatusCode)
 
@@ -439,6 +478,178 @@ func TestResourceFeature(t *testing.T) {
 		resp, err := DeleteResource(t, setup, data.MemberToken, created.Data.ID.String())
 		assert.NoError(t, err)
 		assert.NotEqual(t, http.StatusOK, resp.StatusCode)
+	})
+
+	// ── CREATE: unauthenticated ──────────────────────────────────────────────
+
+	t.Run("create resource: unauthenticated returns 401", func(t *testing.T) {
+		resp, result, err := CreateResource(t, setup, "", resource_dto.CreateResourceRequest{
+			WorkspaceID: mustParseUUID(t, data.WorkspaceID),
+			Name:        "Should Fail",
+			Type:        "document",
+		})
+		require.NoError(t, err)
+		assert.Equal(t, http.StatusUnauthorized, resp.StatusCode)
+		assert.False(t, result.Successfully)
+	})
+
+	// ── CREATE: validation failure (missing required field) ──────────────────
+
+	t.Run("create resource: missing name returns 400", func(t *testing.T) {
+		// name is required per validate tag — omit it
+		body := []byte(fmt.Sprintf(`{"workspace_id":"%s","type":"document"}`, data.WorkspaceID))
+		resp, err := setup.App.Test(createRequest("POST", "/api/v1/resources/", body, data.MemberToken))
+		require.NoError(t, err)
+		assert.Equal(t, http.StatusBadRequest, resp.StatusCode)
+	})
+
+	t.Run("create resource: missing type returns 400", func(t *testing.T) {
+		body := []byte(fmt.Sprintf(`{"workspace_id":"%s","name":"No Type"}`, data.WorkspaceID))
+		resp, err := setup.App.Test(createRequest("POST", "/api/v1/resources/", body, data.MemberToken))
+		require.NoError(t, err)
+		assert.Equal(t, http.StatusBadRequest, resp.StatusCode)
+	})
+
+	// ── GET: unauthenticated ────────────────────────────────────────────────
+
+	t.Run("get resource: unauthenticated returns 401", func(t *testing.T) {
+		// Create one to get a real ID
+		_, created, err := CreateResource(t, setup, data.AdminToken, resource_dto.CreateResourceRequest{
+			WorkspaceID: mustParseUUID(t, data.WorkspaceID),
+			Name:        "Auth Test Resource",
+			Type:        "document",
+		})
+		require.NoError(t, err)
+		require.NotNil(t, created.Data)
+
+		resp, result, err := GetResource(t, setup, "", created.Data.ID.String())
+		require.NoError(t, err)
+		assert.Equal(t, http.StatusUnauthorized, resp.StatusCode)
+		assert.False(t, result.Successfully)
+	})
+
+	// ── GET: invalid UUID ────────────────────────────────────────────────────
+
+	t.Run("get resource: invalid id format returns 400", func(t *testing.T) {
+		resp, result, err := GetResource(t, setup, data.MemberToken, "not-a-valid-uuid")
+		require.NoError(t, err)
+		assert.Equal(t, http.StatusBadRequest, resp.StatusCode)
+		assert.False(t, result.Successfully)
+	})
+
+	// ── GET: not found ────────────────────────────────────────────────────────
+
+	t.Run("get resource: non-existent id returns 404", func(t *testing.T) {
+		nonExistent := uuid.New().String()
+		resp, result, err := GetResource(t, setup, data.MemberToken, nonExistent)
+		require.NoError(t, err)
+		assert.Equal(t, http.StatusNotFound, resp.StatusCode)
+		assert.False(t, result.Successfully)
+	})
+
+	// ── LIST: unauthenticated ────────────────────────────────────────────────
+
+	t.Run("list resources: unauthenticated returns 401", func(t *testing.T) {
+		resp, result, err := ListResources(t, setup, "", data.WorkspaceID)
+		require.NoError(t, err)
+		assert.Equal(t, http.StatusUnauthorized, resp.StatusCode)
+		assert.False(t, result.Successfully)
+	})
+
+	// ── LIST: missing workspace_id ────────────────────────────────────────────
+
+	t.Run("list resources: missing workspace_id returns 400", func(t *testing.T) {
+		resp, err := setup.App.Test(createRequest("GET", "/api/v1/resources/", nil, data.MemberToken))
+		require.NoError(t, err)
+		assert.Equal(t, http.StatusBadRequest, resp.StatusCode)
+	})
+
+	// ── LIST: invalid workspace_id ────────────────────────────────────────────
+
+	t.Run("list resources: invalid workspace_id returns 400", func(t *testing.T) {
+		resp, err := setup.App.Test(createRequest("GET", "/api/v1/resources/?workspace_id=not-a-uuid", nil, data.MemberToken))
+		require.NoError(t, err)
+		// FGA middleware will reject with 403 (invalid UUID treated as unknown object),
+		// or handler returns 400 — either way it must not be 200.
+		assert.NotEqual(t, http.StatusOK, resp.StatusCode)
+	})
+
+	// ── UPDATE: unauthenticated ──────────────────────────────────────────────
+
+	t.Run("update resource: unauthenticated returns 401", func(t *testing.T) {
+		_, created, err := CreateResource(t, setup, data.AdminToken, resource_dto.CreateResourceRequest{
+			WorkspaceID: mustParseUUID(t, data.WorkspaceID),
+			Name:        "Update Auth Test",
+			Type:        "document",
+		})
+		require.NoError(t, err)
+		require.NotNil(t, created.Data)
+
+		resp, result, err := UpdateResource(t, setup, "", created.Data.ID.String(), resource_dto.UpdateResourceRequest{
+			Name: "New Name",
+			Type: "document",
+		})
+		require.NoError(t, err)
+		assert.Equal(t, http.StatusUnauthorized, resp.StatusCode)
+		assert.False(t, result.Successfully)
+	})
+
+	// ── UPDATE: invalid UUID ────────────────────────────────────────────────
+
+	t.Run("update resource: invalid id format returns 400", func(t *testing.T) {
+		resp, result, err := UpdateResource(t, setup, data.MemberToken, "not-a-valid-uuid", resource_dto.UpdateResourceRequest{
+			Name: "New Name",
+			Type: "document",
+		})
+		require.NoError(t, err)
+		assert.Equal(t, http.StatusBadRequest, resp.StatusCode)
+		assert.False(t, result.Successfully)
+	})
+
+	// ── UPDATE: not found ────────────────────────────────────────────────────
+
+	t.Run("update resource: non-existent id returns 404", func(t *testing.T) {
+		nonExistent := uuid.New().String()
+		resp, result, err := UpdateResource(t, setup, data.MemberToken, nonExistent, resource_dto.UpdateResourceRequest{
+			Name: "Ghost Update",
+			Type: "document",
+		})
+		require.NoError(t, err)
+		assert.Equal(t, http.StatusNotFound, resp.StatusCode)
+		assert.False(t, result.Successfully)
+	})
+
+	// ── DELETE: unauthenticated ──────────────────────────────────────────────
+
+	t.Run("delete resource: unauthenticated returns 401", func(t *testing.T) {
+		_, created, err := CreateResource(t, setup, data.AdminToken, resource_dto.CreateResourceRequest{
+			WorkspaceID: mustParseUUID(t, data.WorkspaceID),
+			Name:        "Delete Auth Test",
+			Type:        "document",
+		})
+		require.NoError(t, err)
+		require.NotNil(t, created.Data)
+
+		resp, err := DeleteResource(t, setup, "", created.Data.ID.String())
+		require.NoError(t, err)
+		assert.Equal(t, http.StatusUnauthorized, resp.StatusCode)
+	})
+
+	// ── DELETE: invalid UUID ────────────────────────────────────────────────
+
+	t.Run("delete resource: invalid id format returns 400", func(t *testing.T) {
+		resp, err := DeleteResource(t, setup, data.MemberToken, "not-a-valid-uuid")
+		require.NoError(t, err)
+		assert.Equal(t, http.StatusBadRequest, resp.StatusCode)
+	})
+
+	// ── DELETE: not found ────────────────────────────────────────────────────
+
+	t.Run("delete resource: non-existent id returns 404", func(t *testing.T) {
+		nonExistent := uuid.New().String()
+		resp, err := DeleteResource(t, setup, data.MemberToken, nonExistent)
+		require.NoError(t, err)
+		assert.Equal(t, http.StatusNotFound, resp.StatusCode)
 	})
 }
 
