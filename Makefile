@@ -1,4 +1,4 @@
-.PHONY: migrate-up migrate-down migrate-status migrate-create run dev reset-users
+.PHONY: migrate-up migrate-down migrate-status migrate-create run dev reset-users create-bucket
 
 # Load environment variables
 include .env
@@ -25,6 +25,16 @@ migrate-create:
 reset-users:
 	@echo "Resetting all user data..."
 	@docker exec timescaledb psql -U $(DB_USER) -d $(DB_NAME) -c "TRUNCATE users CASCADE;"
+	@echo "Done."
+
+# Create MinIO bucket (run once after docker compose up if bucket doesn't exist)
+create-bucket:
+	@echo "Creating MinIO bucket '$(S3_BUCKET)'..."
+	@docker run --rm \
+		--network moodo-backend_openfga \
+		--entrypoint /bin/sh \
+		quay.io/minio/mc \
+		-c "mc alias set local http://minio:9000 $(S3_ACCESSKEY) $(S3_SECRETKEY) --api S3v4 && mc mb --ignore-existing local/$(S3_BUCKET) && mc anonymous set public local/$(S3_BUCKET)"
 	@echo "Done."
 
 # Development commands

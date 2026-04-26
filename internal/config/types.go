@@ -84,12 +84,12 @@ type LoggerAddConfig struct {
 type S3Config struct {
 	Endpoint        string `konf:"endpoint"`
 	Region          string `konf:"region"`
-	AccessKeyID     string `konf:"access_key_id"`
-	SecretAccessKey string `konf:"secret_access_key"`
+	AccessKeyID     string `konf:"accesskey"`
+	SecretAccessKey string `konf:"secretkey"`
 	Bucket          string `konf:"bucket"`
 }
 
 type RazorpayConfig struct {
-	KeyID     string `konf:"key_id"`
-	KeySecret string `konf:"key_secret"`
+	KeyID     string `konf:"keyid"`
+	KeySecret string `konf:"keysecret"`
 }
