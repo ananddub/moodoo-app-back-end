@@ -75,7 +75,7 @@ func (s *UserService) UpdateProfile(ctx context.Context, userID string, req user
 func (s *UserService) GetAvatarUploadURL(ctx context.Context, userID string) (*users_dto.UploadURLResponse, error) {
 	key := fmt.Sprintf("avatars/%s/%s.jpg", userID, uuid.New().String())
 
-	uploadURL, err := s.storage.GenerateUploadURL(ctx, key, "image/jpeg", UploadURLExpiry)
+	uploadURL, err := s.storage.GenerateUploadURL(ctx, key, UploadURLExpiry)
 	if err != nil {
 		return nil, fmt.Errorf("failed to generate upload URL: %w", err)
 	}

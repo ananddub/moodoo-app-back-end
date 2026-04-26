@@ -83,6 +83,7 @@ type LoggerAddConfig struct {
 
 type S3Config struct {
 	Endpoint        string `konf:"endpoint"`
+	PublicEndpoint  string `konf:"publicendpoint"`
 	Region          string `konf:"region"`
 	AccessKeyID     string `konf:"accesskey"`
 	SecretAccessKey string `konf:"secretkey"`

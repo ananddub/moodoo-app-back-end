@@ -164,6 +164,7 @@ services:
       - EMAIL_HOST=mailhog
       - OPENFGA_URL=http://openfga:8080
       - S3_ENDPOINT=http://minio:9000
+      - S3_PUBLICENDPOINT=http://localhost:9000
       - GOOSE_DBSTRING=postgres://postgres:password@timescaledb:5432/app_db
     depends_on:
       timescaledb:

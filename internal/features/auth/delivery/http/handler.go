@@ -55,8 +55,7 @@ func (h *AuthHandler) AdminSignUp(c *fiber.Ctx) error {
 	}
 
 	if err := h.service.RequestAdminSignUp(c.Context(), req); err != nil {
-		h.Log.Error("AdminSignUp: Failed to request sign up", "email", req.Email, "error", err)
-		return h.SendError(c, errs.NewInternalServerError())
+		return h.HandleServiceError(c, err, "AdminSignUp: Failed to request sign up")
 	}
 
 	h.Log.Info("AdminSignUp: OTP sent successfully", "email", req.Email)

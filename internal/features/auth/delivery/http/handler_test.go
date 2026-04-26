@@ -21,6 +21,7 @@ import (
 
 	"github.com/IBM/sarama"
 	"github.com/gofiber/fiber/v2"
+	"moodo/internal/api/handler"
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/redis/go-redis/v9"
 	"github.com/stretchr/testify/assert"
@@ -66,13 +67,13 @@ func StupConnection(ctx context.Context, t *testing.T) *TestSetup {
 
 	// Setup Handler with Logger
 	logger := slog.New(slog.NewTextHandler(os.Stdout, nil))
-	handler := auth_http.NewAuthHandler(service, logger)
+	authHandler := auth_http.NewAuthHandler(service, logger)
 
 	// Setup Fiber App
-	app := fiber.New()
+	app := fiber.New(fiber.Config{ErrorHandler: handler.AppErrorHandler})
 	api := app.Group("/api/v1")
 	cfg.Rate = config.RateConfig{Limit: config.RateLimitConfig{Requests: 100, Window: time.Minute}}
-	auth_http.SetupAuthRoutes(api, handler, cfg)
+	auth_http.SetupAuthRoutes(api, authHandler, cfg)
 
 	return &TestSetup{
 		App:        app,
@@ -494,22 +495,271 @@ func TestWhoAmI(t *testing.T) {
 
 }
 
-func TestUser(t *testing.T) {
+// TestAdminSignUp_StandardUserEmail verifies that a standard user (is_admin=false)
+// hitting POST /auth/admin/signup gets 409 Conflict, not a silent OTP resend.
+// This prevents role escalation: a workspace member should never be able to
+// authenticate through the admin signup flow.
+func TestAdminSignUp_StandardUserEmail(t *testing.T) {
 	ctx := context.Background()
 	setup := StupConnection(ctx, t)
 
-	reqKey := auth_dto.SignUpRequest{
-		Email:         fmt.Sprintf("test_user_%d@gmail.com", time.Now().UnixNano()),
-		Name:          "test",
-		PreferredName: "Anand"}
-	_ = CreateAdminUser(t, ctx, setup, reqKey)
-	t.Run("User", func(t *testing.T) {
-		bodyjson, _ := json.Marshal(reqKey)
-		req := httptest.NewRequest("POST", "/api/v1/auth/user", bytes.NewReader(bodyjson))
-		req.Header.Set("Content-Type", "application/json")
-
-		resp, err := setup.App.Test(req)
-		assert.NoError(t, err)
-		assert.Equal(t, 404, resp.StatusCode)
+	// Seed a standard (non-admin) user directly in the DB
+	standardEmail := fmt.Sprintf("standard_%d@gmail.com", time.Now().UnixNano())
+	_, err := setup.DB.CreateUser(ctx, sqlc.CreateUserParams{
+		Email: standardEmail,
+		Name:  "Standard User",
 	})
+	assert.NoError(t, err)
+
+	// Standard user tries to sign up as admin — must be rejected
+	body, _ := json.Marshal(auth_dto.SignUpRequest{
+		Email:   standardEmail,
+		Name:    "Standard User",
+		IsAdmin: true,
+	})
+	req := httptest.NewRequest("POST", "/api/v1/auth/admin/signup", bytes.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := setup.App.Test(req)
+	assert.NoError(t, err)
+	assert.Equal(t, 409, resp.StatusCode, "standard user email must be rejected with 409 Conflict")
+
+	var response dto.Response[struct{}]
+	json.NewDecoder(resp.Body).Decode(&response)
+	assert.False(t, response.Successfully)
+	assert.Equal(t, "error", response.Status)
+}
+
+// TestAdminSignUp_ExistingAdminEmail verifies that an already-registered admin
+// hitting POST /auth/admin/signup gets 200 with OTP resent (sign-in upsert).
+func TestAdminSignUp_ExistingAdminEmail(t *testing.T) {
+	ctx := context.Background()
+	setup := StupConnection(ctx, t)
+
+	adminEmail := fmt.Sprintf("admin_%d@gmail.com", time.Now().UnixNano())
+	// Create and verify admin user first
+	CreateAdminUser(t, ctx, setup, auth_dto.SignUpRequest{
+		Email: adminEmail,
+		Name:  "Admin User",
+	})
+
+	// Same admin hits signup again — should get 200 with OTP (sign-in upsert)
+	body, _ := json.Marshal(auth_dto.SignUpRequest{
+		Email:   adminEmail,
+		Name:    "Admin User",
+		IsAdmin: true,
+	})
+	req := httptest.NewRequest("POST", "/api/v1/auth/admin/signup", bytes.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := setup.App.Test(req)
+	assert.NoError(t, err)
+	assert.Equal(t, 200, resp.StatusCode, "existing admin email should get OTP resent (200)")
+
+	otpKey := fmt.Sprintf("AUTH:OTP:%s", adminEmail)
+	otp, _ := setup.Redis.Get(ctx, otpKey).Result()
+	assert.NotEmpty(t, otp, "OTP must be stored in Redis for the existing admin")
+}
+
+// ---- SignIn (standard user flow) ----
+
+func TestSignIn_UserNotFound(t *testing.T) {
+	ctx := context.Background()
+	setup := StupConnection(ctx, t)
+
+	body, _ := json.Marshal(auth_dto.SignInRequest{
+		Email: fmt.Sprintf("ghost_%d@gmail.com", time.Now().UnixNano()),
+	})
+	req := httptest.NewRequest("POST", "/api/v1/auth/signin", bytes.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := setup.App.Test(req)
+	assert.NoError(t, err)
+	assert.Equal(t, 401, resp.StatusCode)
+
+	var response dto.Response[struct{}]
+	json.NewDecoder(resp.Body).Decode(&response)
+	assert.False(t, response.Successfully)
+}
+
+func TestSignIn_AdminUserBlocked(t *testing.T) {
+	ctx := context.Background()
+	setup := StupConnection(ctx, t)
+
+	adminEmail := fmt.Sprintf("admin_signin_%d@gmail.com", time.Now().UnixNano())
+	CreateAdminUser(t, ctx, setup, auth_dto.SignUpRequest{Email: adminEmail, Name: "Admin"})
+
+	body, _ := json.Marshal(auth_dto.SignInRequest{Email: adminEmail})
+	req := httptest.NewRequest("POST", "/api/v1/auth/signin", bytes.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := setup.App.Test(req)
+	assert.NoError(t, err)
+	assert.Equal(t, 401, resp.StatusCode, "admin user must be blocked from standard signin")
+
+	var response dto.Response[struct{}]
+	json.NewDecoder(resp.Body).Decode(&response)
+	assert.False(t, response.Successfully)
+}
+
+func TestSignIn_UserNotInWorkspace(t *testing.T) {
+	ctx := context.Background()
+	setup := StupConnection(ctx, t)
+
+	// Standard user with no workspace membership
+	standardEmail := fmt.Sprintf("noworkspace_%d@gmail.com", time.Now().UnixNano())
+	_, err := setup.DB.CreateUser(ctx, sqlc.CreateUserParams{
+		Email: standardEmail,
+		Name:  "No Workspace User",
+	})
+	assert.NoError(t, err)
+
+	body, _ := json.Marshal(auth_dto.SignInRequest{Email: standardEmail})
+	req := httptest.NewRequest("POST", "/api/v1/auth/signin", bytes.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := setup.App.Test(req)
+	assert.NoError(t, err)
+	assert.Equal(t, 401, resp.StatusCode, "user without workspace must be rejected")
+
+	var response dto.Response[struct{}]
+	json.NewDecoder(resp.Body).Decode(&response)
+	assert.False(t, response.Successfully)
+}
+
+func TestSignIn_HappyPath(t *testing.T) {
+	ctx := context.Background()
+	setup := StupConnection(ctx, t)
+
+	// Seed standard user
+	memberEmail := fmt.Sprintf("member_%d@gmail.com", time.Now().UnixNano())
+	member, err := setup.DB.CreateUser(ctx, sqlc.CreateUserParams{
+		Email: memberEmail,
+		Name:  "Workspace Member",
+	})
+	assert.NoError(t, err)
+
+	// Seed workspace
+	ws, err := setup.DB.CreateWorkspace(ctx, sqlc.CreateWorkspaceParams{
+		Name: "Test WS",
+		Slug: fmt.Sprintf("test-ws-%d", time.Now().UnixNano()),
+	})
+	assert.NoError(t, err)
+
+	// Add user as active member
+	_, err = setup.DB.AddWorkspaceMember(ctx, sqlc.AddWorkspaceMemberParams{
+		WorkspaceID: ws.ID,
+		UserID:      member.ID,
+	})
+	assert.NoError(t, err)
+
+	body, _ := json.Marshal(auth_dto.SignInRequest{Email: memberEmail})
+	req := httptest.NewRequest("POST", "/api/v1/auth/signin", bytes.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := setup.App.Test(req)
+	assert.NoError(t, err)
+	assert.Equal(t, 200, resp.StatusCode)
+
+	var response dto.Response[struct{}]
+	json.NewDecoder(resp.Body).Decode(&response)
+	assert.True(t, response.Successfully)
+
+	otpKey := fmt.Sprintf("AUTH:OTP:%s", memberEmail)
+	otp, _ := setup.Redis.Get(ctx, otpKey).Result()
+	assert.NotEmpty(t, otp, "OTP must be stored in Redis for workspace member")
+}
+
+// ---- AdminSignIn error cases ----
+
+func TestAdminSignIn_UserNotFound(t *testing.T) {
+	ctx := context.Background()
+	setup := StupConnection(ctx, t)
+
+	body, _ := json.Marshal(auth_dto.SignInRequest{
+		Email: fmt.Sprintf("ghost_admin_%d@gmail.com", time.Now().UnixNano()),
+	})
+	req := httptest.NewRequest("POST", "/api/v1/auth/admin/signin", bytes.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := setup.App.Test(req)
+	assert.NoError(t, err)
+	assert.Equal(t, 401, resp.StatusCode)
+
+	var response dto.Response[struct{}]
+	json.NewDecoder(resp.Body).Decode(&response)
+	assert.False(t, response.Successfully)
+}
+
+func TestAdminSignIn_StandardUserBlocked(t *testing.T) {
+	ctx := context.Background()
+	setup := StupConnection(ctx, t)
+
+	standardEmail := fmt.Sprintf("std_admin_%d@gmail.com", time.Now().UnixNano())
+	_, err := setup.DB.CreateUser(ctx, sqlc.CreateUserParams{
+		Email: standardEmail,
+		Name:  "Standard User",
+	})
+	assert.NoError(t, err)
+
+	body, _ := json.Marshal(auth_dto.SignInRequest{Email: standardEmail})
+	req := httptest.NewRequest("POST", "/api/v1/auth/admin/signin", bytes.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := setup.App.Test(req)
+	assert.NoError(t, err)
+	assert.Equal(t, 401, resp.StatusCode, "standard user must be blocked from admin signin")
+
+	var response dto.Response[struct{}]
+	json.NewDecoder(resp.Body).Decode(&response)
+	assert.False(t, response.Successfully)
+}
+
+// ---- RefreshToken error cases ----
+
+func TestRefreshToken_InvalidToken(t *testing.T) {
+	ctx := context.Background()
+	setup := StupConnection(ctx, t)
+
+	body, _ := json.Marshal(auth_dto.RefreshRequest{RefreshToken: "not.a.valid.jwt"})
+	req := httptest.NewRequest("POST", "/api/v1/auth/refresh", bytes.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := setup.App.Test(req)
+	assert.NoError(t, err)
+	assert.Equal(t, 401, resp.StatusCode)
+
+	var response dto.Response[struct{}]
+	json.NewDecoder(resp.Body).Decode(&response)
+	assert.False(t, response.Successfully)
+}
+
+func TestRefreshToken_OldTokenRejectedAfterRotation(t *testing.T) {
+	ctx := context.Background()
+	setup := StupConnection(ctx, t)
+
+	authData := CreateAdminUser(t, ctx, setup, auth_dto.SignUpRequest{
+		Email: fmt.Sprintf("refresh_rotate_%d@gmail.com", time.Now().UnixNano()),
+		Name:  "Rotate User",
+	})
+	oldRefreshToken := authData.RefreshToken
+
+	// First refresh — rotates the token
+	body, _ := json.Marshal(auth_dto.RefreshRequest{RefreshToken: oldRefreshToken})
+	req := httptest.NewRequest("POST", "/api/v1/auth/refresh", bytes.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	resp, _ := setup.App.Test(req)
+	assert.Equal(t, 200, resp.StatusCode, "first refresh must succeed")
+
+	// Second refresh with the old token — must be rejected (blacklisted)
+	body, _ = json.Marshal(auth_dto.RefreshRequest{RefreshToken: oldRefreshToken})
+	req = httptest.NewRequest("POST", "/api/v1/auth/refresh", bytes.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := setup.App.Test(req)
+	assert.NoError(t, err)
+	assert.Equal(t, 401, resp.StatusCode, "rotated-away token must be rejected on reuse")
+
+	var response dto.Response[struct{}]
+	json.NewDecoder(resp.Body).Decode(&response)
+	assert.False(t, response.Successfully)
 }

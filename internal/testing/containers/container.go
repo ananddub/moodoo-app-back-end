@@ -135,17 +135,34 @@ func Migration(ctx context.Context, container *test_pg.PostgresContainer) {
 	}
 }
 
-func NewTestMinio(ctx context.Context, c *test_minio.MinioContainer) *s3.Client {
+func newMinioClient(c *test_minio.MinioContainer, endpoint string) *s3.Client {
 	cfg, err := config.LoadDefaultConfig(context.TODO(),
 		config.WithCredentialsProvider(
 			credentials.NewStaticCredentialsProvider(c.Username, c.Password, ""),
 		),
 		config.WithRegion("us-east-1"),
 	)
-
 	if err != nil {
 		log.Fatal(err)
 	}
+	return s3.NewFromConfig(cfg, func(o *s3.Options) {
+		o.BaseEndpoint = aws.String(endpoint)
+		o.UsePathStyle = true
+	})
+}
+
+func NewTestMinio(ctx context.Context, c *test_minio.MinioContainer) *s3.Client {
+	return newMinioClient(c, NewTestMinioEndpoint(ctx, c))
+}
+
+// NewTestMinioClientWithEndpoint creates an S3 client using an explicit endpoint URL.
+// Use this to create a second client (e.g., for presigning) pointing to a different
+// address for the same container.
+func NewTestMinioClientWithEndpoint(c *test_minio.MinioContainer, endpoint string) *s3.Client {
+	return newMinioClient(c, endpoint)
+}
+
+func NewTestMinioEndpoint(ctx context.Context, c *test_minio.MinioContainer) string {
 	host, err := c.Host(ctx)
 	if err != nil {
 		panic(err)
@@ -154,11 +171,18 @@ func NewTestMinio(ctx context.Context, c *test_minio.MinioContainer) *s3.Client 
 	if err != nil {
 		panic(err)
 	}
-	client := s3.NewFromConfig(cfg, func(o *s3.Options) {
-		o.BaseEndpoint = aws.String(host + ":" + port.Port())
-		o.UsePathStyle = true
-	})
-	return client
+	return "http://" + host + ":" + port.Port()
+}
+
+// NewTestMinioEndpointAlt returns a second address for the same container using
+// 127.0.0.1 instead of localhost. Used in tests to simulate the production split
+// between an internal (minio:9000) and a public (localhost:9000) endpoint.
+func NewTestMinioEndpointAlt(ctx context.Context, c *test_minio.MinioContainer) string {
+	port, err := c.MappedPort(ctx, "9000/tcp")
+	if err != nil {
+		panic(err)
+	}
+	return "http://127.0.0.1:" + port.Port()
 }
 
 func NewTestRedis(ctx context.Context, c *test_rs.RedisContainer) *redis.Client {

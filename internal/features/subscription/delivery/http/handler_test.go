@@ -31,6 +31,7 @@ import (
 
 	"github.com/IBM/sarama"
 	"github.com/gofiber/fiber/v2"
+	"moodo/internal/api/handler"
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/openfga/go-sdk/client"
 	"github.com/razorpay/razorpay-go"
@@ -101,7 +102,7 @@ func SetupTest(ctx context.Context, t *testing.T) *TestSetup {
 	wsHandler := workspace_http.NewWorkspaceHandler(wsSvc, logger)
 	paymentHandler := payment_http.NewPaymentHandler(paymentSvc, logger)
 
-	app := fiber.New()
+	app := fiber.New(fiber.Config{ErrorHandler: handler.AppErrorHandler})
 	api := app.Group("/api/v1")
 	cfg.Rate = config.RateConfig{Limit: config.RateLimitConfig{Requests: 100, Window: time.Minute}}
 

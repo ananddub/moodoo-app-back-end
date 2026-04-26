@@ -66,10 +66,12 @@ const (
 // ---- Business Logic ----
 
 func (s *AuthService) RequestAdminSignUp(ctx context.Context, req auth_dto.SignUpRequest) error {
-	_, err := s.repo.GetUserByEmail(ctx, req.Email)
+	existing, err := s.repo.GetUserByEmail(ctx, req.Email)
 	if err == nil {
-		// User already exists — treat as a sign-in so they receive a fresh OTP
-		// rather than hitting a dead end. VerifyOTP handles existing users correctly.
+		if !existing.IsAdmin.Bool {
+			return errs.NewConflictError("Email already registered as a standard user", false)
+		}
+		// Existing admin — resend OTP so they can sign in without a dead end.
 		return s.sendOTP(ctx, req.Email, "SIGNIN")
 	}
 

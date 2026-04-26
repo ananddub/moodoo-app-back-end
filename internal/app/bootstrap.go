@@ -1,6 +1,8 @@
 package app
 
 import (
+	"context"
+
 	"moodo/internal/config"
 	"moodo/internal/infrastructure"
 	"moodo/internal/pkg/logger"
@@ -50,6 +52,7 @@ func Bootstrap(cfg *config.Config) (*Dependencies, error) {
 	// Initialize S3 storage
 	s3Storage, err := storage.NewS3Storage(storage.S3Config{
 		Endpoint:        cfg.S3.Endpoint,
+		PublicEndpoint:  cfg.S3.PublicEndpoint,
 		Region:          cfg.S3.Region,
 		AccessKeyID:     cfg.S3.AccessKeyID,
 		SecretAccessKey: cfg.S3.SecretAccessKey,
@@ -57,6 +60,10 @@ func Bootstrap(cfg *config.Config) (*Dependencies, error) {
 	})
 	if err != nil {
 		return nil, err
+	}
+
+	if err := s3Storage.SetupCORS(context.Background(), []string{"*"}); err != nil {
+		logger.Log.Warn("failed to set bucket CORS", "error", err)
 	}
 
 	go job.SetupQueue(*cfg)

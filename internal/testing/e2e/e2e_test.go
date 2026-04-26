@@ -52,6 +52,7 @@ import (
 
 	"github.com/IBM/sarama"
 	"github.com/gofiber/fiber/v2"
+	"moodo/internal/api/handler"
 	"github.com/google/uuid"
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/openfga/go-sdk/client"
@@ -102,9 +103,11 @@ func newE2EApp(ctx context.Context, t *testing.T) *E2ESetup {
 	producer, err := sarama.NewSyncProducer([]string{broker}, scfg)
 	require.NoError(t, err)
 
-	// ---- S3 / MinIO (users feature needs it, but we don't exercise upload here) ----
+	// ---- S3 / MinIO ----
 	s3Client := containers.NewTestMinio(ctx, c.Minio)
-	s3Storage := storage.NewS3StorageWithClient(s3Client, "profile", "")
+	minioEndpoint := containers.NewTestMinioEndpoint(ctx, c.Minio)
+	s3Storage := storage.NewS3StorageWithClient(s3Client, "profile", minioEndpoint)
+	require.NoError(t, s3Storage.CreateBucket(ctx))
 
 	// ---- Wire services / repos exactly like cmd/main.go ----
 	queries := sqlc.New(conn.DB)
@@ -144,7 +147,7 @@ func newE2EApp(ctx context.Context, t *testing.T) *E2ESetup {
 	planHandler := plan_http.NewPlanHandler(planSvc, logger)
 	paymentHandler := payment_http.NewPaymentHandler(paymentSvc, logger)
 
-	app := fiber.New()
+	app := fiber.New(fiber.Config{ErrorHandler: handler.AppErrorHandler})
 	api := app.Group("/api/v1")
 	auth_http.SetupAuthRoutes(api, authHandler, cfg)
 	workspace_http.SetupWorkspaceRoutes(api, wsHandler, cfg, fgaClient, conn.Redis)
@@ -464,6 +467,42 @@ func TestE2E_FullJourney(t *testing.T) {
 		require.Equal(t, http.StatusOK, resp.StatusCode, "profile update: %s", res.Message)
 		require.NotNil(t, res.Data)
 		assert.Equal(t, "e2e-updated-bio", res.Data.Bio)
+	})
+
+	t.Run("phase-7/profile/avatar get upload url", func(t *testing.T) {
+		resp, res := doJSON[users_dto.UploadURLResponse](t, s.App, "POST", "/api/v1/profile/avatar/upload-url", nil, adminToken)
+		require.Equal(t, http.StatusOK, resp.StatusCode)
+		require.NotEmpty(t, res.Data.UploadURL)
+		require.NotEmpty(t, res.Data.Key)
+		require.Greater(t, res.Data.ExpiresIn, 0)
+	})
+
+	t.Run("phase-7/profile/avatar upload confirm flow", func(t *testing.T) {
+		// Step 1: get presigned URL
+		_, urlRes := doJSON[users_dto.UploadURLResponse](t, s.App, "POST", "/api/v1/profile/avatar/upload-url", nil, adminToken)
+		require.NotEmpty(t, urlRes.Data.UploadURL, "upload URL must not be empty")
+		require.NotEmpty(t, urlRes.Data.Key)
+
+		// Step 2: PUT a fake PNG to the presigned URL (hits MinIO directly)
+		fakeImage := bytes.Repeat([]byte{0x89, 0x50, 0x4E, 0x47}, 16)
+		uploadReq, err := http.NewRequestWithContext(ctx, http.MethodPut, urlRes.Data.UploadURL, bytes.NewReader(fakeImage))
+		require.NoError(t, err)
+		uploadReq.Header.Set("Content-Type", "image/png")
+		uploadResp, err := http.DefaultClient.Do(uploadReq)
+		require.NoError(t, err)
+		defer uploadResp.Body.Close()
+		require.Equal(t, http.StatusOK, uploadResp.StatusCode, "MinIO PUT must succeed")
+
+		// Step 3: confirm the upload
+		resp, res := doJSON[users_dto.ProfileResponse](t, s.App, "POST", "/api/v1/profile/avatar/confirm",
+			users_dto.ConfirmUploadRequest{Key: urlRes.Data.Key}, adminToken)
+		require.Equal(t, http.StatusOK, resp.StatusCode, "confirm failed: %s", res.Message)
+		require.NotEmpty(t, res.Data.AvatarURL, "avatar_url must be set after confirm")
+
+		// Step 4: avatar URL persisted in profile
+		profileResp, profileRes := doJSON[users_dto.ProfileResponse](t, s.App, "GET", "/api/v1/profile", nil, adminToken)
+		require.Equal(t, http.StatusOK, profileResp.StatusCode)
+		require.NotEmpty(t, profileRes.Data.AvatarURL, "avatar_url must appear in GET /profile")
 	})
 
 	// ---------- Phase 8: Cancel subscription -> mood must be blocked again ----------

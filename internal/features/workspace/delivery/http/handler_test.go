@@ -28,6 +28,7 @@ import (
 
 	"github.com/IBM/sarama"
 	"github.com/gofiber/fiber/v2"
+	"moodo/internal/api/handler"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
 	_ "github.com/jackc/pgx/v5/stdlib"
@@ -115,7 +116,7 @@ func SetupTest(ctx context.Context, t *testing.T) *TestSetup {
 	authHandler := auth_http.NewAuthHandler(authSvc, logger)
 	wsHandler := workspace_http.NewWorkspaceHandler(wsSvc, logger)
 
-	app := fiber.New()
+	app := fiber.New(fiber.Config{ErrorHandler: handler.AppErrorHandler})
 	api := app.Group("/api/v1")
 	cfg.Rate = config.RateConfig{Limit: config.RateLimitConfig{Requests: 100, Window: time.Minute}}
 

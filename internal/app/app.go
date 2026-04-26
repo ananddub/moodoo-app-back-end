@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"moodo/internal/api/handler"
 	"moodo/internal/api/middleware"
 	"moodo/internal/pkg/utils"
 
@@ -12,7 +13,8 @@ import (
 
 func New() *fiber.App {
 	app := fiber.New(fiber.Config{
-		AppName: "Moodo API v1.0",
+		AppName:      "Moodo API v1.0",
+		ErrorHandler: handler.AppErrorHandler,
 	})
 
 	app.Use(cors.New())
