@@ -314,3 +314,9 @@ GEMINI.md
 
 # Added by code-review-graph
 .code-review-graph/
+
+# graphify build output
+graphify-out/
+
+# Personal files
+resume_*.tex
