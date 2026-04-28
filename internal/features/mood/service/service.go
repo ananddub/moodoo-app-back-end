@@ -8,8 +8,10 @@ import (
 
 	mood_dto "moodo/internal/features/mood/dto"
 	mood_repository "moodo/internal/features/mood/repository"
+	"moodo/internal/pkg/errors/errs"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -36,7 +38,10 @@ func (s *MoodService) SubmitMood(ctx context.Context, userID, workspaceID string
 		pgtype.UUID{Bytes: userUUID, Valid: true},
 	)
 	if err != nil {
-		return nil, fmt.Errorf("you are not a member of this workspace: %w", err)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, errs.NewForbiddenError("you are not a member of this workspace", false)
+		}
+		return nil, errs.NewInternalServerError()
 	}
 
 	moodEntry, err := s.repo.CreateUserMood(ctx, memberID, int32(x), int32(y))
@@ -71,7 +76,10 @@ func (s *MoodService) GetMyMoodHistory(ctx context.Context, userID, workspaceID 
 		pgtype.UUID{Bytes: userUUID, Valid: true},
 	)
 	if err != nil {
-		return nil, fmt.Errorf("you are not a member of this workspace: %w", err)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, errs.NewForbiddenError("you are not a member of this workspace", false)
+		}
+		return nil, errs.NewInternalServerError()
 	}
 
 	if limit <= 0 {

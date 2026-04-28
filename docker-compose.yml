@@ -1,5 +1,3 @@
-version: "3.9"
-
 networks:
   openfga:
     driver: bridge
@@ -35,6 +33,11 @@ services:
     command: redis-server --appendonly yes
     volumes:
       - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
 
   migrate:
     depends_on:
@@ -99,6 +102,12 @@ services:
 
     volumes:
       - redpanda_data:/var/lib/redpanda/data
+    healthcheck:
+      test: ["CMD-SHELL", "rpk cluster health || exit 1"]
+      interval: 5s
+      timeout: 10s
+      retries: 12
+      start_period: 15s
 
   redpanda-console:
     image: redpandadata/console:latest

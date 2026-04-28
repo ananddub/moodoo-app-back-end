@@ -331,6 +331,71 @@ func GetMonthlyAnalysis(t *testing.T, setup *TestSetup, token, workspaceID strin
 
 // ==================== TEST CASES ====================
 
+// TestMoodBlockedWithoutSubscription reproduces the 403 a user gets when they
+// create a workspace but have not yet subscribed to any plan (e.g. they are
+// still on the plan-selection screen).
+func TestMoodBlockedWithoutSubscription(t *testing.T) {
+	ctx := context.Background()
+	setup := SetupTest(ctx, t)
+
+	// Create a workspace WITHOUT seeding any subscription.
+	timestamp := time.Now().UnixNano()
+	adminAuth := CreateTestUser(t, ctx, setup, auth_dto.SignUpRequest{
+		Email:         fmt.Sprintf("admin_nosub_%d@test.com", timestamp),
+		Name:          "Admin",
+		PreferredName: "Admin",
+		IsAdmin:       true,
+	})
+	require.NotNil(t, adminAuth)
+
+	wsReq := workspace_dto.CreateWorkspaceRequest{
+		Name:        "No-Sub Workspace",
+		Slug:        fmt.Sprintf("no-sub-%d", timestamp),
+		Description: "workspace with no subscription",
+	}
+	body, _ := json.Marshal(wsReq)
+	resp, err := setup.App.Test(createRequest("POST", "/api/v1/workspaces", body, adminAuth.AccessToken))
+	require.NoError(t, err)
+	var wsResp dto.Response[workspace_dto.WorkspaceResponse]
+	json.NewDecoder(resp.Body).Decode(&wsResp)
+	require.NotNil(t, wsResp.Data)
+	workspaceID := wsResp.Data.ID
+
+	t.Run("GET mood/me is blocked before subscribing", func(t *testing.T) {
+		resp, _, err := GetMyMoodHistory(t, setup, adminAuth.AccessToken, workspaceID, 10)
+		require.NoError(t, err)
+		assert.Equal(t, http.StatusForbidden, resp.StatusCode)
+	})
+
+	t.Run("POST mood is blocked before subscribing", func(t *testing.T) {
+		resp, _, err := SubmitMood(t, setup, adminAuth.AccessToken, workspaceID, 4, 5)
+		require.NoError(t, err)
+		assert.Equal(t, http.StatusForbidden, resp.StatusCode)
+	})
+
+	t.Run("GET weekly analysis is blocked before subscribing", func(t *testing.T) {
+		resp, _, err := GetWeeklyAnalysis(t, setup, adminAuth.AccessToken, workspaceID)
+		require.NoError(t, err)
+		assert.Equal(t, http.StatusForbidden, resp.StatusCode)
+	})
+
+	// After subscribing to free plan, all mood endpoints should be accessible.
+	seedActiveSubscription(t, ctx, setup, adminAuth.User.ID, workspaceID)
+
+	t.Run("GET mood/me is accessible after free plan subscription", func(t *testing.T) {
+		resp, _, err := GetMyMoodHistory(t, setup, adminAuth.AccessToken, workspaceID, 10)
+		require.NoError(t, err)
+		assert.Equal(t, http.StatusOK, resp.StatusCode)
+	})
+
+	t.Run("POST mood is accessible after free plan subscription", func(t *testing.T) {
+		resp, result, err := SubmitMood(t, setup, adminAuth.AccessToken, workspaceID, 4, 5)
+		require.NoError(t, err)
+		assert.Equal(t, http.StatusOK, resp.StatusCode)
+		require.NotNil(t, result.Data)
+	})
+}
+
 func TestMoodFeature(t *testing.T) {
 	ctx := context.Background()
 	setup := SetupTest(ctx, t)

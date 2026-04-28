@@ -117,6 +117,15 @@ func (s *WorkspaceService) InviteMembers(ctx context.Context, userID, workspaceI
 		} else {
 			targetUserID = user.ID
 		}
+		// Skip users who are already accepted members — re-inviting would reset is_accepted=false.
+		_, alreadyMemberErr := s.repo.GetWorkspaceMemberID(ctx,
+			pgtype.UUID{Bytes: [16]byte(wsUUID), Valid: true},
+			targetUserID,
+		)
+		if alreadyMemberErr == nil {
+			continue
+		}
+
 		_, err = s.repo.InviteWorkspaceMember(ctx, sqlc.InviteWorkspaceMemberParams{
 			WorkspaceID: pgtype.UUID{Bytes: [16]byte(wsUUID), Valid: true},
 			UserID:      targetUserID,

@@ -44,6 +44,15 @@ run: openapi3
 dev:
 	go run cmd/main.go
 
+# Start infra only (wait until healthy) + run app locally
+start:
+	docker compose up -d --wait timescaledb redis redpanda openfga minio mailhog
+	go run cmd/main.go
+
+# Tear down everything
+stop:
+	docker compose down
+
 # Generate sqlc
 generate:
 	sqlc generate
@@ -65,7 +74,7 @@ docker-up:
 	docker compose up -d
 
 docker-down:
-	docker-compose down
+	docker compose down
 
 chrome:
 	google-chrome --disable-web-security --user-data-dir=/tmp/chrome_dev http://localhost:3002/playground
