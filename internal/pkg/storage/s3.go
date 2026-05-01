@@ -143,6 +143,20 @@ func (s *S3Storage) CreateBucket(ctx context.Context) error {
 	return nil
 }
 
+// SetPublicRead makes the bucket world-readable so <img src="..."> works in browsers.
+// Idempotent — safe to call on every startup.
+func (s *S3Storage) SetPublicRead(ctx context.Context) error {
+	policy := fmt.Sprintf(`{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"AWS":["*"]},"Action":["s3:GetObject"],"Resource":["arn:aws:s3:::%s/*"]}]}`, s.bucket)
+	_, err := s.client.PutBucketPolicy(ctx, &s3.PutBucketPolicyInput{
+		Bucket: aws.String(s.bucket),
+		Policy: aws.String(policy),
+	})
+	if err != nil {
+		return fmt.Errorf("failed to set public-read bucket policy: %w", err)
+	}
+	return nil
+}
+
 // SetupCORS configures the bucket to allow browser PUT uploads from the given origins.
 func (s *S3Storage) SetupCORS(ctx context.Context, allowedOrigins []string) error {
 	_, err := s.client.PutBucketCors(ctx, &s3.PutBucketCorsInput{

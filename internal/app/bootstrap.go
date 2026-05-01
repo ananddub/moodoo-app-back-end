@@ -62,6 +62,14 @@ func Bootstrap(cfg *config.Config) (*Dependencies, error) {
 		return nil, err
 	}
 
+	if err := s3Storage.CreateBucket(context.Background()); err != nil {
+		logger.Log.Warn("failed to create bucket", "error", err)
+	}
+
+	if err := s3Storage.SetPublicRead(context.Background()); err != nil {
+		logger.Log.Warn("failed to set public-read bucket policy", "error", err)
+	}
+
 	if err := s3Storage.SetupCORS(context.Background(), []string{"*"}); err != nil {
 		logger.Log.Warn("failed to set bucket CORS", "error", err)
 	}
