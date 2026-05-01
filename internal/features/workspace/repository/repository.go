@@ -14,6 +14,7 @@ type WorkspaceRepository interface {
 	GetWorkspaceByID(ctx context.Context, id pgtype.UUID) (sqlc.GetWorkspaceByIDRow, error)
 	GetWorkspaceBySlug(ctx context.Context, slug string) (sqlc.GetWorkspaceBySlugRow, error)
 	UpdateWorkspace(ctx context.Context, arg sqlc.UpdateWorkspaceParams) (sqlc.UpdateWorkspaceRow, error)
+	UpdateDetails(ctx context.Context, id pgtype.UUID, name, employeeRange string) (sqlc.UpdateWorkspaceDetailsRow, error)
 	InviteWorkspaceMember(ctx context.Context, arg sqlc.InviteWorkspaceMemberParams) (sqlc.InviteWorkspaceMemberRow, error)
 	AddWorkspaceMember(ctx context.Context, arg sqlc.AddWorkspaceMemberParams) (sqlc.AddWorkspaceMemberRow, error)
 	AcceptWorkspaceInvitation(ctx context.Context, arg sqlc.AcceptWorkspaceInvitationParams) (sqlc.AcceptWorkspaceInvitationRow, error)
@@ -58,6 +59,14 @@ func (r *workspaceRepository) GetWorkspaceBySlug(ctx context.Context, slug strin
 
 func (r *workspaceRepository) UpdateWorkspace(ctx context.Context, arg sqlc.UpdateWorkspaceParams) (sqlc.UpdateWorkspaceRow, error) {
 	return r.db.UpdateWorkspace(ctx, arg)
+}
+
+func (r *workspaceRepository) UpdateDetails(ctx context.Context, id pgtype.UUID, name, employeeRange string) (sqlc.UpdateWorkspaceDetailsRow, error) {
+	return r.db.UpdateWorkspaceDetails(ctx, sqlc.UpdateWorkspaceDetailsParams{
+		ID:      id,
+		Column2: name,
+		Column3: employeeRange,
+	})
 }
 
 func (r *workspaceRepository) InviteWorkspaceMember(ctx context.Context, arg sqlc.InviteWorkspaceMemberParams) (sqlc.InviteWorkspaceMemberRow, error) {

@@ -10,10 +10,8 @@ type CreateWorkspaceRequest struct {
 }
 
 type UpdateWorkspaceRequest struct {
-	Name        string `json:"name" validate:"required,min=3,max=50"`
-	Slug        string `json:"slug" validate:"required,min=3,max=50"`
-	Description string `json:"description" validate:"max=255"`
-	LogoURL     string `json:"logo_url" validate:"omitempty,url"`
+	Name          string `json:"name"           validate:"omitempty,min=1,max=100"`
+	EmployeeRange string `json:"employee_range" validate:"omitempty"`
 }
 
 type InviteMembersRequest struct {
@@ -29,16 +27,17 @@ type WorkspaceStats struct {
 }
 
 type WorkspaceResponse struct {
-	ID          string          `json:"id"`
-	Name        string          `json:"name"`
-	Slug        string          `json:"slug"`
-	Description string          `json:"description"`
-	LogoURL     string          `json:"logo_url"`
-	IsActive    bool            `json:"is_active"`
-	CreatedAt   time.Time       `json:"created_at"`
-	UpdatedAt   time.Time       `json:"updated_at"`
-	Role        string          `json:"role,omitempty"` // "admin" or "member"
-	Stats       *WorkspaceStats `json:"stats,omitempty"`
+	ID            string          `json:"id"`
+	Name          string          `json:"name"`
+	Slug          string          `json:"slug"`
+	Description   string          `json:"description"`
+	LogoURL       string          `json:"logo_url"`
+	EmployeeRange string          `json:"employee_range,omitempty"`
+	IsActive      bool            `json:"is_active"`
+	CreatedAt     time.Time       `json:"created_at"`
+	UpdatedAt     time.Time       `json:"updated_at"`
+	Role          string          `json:"role,omitempty"`
+	Stats         *WorkspaceStats `json:"stats,omitempty"`
 }
 
 type InvitationResponse struct {

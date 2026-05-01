@@ -176,6 +176,7 @@ type Workspace struct {
 	CurrentSubscriptionID pgtype.Int8        `json:"current_subscription_id"`
 	CreatedAt             pgtype.Timestamptz `json:"created_at"`
 	UpdatedAt             pgtype.Timestamptz `json:"updated_at"`
+	EmployeeRange         pgtype.Text        `json:"employee_range"`
 }
 
 type WorkspaceMember struct {

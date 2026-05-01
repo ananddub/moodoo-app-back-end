@@ -254,15 +254,54 @@ func (s *WorkspaceService) GetWorkspace(ctx context.Context, workspaceID string)
 	}
 
 	return &workspace_dto.WorkspaceResponse{
-		ID:          fmt.Sprintf("%x", ws.ID.Bytes),
-		Name:        ws.Name,
-		Slug:        ws.Slug,
-		Description: ws.Description.String,
-		LogoURL:     ws.LogoUrl.String,
-		IsActive:    ws.IsActive.Bool,
-		CreatedAt:   ws.CreatedAt.Time,
-		UpdatedAt:   ws.UpdatedAt.Time,
-		Stats:       statsDTO,
+		ID:            fmt.Sprintf("%x", ws.ID.Bytes),
+		Name:          ws.Name,
+		Slug:          ws.Slug,
+		Description:   ws.Description.String,
+		LogoURL:       ws.LogoUrl.String,
+		EmployeeRange: ws.EmployeeRange.String,
+		IsActive:      ws.IsActive.Bool,
+		CreatedAt:     ws.CreatedAt.Time,
+		UpdatedAt:     ws.UpdatedAt.Time,
+		Stats:         statsDTO,
+	}, nil
+}
+
+var validEmployeeRanges = map[string]struct{}{
+	"1 - 10": {}, "10 - 50": {}, "50 - 100": {}, "100 - 500": {}, "500+": {},
+}
+
+func (s *WorkspaceService) UpdateWorkspace(ctx context.Context, workspaceID string, req workspace_dto.UpdateWorkspaceRequest) (*workspace_dto.WorkspaceResponse, error) {
+	if req.Name == "" && req.EmployeeRange == "" {
+		return nil, errs.NewBadRequestError("at least one field (name or employee_range) is required", false, nil, nil, nil)
+	}
+	if req.EmployeeRange != "" {
+		if _, ok := validEmployeeRanges[req.EmployeeRange]; !ok {
+			return nil, errs.NewBadRequestError("employee_range must be one of: 1 - 10, 10 - 50, 50 - 100, 100 - 500, 500+", false, nil, nil, nil)
+		}
+	}
+
+	wsUUID, err := uuid.Parse(workspaceID)
+	if err != nil {
+		return nil, errors.New("invalid workspace id")
+	}
+
+	row, err := s.repo.UpdateDetails(ctx, pgtype.UUID{Bytes: wsUUID, Valid: true}, req.Name, req.EmployeeRange)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, errs.NewNotFoundError("workspace not found", false, nil)
+		}
+		return nil, fmt.Errorf("failed to update workspace: %w", err)
+	}
+
+	return &workspace_dto.WorkspaceResponse{
+		ID:            fmt.Sprintf("%x", row.ID.Bytes),
+		Name:          row.Name,
+		Slug:          row.Slug,
+		EmployeeRange: row.EmployeeRange.String,
+		IsActive:      row.IsActive.Bool,
+		CreatedAt:     row.CreatedAt.Time,
+		UpdatedAt:     row.UpdatedAt.Time,
 	}, nil
 }
 

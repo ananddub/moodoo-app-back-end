@@ -15,6 +15,7 @@ type WorkspaceService interface {
 	CreateWorkspace(ctx context.Context, userID string, req workspace_dto.CreateWorkspaceRequest) (*workspace_dto.WorkspaceResponse, error)
 	GetWorkspaces(ctx context.Context, userID string) ([]workspace_dto.WorkspaceResponse, error)
 	GetWorkspace(ctx context.Context, workspaceID string) (*workspace_dto.WorkspaceResponse, error)
+	UpdateWorkspace(ctx context.Context, workspaceID string, req workspace_dto.UpdateWorkspaceRequest) (*workspace_dto.WorkspaceResponse, error)
 	InviteMembers(ctx context.Context, userID, workspaceID string, req workspace_dto.InviteMembersRequest) error
 	RemoveMember(ctx context.Context, workspaceID, userID string) error
 	ListMembers(ctx context.Context, workspaceID string) ([]workspace_dto.MemberResponse, error)
@@ -252,6 +253,40 @@ func (h *WorkspaceHandler) ListMembers(c *fiber.Ctx) error {
 		Message:      "Workspace members retrieved successfully",
 		Successfully: true,
 		Data:         &res,
+	})
+}
+
+// UpdateWorkspace godoc
+// @Summary Update workspace name or employee range
+// @Tags Workspace
+// @Accept json
+// @Produce json
+// @Param id path string true "Workspace ID"
+// @Param request body workspace_dto.UpdateWorkspaceRequest true "Update Workspace Request"
+// @Success 200 {object} dto.Response[workspace_dto.WorkspaceResponse]
+// @Router /workspaces/{id} [patch]
+func (h *WorkspaceHandler) UpdateWorkspace(c *fiber.Ctx) error {
+	workspaceID := c.Params("id")
+
+	var req workspace_dto.UpdateWorkspaceRequest
+	if err := h.ParseBody(c, &req); err != nil {
+		return err
+	}
+
+	if err := h.ValidateStruct(c, req); err != nil {
+		return err
+	}
+
+	res, err := h.service.UpdateWorkspace(c.Context(), workspaceID, req)
+	if err != nil {
+		return h.HandleServiceError(c, err, "UpdateWorkspace: Failed")
+	}
+
+	return c.JSON(dto.Response[workspace_dto.WorkspaceResponse]{
+		Status:       "success",
+		Message:      "Workspace updated successfully",
+		Successfully: true,
+		Data:         res,
 	})
 }
 

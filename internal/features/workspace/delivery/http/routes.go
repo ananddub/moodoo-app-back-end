@@ -102,6 +102,21 @@ func SetupWorkspaceRoutes(api fiber.Router, handler *WorkspaceHandler, cfg *conf
 		handler.InviteMembers,
 	)
 
+	ws.Patch("/:id",
+		middleware.FgaCheck(middleware.FgaCheckConfig{
+			Client:      fgaClient,
+			Relation:    "admin",
+			ObjectType:  "workspace",
+			ParamName:   "id",
+			ParamSource: "param",
+		}),
+		middleware.InvalidateCache(middleware.InvalidateCacheConfig{
+			Redis:    redis,
+			Patterns: []string{"WS:DETAIL:{id}", "WS:LIST:{user_id}"},
+		}),
+		handler.UpdateWorkspace,
+	)
+
 	ws.Delete("/:id/members/:userId",
 		middleware.FgaCheck(middleware.FgaCheckConfig{
 			Client:     fgaClient,

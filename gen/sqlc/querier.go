@@ -99,6 +99,7 @@ type Querier interface {
 	UpdateUserProfile(ctx context.Context, arg UpdateUserProfileParams) (UpdateUserProfileRow, error)
 	UpdateWorkspace(ctx context.Context, arg UpdateWorkspaceParams) (UpdateWorkspaceRow, error)
 	UpdateWorkspaceCurrentSubscription(ctx context.Context, arg UpdateWorkspaceCurrentSubscriptionParams) (UpdateWorkspaceCurrentSubscriptionRow, error)
+	UpdateWorkspaceDetails(ctx context.Context, arg UpdateWorkspaceDetailsParams) (UpdateWorkspaceDetailsRow, error)
 	UpdateWorkspaceMaxUsers(ctx context.Context, arg UpdateWorkspaceMaxUsersParams) error
 }
 

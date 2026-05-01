@@ -188,21 +188,22 @@ func (q *Queries) GetPendingInvitations(ctx context.Context, userID pgtype.UUID)
 }
 
 const getWorkspaceByID = `-- name: GetWorkspaceByID :one
-SELECT id, name, slug, description, logo_url, max_users, is_active, created_at, updated_at
+SELECT id, name, slug, description, logo_url, max_users, employee_range, is_active, created_at, updated_at
 FROM workspaces
 WHERE id = $1 AND is_active = true
 `
 
 type GetWorkspaceByIDRow struct {
-	ID          pgtype.UUID        `json:"id"`
-	Name        string             `json:"name"`
-	Slug        string             `json:"slug"`
-	Description pgtype.Text        `json:"description"`
-	LogoUrl     pgtype.Text        `json:"logo_url"`
-	MaxUsers    pgtype.Int4        `json:"max_users"`
-	IsActive    pgtype.Bool        `json:"is_active"`
-	CreatedAt   pgtype.Timestamptz `json:"created_at"`
-	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
+	ID            pgtype.UUID        `json:"id"`
+	Name          string             `json:"name"`
+	Slug          string             `json:"slug"`
+	Description   pgtype.Text        `json:"description"`
+	LogoUrl       pgtype.Text        `json:"logo_url"`
+	MaxUsers      pgtype.Int4        `json:"max_users"`
+	EmployeeRange pgtype.Text        `json:"employee_range"`
+	IsActive      pgtype.Bool        `json:"is_active"`
+	CreatedAt     pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt     pgtype.Timestamptz `json:"updated_at"`
 }
 
 func (q *Queries) GetWorkspaceByID(ctx context.Context, id pgtype.UUID) (GetWorkspaceByIDRow, error) {
@@ -215,6 +216,7 @@ func (q *Queries) GetWorkspaceByID(ctx context.Context, id pgtype.UUID) (GetWork
 		&i.Description,
 		&i.LogoUrl,
 		&i.MaxUsers,
+		&i.EmployeeRange,
 		&i.IsActive,
 		&i.CreatedAt,
 		&i.UpdatedAt,
@@ -223,21 +225,22 @@ func (q *Queries) GetWorkspaceByID(ctx context.Context, id pgtype.UUID) (GetWork
 }
 
 const getWorkspaceBySlug = `-- name: GetWorkspaceBySlug :one
-SELECT id, name, slug, description, logo_url, max_users, is_active, created_at, updated_at
+SELECT id, name, slug, description, logo_url, max_users, employee_range, is_active, created_at, updated_at
 FROM workspaces
 WHERE slug = $1 AND is_active = true
 `
 
 type GetWorkspaceBySlugRow struct {
-	ID          pgtype.UUID        `json:"id"`
-	Name        string             `json:"name"`
-	Slug        string             `json:"slug"`
-	Description pgtype.Text        `json:"description"`
-	LogoUrl     pgtype.Text        `json:"logo_url"`
-	MaxUsers    pgtype.Int4        `json:"max_users"`
-	IsActive    pgtype.Bool        `json:"is_active"`
-	CreatedAt   pgtype.Timestamptz `json:"created_at"`
-	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
+	ID            pgtype.UUID        `json:"id"`
+	Name          string             `json:"name"`
+	Slug          string             `json:"slug"`
+	Description   pgtype.Text        `json:"description"`
+	LogoUrl       pgtype.Text        `json:"logo_url"`
+	MaxUsers      pgtype.Int4        `json:"max_users"`
+	EmployeeRange pgtype.Text        `json:"employee_range"`
+	IsActive      pgtype.Bool        `json:"is_active"`
+	CreatedAt     pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt     pgtype.Timestamptz `json:"updated_at"`
 }
 
 func (q *Queries) GetWorkspaceBySlug(ctx context.Context, slug string) (GetWorkspaceBySlugRow, error) {
@@ -250,6 +253,7 @@ func (q *Queries) GetWorkspaceBySlug(ctx context.Context, slug string) (GetWorks
 		&i.Description,
 		&i.LogoUrl,
 		&i.MaxUsers,
+		&i.EmployeeRange,
 		&i.IsActive,
 		&i.CreatedAt,
 		&i.UpdatedAt,
@@ -552,6 +556,47 @@ func (q *Queries) UpdateWorkspaceCurrentSubscription(ctx context.Context, arg Up
 		&i.MaxUsers,
 		&i.IsActive,
 		&i.CurrentSubscriptionID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const updateWorkspaceDetails = `-- name: UpdateWorkspaceDetails :one
+UPDATE workspaces
+SET
+    name = CASE WHEN $2::text != '' THEN $2::text ELSE name END,
+    employee_range = CASE WHEN $3::text != '' THEN $3::text ELSE employee_range END,
+    updated_at = NOW()
+WHERE id = $1
+RETURNING id, name, slug, employee_range, is_active, created_at, updated_at
+`
+
+type UpdateWorkspaceDetailsParams struct {
+	ID      pgtype.UUID `json:"id"`
+	Column2 string      `json:"column_2"`
+	Column3 string      `json:"column_3"`
+}
+
+type UpdateWorkspaceDetailsRow struct {
+	ID            pgtype.UUID        `json:"id"`
+	Name          string             `json:"name"`
+	Slug          string             `json:"slug"`
+	EmployeeRange pgtype.Text        `json:"employee_range"`
+	IsActive      pgtype.Bool        `json:"is_active"`
+	CreatedAt     pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt     pgtype.Timestamptz `json:"updated_at"`
+}
+
+func (q *Queries) UpdateWorkspaceDetails(ctx context.Context, arg UpdateWorkspaceDetailsParams) (UpdateWorkspaceDetailsRow, error) {
+	row := q.db.QueryRow(ctx, updateWorkspaceDetails, arg.ID, arg.Column2, arg.Column3)
+	var i UpdateWorkspaceDetailsRow
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Slug,
+		&i.EmployeeRange,
+		&i.IsActive,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)

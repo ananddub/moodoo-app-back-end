@@ -4,12 +4,12 @@ VALUES ($1, $2, $3, $4, $5)
 RETURNING id, name, slug, description, logo_url, max_users, is_active, created_at, updated_at;
 
 -- name: GetWorkspaceByID :one
-SELECT id, name, slug, description, logo_url, max_users, is_active, created_at, updated_at
+SELECT id, name, slug, description, logo_url, max_users, employee_range, is_active, created_at, updated_at
 FROM workspaces
 WHERE id = $1 AND is_active = true;
 
 -- name: GetWorkspaceBySlug :one
-SELECT id, name, slug, description, logo_url, max_users, is_active, created_at, updated_at
+SELECT id, name, slug, description, logo_url, max_users, employee_range, is_active, created_at, updated_at
 FROM workspaces
 WHERE slug = $1 AND is_active = true;
 
@@ -85,6 +85,15 @@ UPDATE workspaces
 SET current_subscription_id = $2, updated_at = NOW()
 WHERE id = $1
 RETURNING id, name, slug, description, logo_url, max_users, is_active, current_subscription_id, created_at, updated_at;
+
+-- name: UpdateWorkspaceDetails :one
+UPDATE workspaces
+SET
+    name = CASE WHEN $2::text != '' THEN $2::text ELSE name END,
+    employee_range = CASE WHEN $3::text != '' THEN $3::text ELSE employee_range END,
+    updated_at = NOW()
+WHERE id = $1
+RETURNING id, name, slug, employee_range, is_active, created_at, updated_at;
 
 -- name: UpdateWorkspaceMaxUsers :exec
 UPDATE workspaces
