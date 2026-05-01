@@ -7,19 +7,23 @@ export PGPASSWORD=$(DB_PASSWORD)
 # Database URL
 DB_URL := postgres://$(DB_USER):$(DB_PASSWORD)@$(DB_HOST):$(DB_PORT)/$(DB_NAME)?sslmode=$(DB_SSL_MODE)
 
-# Migration commands
+# Migration commands (uses goose env vars — works across goose v3.26+ and v3.27+)
+export GOOSE_DRIVER=postgres
+export GOOSE_DBSTRING=$(DB_URL)
+export GOOSE_MIGRATION_DIR=sql/migrations
+
 migrate-up:
-	goose -dir sql/migrations postgres "$(DB_URL)" up
+	goose up
 
 migrate-down:
-	goose -dir sql/migrations postgres "$(DB_URL)" down
+	goose down
 
 migrate-status:
-	goose -dir sql/migrations postgres "$(DB_URL)" status
+	goose status
 
 migrate-create:
 	@read -p "Migration name: " name; \
-	goose -dir sql/migrations create $$name sql
+	goose create $$name sql
 
 # Reset user data only (cascades to JWTokens, workspace_members, resources)
 reset-users:
