@@ -44,3 +44,12 @@ DELETE FROM notifications WHERE id = $1 AND user_id = $2;
 INSERT INTO notifications (user_id, actor_user_id, type, title, message, metadata)
 VALUES ($1, $2, $3, $4, $5, $6)
 RETURNING *;
+
+-- name: BroadcastNotification :execrows
+INSERT INTO notifications (user_id, actor_user_id, type, title, message)
+SELECT wm.user_id, $1, 'info', $2, $3
+FROM workspace_members wm
+WHERE wm.workspace_id = $4
+  AND wm.is_accepted = true
+  AND wm.is_active = true
+  AND wm.is_deleted = false;

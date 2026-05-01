@@ -15,6 +15,7 @@ type NotificationsRepository interface {
 	MarkRead(ctx context.Context, id, userID uuid.UUID) (sqlc.MarkNotificationReadRow, error)
 	MarkAllRead(ctx context.Context, userID uuid.UUID) (int32, error)
 	Delete(ctx context.Context, id, userID uuid.UUID) error
+	Broadcast(ctx context.Context, actorID uuid.UUID, workspaceID pgtype.UUID, title, message string) (int64, error)
 }
 
 type notificationsRepository struct {
@@ -51,5 +52,14 @@ func (r *notificationsRepository) Delete(ctx context.Context, id, userID uuid.UU
 	return r.queries.DeleteNotification(ctx, sqlc.DeleteNotificationParams{
 		ID:     pgtype.UUID{Bytes: id, Valid: true},
 		UserID: pgtype.UUID{Bytes: userID, Valid: true},
+	})
+}
+
+func (r *notificationsRepository) Broadcast(ctx context.Context, actorID uuid.UUID, workspaceID pgtype.UUID, title, message string) (int64, error) {
+	return r.queries.BroadcastNotification(ctx, sqlc.BroadcastNotificationParams{
+		ActorUserID: pgtype.UUID{Bytes: actorID, Valid: true},
+		WorkspaceID: workspaceID,
+		Title:       title,
+		Message:     message,
 	})
 }

@@ -109,6 +109,45 @@ func (h *NotificationsHandler) MarkAllNotificationsRead(c *fiber.Ctx) error {
 	})
 }
 
+// BroadcastNotification sends a message to all active workspace members (admin only).
+// @Summary Broadcast notification to workspace
+// @Tags notifications
+// @Accept json
+// @Produce json
+// @Param workspace_id path string true "Workspace ID"
+// @Param request body notifications_dto.BroadcastRequest true "Broadcast Request"
+// @Success 200 {object} dto.Response[dto.Empty]
+// @Router /workspaces/{workspace_id}/notifications/broadcast [post]
+func (h *NotificationsHandler) BroadcastNotification(c *fiber.Ctx) error {
+	userID, err := h.GetUserID(c)
+	if err != nil {
+		return err
+	}
+
+	workspaceID := c.Params("workspace_id")
+	if workspaceID == "" {
+		return h.SendError(c, errs.NewBadRequestError("workspace_id is required", false, nil, nil, nil))
+	}
+
+	var req notifications_dto.BroadcastRequest
+	if err := h.ParseBody(c, &req); err != nil {
+		return err
+	}
+	if err := h.ValidateStruct(c, req); err != nil {
+		return err
+	}
+
+	if err := h.service.Broadcast(c.Context(), userID, workspaceID, req.Message); err != nil {
+		return h.HandleServiceError(c, err, "failed to broadcast notification")
+	}
+
+	return c.JSON(dto.Response[dto.Empty]{
+		Status:       "success",
+		Message:      "notification sent to all members",
+		Successfully: true,
+	})
+}
+
 // DeleteNotification permanently deletes a notification.
 // @Summary Delete notification
 // @Tags notifications

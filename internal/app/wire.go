@@ -39,6 +39,6 @@ func Wire(app *fiber.App, deps *Dependencies, cfg *config.Config) {
 	payment_http.SetupPaymentRoutes(api, paymentHandler, cfg, deps.Redis)
 	plan_http.SetupPlanRoutes(api, planHandler, cfg)
 	support_http.SetupSupportRoutes(api, supportHandler, cfg)
-	notifications_http.SetupNotificationsRoutes(api, notificationsHandler, cfg)
+	notifications_http.SetupNotificationsRoutes(api, notificationsHandler, cfg, deps.OpenFGA)
 	reflections_http.SetupReflectionsRoutes(api, reflectionsHandler, cfg)
 }

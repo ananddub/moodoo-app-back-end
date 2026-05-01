@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"time"
 
 	notifications_dto "moodo/internal/features/notifications/dto"
@@ -20,6 +21,7 @@ type NotificationsService interface {
 	MarkRead(ctx context.Context, id, userID uuid.UUID) (*notifications_dto.MarkReadResponse, error)
 	MarkAllRead(ctx context.Context, userID uuid.UUID) (*notifications_dto.MarkAllReadResponse, error)
 	Delete(ctx context.Context, id, userID uuid.UUID) error
+	Broadcast(ctx context.Context, actorID uuid.UUID, workspaceID, message string) error
 }
 
 type notificationsService struct {
@@ -90,6 +92,26 @@ func (s *notificationsService) Delete(ctx context.Context, id, userID uuid.UUID)
 	}
 
 	return s.repo.Delete(ctx, id, userID)
+}
+
+func (s *notificationsService) Broadcast(ctx context.Context, actorID uuid.UUID, workspaceID, message string) error {
+	wsUUID, err := uuid.Parse(workspaceID)
+	if err != nil {
+		return errs.NewBadRequestError("invalid workspace id", false, nil, nil, nil)
+	}
+
+	count, err := s.repo.Broadcast(ctx, actorID,
+		pgtype.UUID{Bytes: wsUUID, Valid: true},
+		"Message from your admin",
+		message,
+	)
+	if err != nil {
+		return fmt.Errorf("broadcast failed: %w", err)
+	}
+	if count == 0 {
+		return errs.NewBadRequestError("no active members in this workspace", false, nil, nil, nil)
+	}
+	return nil
 }
 
 func buildNotificationResponse(

@@ -31,3 +31,7 @@ type MarkReadResponse struct {
 type MarkAllReadResponse struct {
 	UpdatedCount int32 `json:"updated_count"`
 }
+
+type BroadcastRequest struct {
+	Message string `json:"message" validate:"required,min=1,max=500"`
+}

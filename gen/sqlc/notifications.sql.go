@@ -11,6 +11,36 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const broadcastNotification = `-- name: BroadcastNotification :execrows
+INSERT INTO notifications (user_id, actor_user_id, type, title, message)
+SELECT wm.user_id, $1, 'info', $2, $3
+FROM workspace_members wm
+WHERE wm.workspace_id = $4
+  AND wm.is_accepted = true
+  AND wm.is_active = true
+  AND wm.is_deleted = false
+`
+
+type BroadcastNotificationParams struct {
+	ActorUserID pgtype.UUID `json:"actor_user_id"`
+	Title       string      `json:"title"`
+	Message     string      `json:"message"`
+	WorkspaceID pgtype.UUID `json:"workspace_id"`
+}
+
+func (q *Queries) BroadcastNotification(ctx context.Context, arg BroadcastNotificationParams) (int64, error) {
+	result, err := q.db.Exec(ctx, broadcastNotification,
+		arg.ActorUserID,
+		arg.Title,
+		arg.Message,
+		arg.WorkspaceID,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const createNotification = `-- name: CreateNotification :one
 INSERT INTO notifications (user_id, actor_user_id, type, title, message, metadata)
 VALUES ($1, $2, $3, $4, $5, $6)

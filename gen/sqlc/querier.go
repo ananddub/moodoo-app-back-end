@@ -13,6 +13,7 @@ import (
 type Querier interface {
 	AcceptWorkspaceInvitation(ctx context.Context, arg AcceptWorkspaceInvitationParams) (AcceptWorkspaceInvitationRow, error)
 	AddWorkspaceMember(ctx context.Context, arg AddWorkspaceMemberParams) (AddWorkspaceMemberRow, error)
+	BroadcastNotification(ctx context.Context, arg BroadcastNotificationParams) (int64, error)
 	CapturePayment(ctx context.Context, arg CapturePaymentParams) (RazorpayPayment, error)
 	CheckSlugExists(ctx context.Context, slug string) (bool, error)
 	CountUserCheckins(ctx context.Context, arg CountUserCheckinsParams) (int64, error)
