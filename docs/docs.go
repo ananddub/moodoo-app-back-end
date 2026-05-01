@@ -1090,6 +1090,35 @@ const docTemplate = `{
                 }
             }
         },
+        "/resources/{id}/view": {
+            "post": {
+                "description": "Records that the authenticated user viewed a resource (for consumed_count stats)",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "resources"
+                ],
+                "summary": "Log a resource view",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Resource ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/moodo_internal_api_dto.Response-moodo_internal_api_dto_Empty"
+                        }
+                    }
+                }
+            }
+        },
         "/subscriptions": {
             "post": {
                 "description": "Create a new subscription for the authenticated user",
@@ -1380,6 +1409,93 @@ const docTemplate = `{
                 }
             }
         },
+        "/subscriptions/{id}/invoice": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "subscriptions"
+                ],
+                "summary": "Get a short-lived invoice download URL for a subscription",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Subscription ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/moodo_internal_api_dto.Response-moodo_internal_features_subscription_dto_InvoiceResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "type": "object"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "type": "object"
+                        }
+                    }
+                }
+            }
+        },
+        "/subscriptions/{id}/invoice/download": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "subscriptions"
+                ],
+                "summary": "Download invoice data via a pre-signed token (no Bearer auth required)",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "Subscription ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Short-lived invoice token",
+                        "name": "token",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/moodo_internal_api_dto.Response-moodo_internal_features_subscription_dto_InvoiceReceiptResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "type": "object"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "type": "object"
+                        }
+                    }
+                }
+            }
+        },
         "/subscriptions/{id}/status": {
             "get": {
                 "description": "Retrieve just the status and whether the payment is verified for a subscription",
@@ -1635,6 +1751,138 @@ const docTemplate = `{
                 }
             }
         },
+        "/users/me/reflections": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Reflections"
+                ],
+                "summary": "List my reflections",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Workspace ID",
+                        "name": "workspace_id",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Limit (default 20, max 50)",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Offset (default 0)",
+                        "name": "offset",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Search query",
+                        "name": "q",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/moodo_internal_api_dto.Response-moodo_internal_features_reflections_dto_ListReflectionsResponse"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Reflections"
+                ],
+                "summary": "Create a reflection",
+                "parameters": [
+                    {
+                        "description": "Reflection Request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/moodo_internal_features_reflections_dto.CreateReflectionRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/moodo_internal_api_dto.Response-moodo_internal_features_reflections_dto_ReflectionResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/users/me/reflections/{id}": {
+            "delete": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Reflections"
+                ],
+                "summary": "Delete a reflection",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Reflection ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/moodo_internal_api_dto.Response-moodo_internal_api_dto_Empty"
+                        }
+                    }
+                }
+            }
+        },
+        "/users/me/stats": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Profile"
+                ],
+                "summary": "Get my resource stats",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Workspace ID (omit for all workspaces)",
+                        "name": "workspace_id",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/moodo_internal_api_dto.Response-moodo_internal_features_users_dto_UserStatsResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/workspaces": {
             "get": {
                 "produces": [
@@ -1720,6 +1968,44 @@ const docTemplate = `{
                         "name": "id",
                         "in": "path",
                         "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/moodo_internal_api_dto.Response-moodo_internal_features_workspace_dto_WorkspaceResponse"
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Workspace"
+                ],
+                "summary": "Update workspace name or employee range",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Workspace ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Update Workspace Request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/moodo_internal_features_workspace_dto.UpdateWorkspaceRequest"
+                        }
                     }
                 ],
                 "responses": {
@@ -1935,7 +2221,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/workspaces/{id}/mood/analysis/monthly": {
+        "/workspaces/{id}/mood/analysis": {
             "get": {
                 "produces": [
                     "application/json"
@@ -1943,7 +2229,7 @@ const docTemplate = `{
                 "tags": [
                     "Mood"
                 ],
-                "summary": "Get monthly mood analysis for workspace",
+                "summary": "Get mood analysis for workspace with flexible time range",
                 "parameters": [
                     {
                         "type": "string",
@@ -1951,34 +2237,12 @@ const docTemplate = `{
                         "name": "id",
                         "in": "path",
                         "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/moodo_internal_api_dto.Response-moodo_internal_features_mood_dto_MoodAnalysis"
-                        }
-                    }
-                }
-            }
-        },
-        "/workspaces/{id}/mood/analysis/weekly": {
-            "get": {
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Mood"
-                ],
-                "summary": "Get weekly mood analysis for workspace",
-                "parameters": [
+                    },
                     {
-                        "type": "string",
-                        "description": "Workspace ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
+                        "type": "integer",
+                        "description": "Number of days to look back (0 or omit = all time, 7 = last 7 days, 30 = last 30 days)",
+                        "name": "days",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -2020,6 +2284,80 @@ const docTemplate = `{
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/moodo_internal_api_dto.Response-array_moodo_internal_features_mood_dto_MoodResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/workspaces/{id}/mood/me/analysis": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Mood"
+                ],
+                "summary": "Get personal mood analysis for the current user",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Workspace ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Number of days to look back (0 or omit = all time, 7 = last 7 days, 30 = last 30 days)",
+                        "name": "days",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/moodo_internal_api_dto.Response-moodo_internal_features_mood_dto_MoodAnalysis"
+                        }
+                    }
+                }
+            }
+        },
+        "/workspaces/{workspace_id}/notifications/broadcast": {
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "notifications"
+                ],
+                "summary": "Broadcast notification to workspace",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Workspace ID",
+                        "name": "workspace_id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Broadcast Request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/moodo_internal_features_notifications_dto.BroadcastRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/moodo_internal_api_dto.Response-moodo_internal_api_dto_Empty"
                         }
                     }
                 }
@@ -2343,11 +2681,83 @@ const docTemplate = `{
                 }
             }
         },
+        "moodo_internal_api_dto.Response-moodo_internal_features_reflections_dto_ListReflectionsResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/moodo_internal_features_reflections_dto.ListReflectionsResponse"
+                },
+                "error": {},
+                "message": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "successfully": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "moodo_internal_api_dto.Response-moodo_internal_features_reflections_dto_ReflectionResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/moodo_internal_features_reflections_dto.ReflectionResponse"
+                },
+                "error": {},
+                "message": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "successfully": {
+                    "type": "boolean"
+                }
+            }
+        },
         "moodo_internal_api_dto.Response-moodo_internal_features_resource_dto_ResourceResponse": {
             "type": "object",
             "properties": {
                 "data": {
                     "$ref": "#/definitions/moodo_internal_features_resource_dto.ResourceResponse"
+                },
+                "error": {},
+                "message": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "successfully": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "moodo_internal_api_dto.Response-moodo_internal_features_subscription_dto_InvoiceReceiptResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/moodo_internal_features_subscription_dto.InvoiceReceiptResponse"
+                },
+                "error": {},
+                "message": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "successfully": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "moodo_internal_api_dto.Response-moodo_internal_features_subscription_dto_InvoiceResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/moodo_internal_features_subscription_dto.InvoiceResponse"
                 },
                 "error": {},
                 "message": {
@@ -2492,6 +2902,24 @@ const docTemplate = `{
             "properties": {
                 "data": {
                     "$ref": "#/definitions/moodo_internal_features_users_dto.UploadURLResponse"
+                },
+                "error": {},
+                "message": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "successfully": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "moodo_internal_api_dto.Response-moodo_internal_features_users_dto_UserStatsResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/moodo_internal_features_users_dto.UserStatsResponse"
                 },
                 "error": {},
                 "message": {
@@ -2704,6 +3132,26 @@ const docTemplate = `{
                 }
             }
         },
+        "moodo_internal_features_mood_dto.DailyBreakdownEntry": {
+            "type": "object",
+            "properties": {
+                "average_x": {
+                    "type": "number"
+                },
+                "average_y": {
+                    "type": "number"
+                },
+                "date": {
+                    "type": "string"
+                },
+                "day": {
+                    "type": "string"
+                },
+                "entry_count": {
+                    "type": "integer"
+                }
+            }
+        },
         "moodo_internal_features_mood_dto.MoodAnalysis": {
             "type": "object",
             "properties": {
@@ -2712,6 +3160,12 @@ const docTemplate = `{
                 },
                 "average_y": {
                     "type": "number"
+                },
+                "daily_breakdown": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/moodo_internal_features_mood_dto.DailyBreakdownEntry"
+                    }
                 },
                 "distribution": {
                     "type": "object",
@@ -2787,6 +3241,19 @@ const docTemplate = `{
                     "type": "integer",
                     "maximum": 10,
                     "minimum": 0
+                }
+            }
+        },
+        "moodo_internal_features_notifications_dto.BroadcastRequest": {
+            "type": "object",
+            "required": [
+                "message"
+            ],
+            "properties": {
+                "message": {
+                    "type": "string",
+                    "maxLength": 500,
+                    "minLength": 1
                 }
             }
         },
@@ -2934,6 +3401,74 @@ const docTemplate = `{
                 }
             }
         },
+        "moodo_internal_features_reflections_dto.CreateReflectionRequest": {
+            "type": "object",
+            "required": [
+                "body",
+                "workspace_id"
+            ],
+            "properties": {
+                "body": {
+                    "type": "string",
+                    "maxLength": 1000,
+                    "minLength": 1
+                },
+                "workspace_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "moodo_internal_features_reflections_dto.ListReflectionsResponse": {
+            "type": "object",
+            "properties": {
+                "has_more": {
+                    "type": "boolean"
+                },
+                "reflections": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/moodo_internal_features_reflections_dto.ReflectionResponse"
+                    }
+                },
+                "total": {
+                    "type": "integer"
+                }
+            }
+        },
+        "moodo_internal_features_reflections_dto.MoodSnapshot": {
+            "type": "object",
+            "properties": {
+                "mood_name": {
+                    "type": "string"
+                },
+                "x": {
+                    "type": "integer"
+                },
+                "y": {
+                    "type": "integer"
+                }
+            }
+        },
+        "moodo_internal_features_reflections_dto.ReflectionResponse": {
+            "type": "object",
+            "properties": {
+                "body": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "mood_snapshot": {
+                    "$ref": "#/definitions/moodo_internal_features_reflections_dto.MoodSnapshot"
+                },
+                "workspace_id": {
+                    "type": "string"
+                }
+            }
+        },
         "moodo_internal_features_resource_dto.CreateResourceRequest": {
             "type": "object",
             "required": [
@@ -3024,6 +3559,46 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "workspace_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "moodo_internal_features_subscription_dto.InvoiceReceiptResponse": {
+            "type": "object",
+            "properties": {
+                "amount_paise": {
+                    "type": "integer"
+                },
+                "currency": {
+                    "type": "string"
+                },
+                "paid_at": {
+                    "type": "string"
+                },
+                "plan_name": {
+                    "type": "string"
+                },
+                "rzp_payment_id": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "subscription_id": {
+                    "type": "integer"
+                }
+            }
+        },
+        "moodo_internal_features_subscription_dto.InvoiceResponse": {
+            "type": "object",
+            "properties": {
+                "expires_in": {
+                    "type": "integer"
+                },
+                "filename": {
+                    "type": "string"
+                },
+                "url": {
                     "type": "string"
                 }
             }
@@ -3427,6 +4002,20 @@ const docTemplate = `{
                 }
             }
         },
+        "moodo_internal_features_users_dto.UserStatsResponse": {
+            "type": "object",
+            "properties": {
+                "checkin_count": {
+                    "type": "integer"
+                },
+                "consumed_resource_count": {
+                    "type": "integer"
+                },
+                "shared_resource_count": {
+                    "type": "integer"
+                }
+            }
+        },
         "moodo_internal_features_workspace_dto.CreateWorkspaceRequest": {
             "type": "object",
             "required": [
@@ -3519,6 +4108,19 @@ const docTemplate = `{
                 }
             }
         },
+        "moodo_internal_features_workspace_dto.UpdateWorkspaceRequest": {
+            "type": "object",
+            "properties": {
+                "employee_range": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string",
+                    "maxLength": 100,
+                    "minLength": 1
+                }
+            }
+        },
         "moodo_internal_features_workspace_dto.WorkspaceResponse": {
             "type": "object",
             "properties": {
@@ -3526,6 +4128,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "description": {
+                    "type": "string"
+                },
+                "employee_range": {
                     "type": "string"
                 },
                 "id": {
@@ -3541,7 +4146,6 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "role": {
-                    "description": "\"admin\" or \"member\"",
                     "type": "string"
                 },
                 "slug": {

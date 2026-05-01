@@ -211,10 +211,58 @@ definitions:
       successfully:
         type: boolean
     type: object
+  moodo_internal_api_dto.Response-moodo_internal_features_reflections_dto_ListReflectionsResponse:
+    properties:
+      data:
+        $ref: '#/definitions/moodo_internal_features_reflections_dto.ListReflectionsResponse'
+      error: {}
+      message:
+        type: string
+      status:
+        type: string
+      successfully:
+        type: boolean
+    type: object
+  moodo_internal_api_dto.Response-moodo_internal_features_reflections_dto_ReflectionResponse:
+    properties:
+      data:
+        $ref: '#/definitions/moodo_internal_features_reflections_dto.ReflectionResponse'
+      error: {}
+      message:
+        type: string
+      status:
+        type: string
+      successfully:
+        type: boolean
+    type: object
   moodo_internal_api_dto.Response-moodo_internal_features_resource_dto_ResourceResponse:
     properties:
       data:
         $ref: '#/definitions/moodo_internal_features_resource_dto.ResourceResponse'
+      error: {}
+      message:
+        type: string
+      status:
+        type: string
+      successfully:
+        type: boolean
+    type: object
+  moodo_internal_api_dto.Response-moodo_internal_features_subscription_dto_InvoiceReceiptResponse:
+    properties:
+      data:
+        $ref: '#/definitions/moodo_internal_features_subscription_dto.InvoiceReceiptResponse'
+      error: {}
+      message:
+        type: string
+      status:
+        type: string
+      successfully:
+        type: boolean
+    type: object
+  moodo_internal_api_dto.Response-moodo_internal_features_subscription_dto_InvoiceResponse:
+    properties:
+      data:
+        $ref: '#/definitions/moodo_internal_features_subscription_dto.InvoiceResponse'
       error: {}
       message:
         type: string
@@ -311,6 +359,18 @@ definitions:
     properties:
       data:
         $ref: '#/definitions/moodo_internal_features_users_dto.UploadURLResponse'
+      error: {}
+      message:
+        type: string
+      status:
+        type: string
+      successfully:
+        type: boolean
+    type: object
+  moodo_internal_api_dto.Response-moodo_internal_features_users_dto_UserStatsResponse:
+    properties:
+      data:
+        $ref: '#/definitions/moodo_internal_features_users_dto.UserStatsResponse'
       error: {}
       message:
         type: string
@@ -453,12 +513,29 @@ definitions:
     - email
     - otp
     type: object
+  moodo_internal_features_mood_dto.DailyBreakdownEntry:
+    properties:
+      average_x:
+        type: number
+      average_y:
+        type: number
+      date:
+        type: string
+      day:
+        type: string
+      entry_count:
+        type: integer
+    type: object
   moodo_internal_features_mood_dto.MoodAnalysis:
     properties:
       average_x:
         type: number
       average_y:
         type: number
+      daily_breakdown:
+        items:
+          $ref: '#/definitions/moodo_internal_features_mood_dto.DailyBreakdownEntry'
+        type: array
       distribution:
         additionalProperties:
           type: integer
@@ -510,6 +587,15 @@ definitions:
         maximum: 10
         minimum: 0
         type: integer
+    type: object
+  moodo_internal_features_notifications_dto.BroadcastRequest:
+    properties:
+      message:
+        maxLength: 500
+        minLength: 1
+        type: string
+    required:
+    - message
     type: object
   moodo_internal_features_notifications_dto.MarkAllReadResponse:
     properties:
@@ -607,6 +693,51 @@ definitions:
     - billing_cycle
     - name
     type: object
+  moodo_internal_features_reflections_dto.CreateReflectionRequest:
+    properties:
+      body:
+        maxLength: 1000
+        minLength: 1
+        type: string
+      workspace_id:
+        type: string
+    required:
+    - body
+    - workspace_id
+    type: object
+  moodo_internal_features_reflections_dto.ListReflectionsResponse:
+    properties:
+      has_more:
+        type: boolean
+      reflections:
+        items:
+          $ref: '#/definitions/moodo_internal_features_reflections_dto.ReflectionResponse'
+        type: array
+      total:
+        type: integer
+    type: object
+  moodo_internal_features_reflections_dto.MoodSnapshot:
+    properties:
+      mood_name:
+        type: string
+      x:
+        type: integer
+      "y":
+        type: integer
+    type: object
+  moodo_internal_features_reflections_dto.ReflectionResponse:
+    properties:
+      body:
+        type: string
+      created_at:
+        type: string
+      id:
+        type: string
+      mood_snapshot:
+        $ref: '#/definitions/moodo_internal_features_reflections_dto.MoodSnapshot'
+      workspace_id:
+        type: string
+    type: object
   moodo_internal_features_resource_dto.CreateResourceRequest:
     properties:
       description:
@@ -669,6 +800,32 @@ definitions:
     - max_users
     - plan_id
     - workspace_id
+    type: object
+  moodo_internal_features_subscription_dto.InvoiceReceiptResponse:
+    properties:
+      amount_paise:
+        type: integer
+      currency:
+        type: string
+      paid_at:
+        type: string
+      plan_name:
+        type: string
+      rzp_payment_id:
+        type: string
+      status:
+        type: string
+      subscription_id:
+        type: integer
+    type: object
+  moodo_internal_features_subscription_dto.InvoiceResponse:
+    properties:
+      expires_in:
+        type: integer
+      filename:
+        type: string
+      url:
+        type: string
     type: object
   moodo_internal_features_subscription_dto.SubscriptionResponse:
     properties:
@@ -934,6 +1091,15 @@ definitions:
       upload_url:
         type: string
     type: object
+  moodo_internal_features_users_dto.UserStatsResponse:
+    properties:
+      checkin_count:
+        type: integer
+      consumed_resource_count:
+        type: integer
+      shared_resource_count:
+        type: integer
+    type: object
   moodo_internal_features_workspace_dto.CreateWorkspaceRequest:
     properties:
       description:
@@ -998,11 +1164,22 @@ definitions:
         description: '"accepted", "pending", "rejected"'
         type: string
     type: object
+  moodo_internal_features_workspace_dto.UpdateWorkspaceRequest:
+    properties:
+      employee_range:
+        type: string
+      name:
+        maxLength: 100
+        minLength: 1
+        type: string
+    type: object
   moodo_internal_features_workspace_dto.WorkspaceResponse:
     properties:
       created_at:
         type: string
       description:
+        type: string
+      employee_range:
         type: string
       id:
         type: string
@@ -1013,7 +1190,6 @@ definitions:
       name:
         type: string
       role:
-        description: '"admin" or "member"'
         type: string
       slug:
         type: string
@@ -1741,6 +1917,26 @@ paths:
       summary: Update a resource
       tags:
       - resources
+  /resources/{id}/view:
+    post:
+      description: Records that the authenticated user viewed a resource (for consumed_count
+        stats)
+      parameters:
+      - description: Resource ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/moodo_internal_api_dto.Response-moodo_internal_api_dto_Empty'
+      summary: Log a resource view
+      tags:
+      - resources
   /subscriptions:
     post:
       consumes:
@@ -1878,6 +2074,63 @@ paths:
           schema:
             type: object
       summary: Get subscription with plan details
+      tags:
+      - subscriptions
+  /subscriptions/{id}/invoice:
+    get:
+      parameters:
+      - description: Subscription ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/moodo_internal_api_dto.Response-moodo_internal_features_subscription_dto_InvoiceResponse'
+        "403":
+          description: Forbidden
+          schema:
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            type: object
+      summary: Get a short-lived invoice download URL for a subscription
+      tags:
+      - subscriptions
+  /subscriptions/{id}/invoice/download:
+    get:
+      parameters:
+      - description: Subscription ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Short-lived invoice token
+        in: query
+        name: token
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/moodo_internal_api_dto.Response-moodo_internal_features_subscription_dto_InvoiceReceiptResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            type: object
+      summary: Download invoice data via a pre-signed token (no Bearer auth required)
       tags:
       - subscriptions
   /subscriptions/{id}/status:
@@ -2099,6 +2352,91 @@ paths:
       summary: Reply to support ticket
       tags:
       - support
+  /users/me/reflections:
+    get:
+      parameters:
+      - description: Workspace ID
+        in: query
+        name: workspace_id
+        required: true
+        type: string
+      - description: Limit (default 20, max 50)
+        in: query
+        name: limit
+        type: integer
+      - description: Offset (default 0)
+        in: query
+        name: offset
+        type: integer
+      - description: Search query
+        in: query
+        name: q
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/moodo_internal_api_dto.Response-moodo_internal_features_reflections_dto_ListReflectionsResponse'
+      summary: List my reflections
+      tags:
+      - Reflections
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Reflection Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/moodo_internal_features_reflections_dto.CreateReflectionRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/moodo_internal_api_dto.Response-moodo_internal_features_reflections_dto_ReflectionResponse'
+      summary: Create a reflection
+      tags:
+      - Reflections
+  /users/me/reflections/{id}:
+    delete:
+      parameters:
+      - description: Reflection ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/moodo_internal_api_dto.Response-moodo_internal_api_dto_Empty'
+      summary: Delete a reflection
+      tags:
+      - Reflections
+  /users/me/stats:
+    get:
+      parameters:
+      - description: Workspace ID (omit for all workspaces)
+        in: query
+        name: workspace_id
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/moodo_internal_api_dto.Response-moodo_internal_features_users_dto_UserStatsResponse'
+      summary: Get my resource stats
+      tags:
+      - Profile
   /workspaces:
     get:
       produces:
@@ -2147,6 +2485,31 @@ paths:
           schema:
             $ref: '#/definitions/moodo_internal_api_dto.Response-moodo_internal_features_workspace_dto_WorkspaceResponse'
       summary: Get workspace details
+      tags:
+      - Workspace
+    patch:
+      consumes:
+      - application/json
+      parameters:
+      - description: Workspace ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Update Workspace Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/moodo_internal_features_workspace_dto.UpdateWorkspaceRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/moodo_internal_api_dto.Response-moodo_internal_features_workspace_dto_WorkspaceResponse'
+      summary: Update workspace name or employee range
       tags:
       - Workspace
   /workspaces/{id}/invitations/accept:
@@ -2281,7 +2644,7 @@ paths:
       summary: Submit a mood entry
       tags:
       - Mood
-  /workspaces/{id}/mood/analysis/monthly:
+  /workspaces/{id}/mood/analysis:
     get:
       parameters:
       - description: Workspace ID
@@ -2289,6 +2652,11 @@ paths:
         name: id
         required: true
         type: string
+      - description: Number of days to look back (0 or omit = all time, 7 = last 7
+          days, 30 = last 30 days)
+        in: query
+        name: days
+        type: integer
       produces:
       - application/json
       responses:
@@ -2296,25 +2664,7 @@ paths:
           description: OK
           schema:
             $ref: '#/definitions/moodo_internal_api_dto.Response-moodo_internal_features_mood_dto_MoodAnalysis'
-      summary: Get monthly mood analysis for workspace
-      tags:
-      - Mood
-  /workspaces/{id}/mood/analysis/weekly:
-    get:
-      parameters:
-      - description: Workspace ID
-        in: path
-        name: id
-        required: true
-        type: string
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/moodo_internal_api_dto.Response-moodo_internal_features_mood_dto_MoodAnalysis'
-      summary: Get weekly mood analysis for workspace
+      summary: Get mood analysis for workspace with flexible time range
       tags:
       - Mood
   /workspaces/{id}/mood/me:
@@ -2339,6 +2689,55 @@ paths:
       summary: Get my mood history
       tags:
       - Mood
+  /workspaces/{id}/mood/me/analysis:
+    get:
+      parameters:
+      - description: Workspace ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Number of days to look back (0 or omit = all time, 7 = last 7
+          days, 30 = last 30 days)
+        in: query
+        name: days
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/moodo_internal_api_dto.Response-moodo_internal_features_mood_dto_MoodAnalysis'
+      summary: Get personal mood analysis for the current user
+      tags:
+      - Mood
+  /workspaces/{workspace_id}/notifications/broadcast:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Workspace ID
+        in: path
+        name: workspace_id
+        required: true
+        type: string
+      - description: Broadcast Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/moodo_internal_features_notifications_dto.BroadcastRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/moodo_internal_api_dto.Response-moodo_internal_api_dto_Empty'
+      summary: Broadcast notification to workspace
+      tags:
+      - notifications
   /workspaces/invitations:
     get:
       produces:
