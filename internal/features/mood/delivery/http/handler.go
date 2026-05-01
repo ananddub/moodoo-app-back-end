@@ -17,8 +17,8 @@ type MoodService interface {
 	SubmitMood(ctx context.Context, userID, workspaceID string, x, y int, tags []string) (*mood_dto.MoodResponse, error)
 	GetMyMoodHistory(ctx context.Context, userID, workspaceID string, limit int) ([]mood_dto.MoodResponse, error)
 	GetMyMoodDailyBreakdown(ctx context.Context, userID, workspaceID string) ([]mood_dto.DailyBreakdownEntry, error)
-	GetWeeklyAnalysis(ctx context.Context, workspaceID, breakdown string) (*mood_dto.MoodAnalysis, error)
-	GetMonthlyAnalysis(ctx context.Context, workspaceID, breakdown string) (*mood_dto.MoodAnalysis, error)
+	GetAnalysis(ctx context.Context, workspaceID string, days int) (*mood_dto.MoodAnalysis, error)
+	GetMyAnalysis(ctx context.Context, userID, workspaceID string, days int) (*mood_dto.MoodAnalysis, error)
 }
 
 type MoodHandler struct {
@@ -137,53 +137,74 @@ func (h *MoodHandler) GetMyMoodHistory(c *fiber.Ctx) error {
 	})
 }
 
-// GetWeeklyAnalysis godoc
-// @Summary Get weekly mood analysis for workspace
+// GetAnalysis godoc
+// @Summary Get mood analysis for workspace with flexible time range
 // @Tags Mood
 // @Produce json
 // @Param id path string true "Workspace ID"
+// @Param days query int false "Number of days to look back (0 or omit = all time, 7 = last 7 days, 30 = last 30 days)"
 // @Success 200 {object} dto.Response[mood_dto.MoodAnalysis]
-// @Router /workspaces/{id}/mood/analysis/weekly [get]
-func (h *MoodHandler) GetWeeklyAnalysis(c *fiber.Ctx) error {
+// @Router /workspaces/{id}/mood/analysis [get]
+func (h *MoodHandler) GetAnalysis(c *fiber.Ctx) error {
 	workspaceID := c.Params("id")
 	if workspaceID == "" {
 		return h.SendError(c, errs.NewBadRequestError("workspace id required", false, nil, nil, nil))
 	}
 
-	result, err := h.service.GetWeeklyAnalysis(c.Context(), workspaceID, c.Query("breakdown"))
+	days := 0
+	if d := c.Query("days"); d != "" {
+		if parsed, err := strconv.Atoi(d); err == nil && parsed >= 0 {
+			days = parsed
+		}
+	}
+
+	result, err := h.service.GetAnalysis(c.Context(), workspaceID, days)
 	if err != nil {
-		return h.HandleServiceError(c, err, "failed to get weekly analysis")
+		return h.HandleServiceError(c, err, "failed to get analysis")
 	}
 
 	return c.JSON(dto.Response[mood_dto.MoodAnalysis]{
 		Status:       "success",
-		Message:      "weekly analysis retrieved successfully",
+		Message:      "analysis retrieved successfully",
 		Successfully: true,
 		Data:         result,
 	})
 }
 
-// GetMonthlyAnalysis godoc
-// @Summary Get monthly mood analysis for workspace
+// GetMyAnalysis godoc
+// @Summary Get personal mood analysis for the current user
 // @Tags Mood
 // @Produce json
 // @Param id path string true "Workspace ID"
+// @Param days query int false "Number of days to look back (0 or omit = all time, 7 = last 7 days, 30 = last 30 days)"
 // @Success 200 {object} dto.Response[mood_dto.MoodAnalysis]
-// @Router /workspaces/{id}/mood/analysis/monthly [get]
-func (h *MoodHandler) GetMonthlyAnalysis(c *fiber.Ctx) error {
+// @Router /workspaces/{id}/mood/me/analysis [get]
+func (h *MoodHandler) GetMyAnalysis(c *fiber.Ctx) error {
+	userID, err := h.GetUserIDString(c)
+	if err != nil {
+		return err
+	}
+
 	workspaceID := c.Params("id")
 	if workspaceID == "" {
 		return h.SendError(c, errs.NewBadRequestError("workspace id required", false, nil, nil, nil))
 	}
 
-	result, err := h.service.GetMonthlyAnalysis(c.Context(), workspaceID, c.Query("breakdown"))
+	days := 0
+	if d := c.Query("days"); d != "" {
+		if parsed, err := strconv.Atoi(d); err == nil && parsed >= 0 {
+			days = parsed
+		}
+	}
+
+	result, err := h.service.GetMyAnalysis(c.Context(), userID, workspaceID, days)
 	if err != nil {
-		return h.HandleServiceError(c, err, "failed to get monthly analysis")
+		return h.HandleServiceError(c, err, "failed to get personal analysis")
 	}
 
 	return c.JSON(dto.Response[mood_dto.MoodAnalysis]{
 		Status:       "success",
-		Message:      "monthly analysis retrieved successfully",
+		Message:      "personal analysis retrieved successfully",
 		Successfully: true,
 		Data:         result,
 	})

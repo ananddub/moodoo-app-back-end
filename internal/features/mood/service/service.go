@@ -111,16 +111,53 @@ func (s *MoodService) GetMyMoodHistory(ctx context.Context, userID, workspaceID 
 	return result, nil
 }
 
-func (s *MoodService) GetWeeklyAnalysis(ctx context.Context, workspaceID, breakdown string) (*mood_dto.MoodAnalysis, error) {
+func (s *MoodService) GetAnalysis(ctx context.Context, workspaceID string, days int) (*mood_dto.MoodAnalysis, error) {
 	end := time.Now()
-	start := end.AddDate(0, 0, -7)
-	return s.getAnalysis(ctx, workspaceID, "weekly", breakdown, start, end)
+	var start time.Time
+	var period string
+	if days <= 0 {
+		start = time.Unix(0, 0).UTC()
+		period = "all"
+	} else {
+		start = end.AddDate(0, 0, -days)
+		period = fmt.Sprintf("%dd", days)
+	}
+	return s.getAnalysis(ctx, workspaceID, period, start, end)
 }
 
-func (s *MoodService) GetMonthlyAnalysis(ctx context.Context, workspaceID, breakdown string) (*mood_dto.MoodAnalysis, error) {
+func (s *MoodService) GetMyAnalysis(ctx context.Context, userID, workspaceID string, days int) (*mood_dto.MoodAnalysis, error) {
+	wsUUID, err := uuid.Parse(workspaceID)
+	if err != nil {
+		return nil, errors.New("invalid workspace id")
+	}
+	userUUID, err := uuid.Parse(userID)
+	if err != nil {
+		return nil, errors.New("invalid user id")
+	}
+
+	memberID, err := s.repo.GetWorkspaceMemberID(ctx,
+		pgtype.UUID{Bytes: wsUUID, Valid: true},
+		pgtype.UUID{Bytes: userUUID, Valid: true},
+	)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, errs.NewForbiddenError("you are not a member of this workspace", false)
+		}
+		return nil, errs.NewInternalServerError()
+	}
+
 	end := time.Now()
-	start := end.AddDate(0, -1, 0)
-	return s.getAnalysis(ctx, workspaceID, "monthly", breakdown, start, end)
+	var start time.Time
+	var period string
+	if days <= 0 {
+		start = time.Unix(0, 0).UTC()
+		period = "all"
+	} else {
+		start = end.AddDate(0, 0, -days)
+		period = fmt.Sprintf("%dd", days)
+	}
+
+	return s.getMemberAnalysis(ctx, memberID, period, start, end)
 }
 
 func (s *MoodService) GetMyMoodDailyBreakdown(ctx context.Context, userID, workspaceID string) ([]mood_dto.DailyBreakdownEntry, error) {
@@ -153,7 +190,7 @@ func (s *MoodService) GetMyMoodDailyBreakdown(ctx context.Context, userID, works
 	return fillDailySlots(days, rows), nil
 }
 
-func (s *MoodService) getAnalysis(ctx context.Context, workspaceID, period, breakdown string, start, end time.Time) (*mood_dto.MoodAnalysis, error) {
+func (s *MoodService) getAnalysis(ctx context.Context, workspaceID, period string, start, end time.Time) (*mood_dto.MoodAnalysis, error) {
 	wsUUID, err := uuid.Parse(workspaceID)
 	if err != nil {
 		return nil, errors.New("invalid workspace id")
@@ -193,14 +230,9 @@ func (s *MoodService) getAnalysis(ctx context.Context, workspaceID, period, brea
 	avgY := toFloat64(aggregates.AvgY)
 	avgMoodName := s.getMoodName(ctx, int32(avgX), int32(avgY))
 
-	var dailyBreakdown []mood_dto.DailyBreakdownEntry
-	if breakdown == "daily" {
-		monday, friday, days := currentWeekMonToFri()
-		wsRows, err := s.repo.GetWorkspaceDailyMoodBreakdown(ctx, wsID, monday, friday)
-		if err != nil {
-			return nil, fmt.Errorf("failed to get daily breakdown: %w", err)
-		}
-		dailyBreakdown = fillDailySlots(days, wsRows)
+	wsRows, err := s.repo.GetWorkspaceDailyMoodBreakdown(ctx, wsID, start, end)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get daily breakdown: %w", err)
 	}
 
 	return &mood_dto.MoodAnalysis{
@@ -213,7 +245,60 @@ func (s *MoodService) getAnalysis(ctx context.Context, workspaceID, period, brea
 		MoodName:       avgMoodName,
 		TopTags:        topTags,
 		Distribution:   distribution,
-		DailyBreakdown: dailyBreakdown,
+		DailyBreakdown: rawDailyBreakdown(wsRows),
+	}, nil
+}
+
+func (s *MoodService) getMemberAnalysis(ctx context.Context, memberID pgtype.UUID, period string, start, end time.Time) (*mood_dto.MoodAnalysis, error) {
+	aggregates, err := s.repo.GetMemberMoodAggregates(ctx, memberID, start, end)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get mood aggregates: %w", err)
+	}
+
+	distRows, err := s.repo.GetMemberMoodDistribution(ctx, memberID, start, end)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get mood distribution: %w", err)
+	}
+
+	distribution := make(map[string]int, len(distRows))
+	for _, d := range distRows {
+		if d.MoodName.Valid {
+			distribution[d.MoodName.String] = int(d.EntryCount)
+		}
+	}
+
+	tagRows, err := s.repo.GetMemberTopMoodTags(ctx, memberID, start, end)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get top mood tags: %w", err)
+	}
+
+	topTags := make([]string, 0, len(tagRows))
+	for _, t := range tagRows {
+		if tag, ok := t.Tag.(string); ok && tag != "" {
+			topTags = append(topTags, tag)
+		}
+	}
+
+	avgX := toFloat64(aggregates.AvgX)
+	avgY := toFloat64(aggregates.AvgY)
+	avgMoodName := s.getMoodName(ctx, int32(avgX), int32(avgY))
+
+	dailyRows, err := s.repo.GetMemberDailyMoodBreakdown(ctx, memberID, start, end)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get daily breakdown: %w", err)
+	}
+
+	return &mood_dto.MoodAnalysis{
+		Period:         period,
+		StartDate:      start,
+		EndDate:        end,
+		TotalEntries:   aggregates.TotalEntries,
+		AverageX:       avgX,
+		AverageY:       avgY,
+		MoodName:       avgMoodName,
+		TopTags:        topTags,
+		Distribution:   distribution,
+		DailyBreakdown: rawDailyBreakdown(dailyRows),
 	}, nil
 }
 
@@ -282,6 +367,35 @@ func fillDailySlots[R any](days []time.Time, rows []R) []mood_dto.DailyBreakdown
 			entry.EntryCount = rk.EntryCount
 		}
 		result[i] = entry
+	}
+	return result
+}
+
+// rawDailyBreakdown converts actual DB rows to DailyBreakdownEntry without padding.
+// Works for any date range — only days with data are returned.
+func rawDailyBreakdown[R any](rows []R) []mood_dto.DailyBreakdownEntry {
+	result := make([]mood_dto.DailyBreakdownEntry, 0, len(rows))
+	for _, r := range rows {
+		switch v := any(r).(type) {
+		case sqlc.GetWorkspaceDailyMoodBreakdownRow:
+			avgX, avgY := v.AvgX, v.AvgY
+			result = append(result, mood_dto.DailyBreakdownEntry{
+				Date:       v.DayDate.Time.Format("2006-01-02"),
+				Day:        v.DayDate.Time.Format("Mon"),
+				AverageX:   &avgX,
+				AverageY:   &avgY,
+				EntryCount: v.EntryCount,
+			})
+		case sqlc.GetMemberDailyMoodBreakdownRow:
+			avgX, avgY := v.AvgX, v.AvgY
+			result = append(result, mood_dto.DailyBreakdownEntry{
+				Date:       v.DayDate.Time.Format("2006-01-02"),
+				Day:        v.DayDate.Time.Format("Mon"),
+				AverageX:   &avgX,
+				AverageY:   &avgY,
+				EntryCount: v.EntryCount,
+			})
+		}
 	}
 	return result
 }

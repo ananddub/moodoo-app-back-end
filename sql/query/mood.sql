@@ -92,6 +92,38 @@ SELECT * from user_moodo where workspace_members_id = $1;
 -- name: GetRawAllUserMoodo :many
 SELECT * from user_moodo ;
 
+-- name: GetMemberMoodAggregates :one
+SELECT
+    COUNT(*) as total_entries,
+    COALESCE(AVG(um.x), 0) as avg_x,
+    COALESCE(AVG(um.y), 0) as avg_y
+FROM user_moodo um
+WHERE um.workspace_members_id = $1
+  AND um.created_at >= $2
+  AND um.created_at <= $3;
+
+-- name: GetMemberMoodDistribution :many
+SELECT m.name as mood_name,
+       COUNT(*) as entry_count
+FROM user_moodo um
+LEFT JOIN mood m ON um.x = any(m.range_x) AND um.y = any(m.range_y)
+WHERE um.workspace_members_id = $1
+  AND um.created_at >= $2
+  AND um.created_at <= $3
+  AND m.name IS NOT NULL
+GROUP BY m.name;
+
+-- name: GetMemberTopMoodTags :many
+SELECT unnest(um.tags) AS tag, COUNT(*) AS count
+FROM user_moodo um
+WHERE um.workspace_members_id = $1
+  AND um.created_at >= $2
+  AND um.created_at <= $3
+  AND array_length(um.tags, 1) > 0
+GROUP BY tag
+ORDER BY count DESC
+LIMIT 5;
+
 -- name: CountUserCheckins :one
 SELECT COUNT(*)
 FROM user_moodo um

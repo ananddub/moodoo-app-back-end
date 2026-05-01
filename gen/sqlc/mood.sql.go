@@ -156,6 +156,122 @@ func (q *Queries) GetMemberDailyMoodBreakdown(ctx context.Context, arg GetMember
 	return items, nil
 }
 
+const getMemberMoodAggregates = `-- name: GetMemberMoodAggregates :one
+SELECT
+    COUNT(*) as total_entries,
+    COALESCE(AVG(um.x), 0) as avg_x,
+    COALESCE(AVG(um.y), 0) as avg_y
+FROM user_moodo um
+WHERE um.workspace_members_id = $1
+  AND um.created_at >= $2
+  AND um.created_at <= $3
+`
+
+type GetMemberMoodAggregatesParams struct {
+	WorkspaceMembersID pgtype.UUID      `json:"workspace_members_id"`
+	CreatedAt          pgtype.Timestamp `json:"created_at"`
+	CreatedAt_2        pgtype.Timestamp `json:"created_at_2"`
+}
+
+type GetMemberMoodAggregatesRow struct {
+	TotalEntries int64       `json:"total_entries"`
+	AvgX         interface{} `json:"avg_x"`
+	AvgY         interface{} `json:"avg_y"`
+}
+
+func (q *Queries) GetMemberMoodAggregates(ctx context.Context, arg GetMemberMoodAggregatesParams) (GetMemberMoodAggregatesRow, error) {
+	row := q.db.QueryRow(ctx, getMemberMoodAggregates, arg.WorkspaceMembersID, arg.CreatedAt, arg.CreatedAt_2)
+	var i GetMemberMoodAggregatesRow
+	err := row.Scan(&i.TotalEntries, &i.AvgX, &i.AvgY)
+	return i, err
+}
+
+const getMemberMoodDistribution = `-- name: GetMemberMoodDistribution :many
+SELECT m.name as mood_name,
+       COUNT(*) as entry_count
+FROM user_moodo um
+LEFT JOIN mood m ON um.x = any(m.range_x) AND um.y = any(m.range_y)
+WHERE um.workspace_members_id = $1
+  AND um.created_at >= $2
+  AND um.created_at <= $3
+  AND m.name IS NOT NULL
+GROUP BY m.name
+`
+
+type GetMemberMoodDistributionParams struct {
+	WorkspaceMembersID pgtype.UUID      `json:"workspace_members_id"`
+	CreatedAt          pgtype.Timestamp `json:"created_at"`
+	CreatedAt_2        pgtype.Timestamp `json:"created_at_2"`
+}
+
+type GetMemberMoodDistributionRow struct {
+	MoodName   pgtype.Text `json:"mood_name"`
+	EntryCount int64       `json:"entry_count"`
+}
+
+func (q *Queries) GetMemberMoodDistribution(ctx context.Context, arg GetMemberMoodDistributionParams) ([]GetMemberMoodDistributionRow, error) {
+	rows, err := q.db.Query(ctx, getMemberMoodDistribution, arg.WorkspaceMembersID, arg.CreatedAt, arg.CreatedAt_2)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []GetMemberMoodDistributionRow{}
+	for rows.Next() {
+		var i GetMemberMoodDistributionRow
+		if err := rows.Scan(&i.MoodName, &i.EntryCount); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const getMemberTopMoodTags = `-- name: GetMemberTopMoodTags :many
+SELECT unnest(um.tags) AS tag, COUNT(*) AS count
+FROM user_moodo um
+WHERE um.workspace_members_id = $1
+  AND um.created_at >= $2
+  AND um.created_at <= $3
+  AND array_length(um.tags, 1) > 0
+GROUP BY tag
+ORDER BY count DESC
+LIMIT 5
+`
+
+type GetMemberTopMoodTagsParams struct {
+	WorkspaceMembersID pgtype.UUID      `json:"workspace_members_id"`
+	CreatedAt          pgtype.Timestamp `json:"created_at"`
+	CreatedAt_2        pgtype.Timestamp `json:"created_at_2"`
+}
+
+type GetMemberTopMoodTagsRow struct {
+	Tag   interface{} `json:"tag"`
+	Count int64       `json:"count"`
+}
+
+func (q *Queries) GetMemberTopMoodTags(ctx context.Context, arg GetMemberTopMoodTagsParams) ([]GetMemberTopMoodTagsRow, error) {
+	rows, err := q.db.Query(ctx, getMemberTopMoodTags, arg.WorkspaceMembersID, arg.CreatedAt, arg.CreatedAt_2)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []GetMemberTopMoodTagsRow{}
+	for rows.Next() {
+		var i GetMemberTopMoodTagsRow
+		if err := rows.Scan(&i.Tag, &i.Count); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getMoodWithXandY = `-- name: GetMoodWithXandY :one
 SELECT id, name, range_x, range_y, created_at from mood where $1::int = any(range_x) and $2::int = any(range_y)
 `

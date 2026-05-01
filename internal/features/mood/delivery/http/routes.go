@@ -12,11 +12,7 @@ import (
 	"github.com/redis/go-redis/v9"
 )
 
-const (
-	HistoryCacheTTL = 2 * time.Minute
-	WeeklyCacheTTL  = 5 * time.Minute
-	MonthlyCacheTTL = 10 * time.Minute
-)
+const HistoryCacheTTL = 2 * time.Minute
 
 func SetupMoodRoutes(api fiber.Router, handler *MoodHandler, cfg *config.Config, fgaClient *client.OpenFgaClient, redis *redis.Client, db *pgxpool.Pool) {
 	memberMood := api.Group("/workspaces/:id/mood",
@@ -34,11 +30,11 @@ func SetupMoodRoutes(api fiber.Router, handler *MoodHandler, cfg *config.Config,
 		}),
 	)
 
-	// Submit mood - invalidates all mood caches for workspace
+	// Submit mood - invalidates mood caches for workspace
 	memberMood.Post("/",
 		middleware.InvalidateCache(middleware.InvalidateCacheConfig{
 			Redis:    redis,
-			Patterns: []string{"MOOD:HISTORY:{id}:{user_id}", "MOOD:WEEKLY:{id}", "MOOD:MONTHLY:{id}"},
+			Patterns: []string{"MOOD:HISTORY:{id}:{user_id}"},
 		}),
 		handler.SubmitMood,
 	)
@@ -52,6 +48,9 @@ func SetupMoodRoutes(api fiber.Router, handler *MoodHandler, cfg *config.Config,
 		}),
 		handler.GetMyMoodHistory,
 	)
+
+	// Personal mood analysis — same can_view permission as /me
+	memberMood.Get("/me/analysis", handler.GetMyAnalysis)
 
 	adminMood := api.Group("/workspaces/:id/mood/analysis",
 		middleware.Protected(cfg.JWT),
@@ -68,23 +67,6 @@ func SetupMoodRoutes(api fiber.Router, handler *MoodHandler, cfg *config.Config,
 		}),
 	)
 
-	// Weekly analysis - cached per workspace
-	adminMood.Get("/weekly",
-		middleware.Cache(middleware.CacheConfig{
-			Redis:      redis,
-			KeyPattern: "MOOD:WEEKLY:{id}",
-			TTL:        WeeklyCacheTTL,
-		}),
-		handler.GetWeeklyAnalysis,
-	)
-
-	// Monthly analysis - cached per workspace with longer TTL
-	adminMood.Get("/monthly",
-		middleware.Cache(middleware.CacheConfig{
-			Redis:      redis,
-			KeyPattern: "MOOD:MONTHLY:{id}",
-			TTL:        MonthlyCacheTTL,
-		}),
-		handler.GetMonthlyAnalysis,
-	)
+	// Flexible team analysis — ?days=7, ?days=30, ?days=0 (all time)
+	adminMood.Get("", handler.GetAnalysis)
 }

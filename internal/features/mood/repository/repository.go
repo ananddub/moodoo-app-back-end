@@ -19,6 +19,9 @@ type MoodRepository interface {
 	GetTopMoodTags(ctx context.Context, workspaceID pgtype.UUID, start, end time.Time) ([]sqlc.GetTopMoodTagsRow, error)
 	GetWorkspaceDailyMoodBreakdown(ctx context.Context, workspaceID pgtype.UUID, start, end time.Time) ([]sqlc.GetWorkspaceDailyMoodBreakdownRow, error)
 	GetMemberDailyMoodBreakdown(ctx context.Context, memberID pgtype.UUID, start, end time.Time) ([]sqlc.GetMemberDailyMoodBreakdownRow, error)
+	GetMemberMoodAggregates(ctx context.Context, memberID pgtype.UUID, start, end time.Time) (sqlc.GetMemberMoodAggregatesRow, error)
+	GetMemberMoodDistribution(ctx context.Context, memberID pgtype.UUID, start, end time.Time) ([]sqlc.GetMemberMoodDistributionRow, error)
+	GetMemberTopMoodTags(ctx context.Context, memberID pgtype.UUID, start, end time.Time) ([]sqlc.GetMemberTopMoodTagsRow, error)
 }
 
 type moodRepository struct {
@@ -103,6 +106,30 @@ func (r *moodRepository) GetWorkspaceMoodAggregates(ctx context.Context, workspa
 		WorkspaceID: workspaceID,
 		CreatedAt:   pgtype.Timestamp{Time: start, Valid: true},
 		CreatedAt_2: pgtype.Timestamp{Time: end, Valid: true},
+	})
+}
+
+func (r *moodRepository) GetMemberMoodAggregates(ctx context.Context, memberID pgtype.UUID, start, end time.Time) (sqlc.GetMemberMoodAggregatesRow, error) {
+	return r.db.GetMemberMoodAggregates(ctx, sqlc.GetMemberMoodAggregatesParams{
+		WorkspaceMembersID: memberID,
+		CreatedAt:          pgtype.Timestamp{Time: start, Valid: true},
+		CreatedAt_2:        pgtype.Timestamp{Time: end, Valid: true},
+	})
+}
+
+func (r *moodRepository) GetMemberMoodDistribution(ctx context.Context, memberID pgtype.UUID, start, end time.Time) ([]sqlc.GetMemberMoodDistributionRow, error) {
+	return r.db.GetMemberMoodDistribution(ctx, sqlc.GetMemberMoodDistributionParams{
+		WorkspaceMembersID: memberID,
+		CreatedAt:          pgtype.Timestamp{Time: start, Valid: true},
+		CreatedAt_2:        pgtype.Timestamp{Time: end, Valid: true},
+	})
+}
+
+func (r *moodRepository) GetMemberTopMoodTags(ctx context.Context, memberID pgtype.UUID, start, end time.Time) ([]sqlc.GetMemberTopMoodTagsRow, error) {
+	return r.db.GetMemberTopMoodTags(ctx, sqlc.GetMemberTopMoodTagsParams{
+		WorkspaceMembersID: memberID,
+		CreatedAt:          pgtype.Timestamp{Time: start, Valid: true},
+		CreatedAt_2:        pgtype.Timestamp{Time: end, Valid: true},
 	})
 }
 
