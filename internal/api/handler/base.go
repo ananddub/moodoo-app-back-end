@@ -33,6 +33,14 @@ func AppErrorHandler(c *fiber.Ctx, err error) error {
 			Error:        httpErr,
 		})
 	}
+	var fiberErr *fiber.Error
+	if errors.As(err, &fiberErr) {
+		return c.Status(fiberErr.Code).JSON(dto.Response[dto.Empty]{
+			Status:       "error",
+			Message:      fiberErr.Message,
+			Successfully: false,
+		})
+	}
 	return c.Status(fiber.StatusInternalServerError).JSON(dto.Response[dto.Empty]{
 		Status:       "error",
 		Message:      "Internal Server Error",

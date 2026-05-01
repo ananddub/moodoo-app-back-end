@@ -3,6 +3,7 @@ package storage
 import (
 	"context"
 	"fmt"
+	"io"
 	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
@@ -158,6 +159,21 @@ func (s *S3Storage) SetupCORS(ctx context.Context, allowedOrigins []string) erro
 		},
 	})
 	return err
+}
+
+// UploadObject uploads data directly from a reader (server-side upload, e.g. support attachments).
+func (s *S3Storage) UploadObject(ctx context.Context, key, contentType string, body io.Reader, size int64) error {
+	_, err := s.client.PutObject(ctx, &s3.PutObjectInput{
+		Bucket:        aws.String(s.bucket),
+		Key:           aws.String(key),
+		Body:          body,
+		ContentType:   aws.String(contentType),
+		ContentLength: aws.Int64(size),
+	})
+	if err != nil {
+		return fmt.Errorf("failed to upload object: %w", err)
+	}
+	return nil
 }
 
 func (s *S3Storage) GetClient() *s3.Client {

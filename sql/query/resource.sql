@@ -3,7 +3,7 @@
 SELECT * FROM resources WHERE id = $1;
 
 -- name: GetResourceByWorkspaceId :many
-SELECT * FROM resources WHERE workspace_id = $1;
+SELECT * FROM resources WHERE workspace_id = $1 AND url IS NOT NULL AND url != '';
 
 -- name: CreateResource :one
 INSERT INTO resources (workspace_id, name, description, url, type, created_by) VALUES ($1, $2, $3, $4, $5, $6) RETURNING *;

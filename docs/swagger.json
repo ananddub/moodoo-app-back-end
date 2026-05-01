@@ -327,6 +327,113 @@
                 }
             }
         },
+        "/notifications": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "notifications"
+                ],
+                "summary": "List notifications",
+                "parameters": [
+                    {
+                        "enum": [
+                            "all",
+                            "read",
+                            "unread"
+                        ],
+                        "type": "string",
+                        "description": "Filter: all|read|unread",
+                        "name": "filter",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/moodo_internal_api_dto.Response-array_moodo_internal_features_notifications_dto_NotificationResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/notifications/read-all": {
+            "patch": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "notifications"
+                ],
+                "summary": "Mark all notifications as read",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/moodo_internal_api_dto.Response-moodo_internal_features_notifications_dto_MarkAllReadResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/notifications/{id}": {
+            "delete": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "notifications"
+                ],
+                "summary": "Delete notification",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Notification ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/moodo_internal_api_dto.Response-any"
+                        }
+                    }
+                }
+            }
+        },
+        "/notifications/{id}/read": {
+            "patch": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "notifications"
+                ],
+                "summary": "Mark notification as read",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Notification ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/moodo_internal_api_dto.Response-moodo_internal_features_notifications_dto_MarkReadResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/payments/plans": {
             "get": {
                 "description": "Retrieve all active subscription plans",
@@ -1372,6 +1479,155 @@
                 }
             }
         },
+        "/support/attachments": {
+            "post": {
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "support"
+                ],
+                "summary": "Upload support attachment",
+                "parameters": [
+                    {
+                        "type": "file",
+                        "description": "Attachment file",
+                        "name": "file",
+                        "in": "formData",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/moodo_internal_api_dto.Response-moodo_internal_features_support_dto_AttachmentResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/support/tickets": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "support"
+                ],
+                "summary": "List support tickets",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/moodo_internal_api_dto.Response-array_moodo_internal_features_support_dto_TicketListItem"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "support"
+                ],
+                "summary": "Create support ticket",
+                "parameters": [
+                    {
+                        "description": "Create Ticket Request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/moodo_internal_features_support_dto.CreateTicketRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/moodo_internal_api_dto.Response-moodo_internal_features_support_dto_TicketResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/support/tickets/{id}": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "support"
+                ],
+                "summary": "Get support ticket",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Ticket ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/moodo_internal_api_dto.Response-moodo_internal_features_support_dto_TicketResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/support/tickets/{id}/reply": {
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "support"
+                ],
+                "summary": "Reply to support ticket",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Ticket ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Reply Request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/moodo_internal_features_support_dto.ReplyRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/moodo_internal_api_dto.Response-moodo_internal_features_support_dto_TicketResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/workspaces": {
             "get": {
                 "produces": [
@@ -1767,6 +2023,22 @@
         "moodo_internal_api_dto.Empty": {
             "type": "object"
         },
+        "moodo_internal_api_dto.Response-any": {
+            "type": "object",
+            "properties": {
+                "data": {},
+                "error": {},
+                "message": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "successfully": {
+                    "type": "boolean"
+                }
+            }
+        },
         "moodo_internal_api_dto.Response-array_moodo_internal_features_mood_dto_MoodResponse": {
             "type": "object",
             "properties": {
@@ -1774,6 +2046,27 @@
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/moodo_internal_features_mood_dto.MoodResponse"
+                    }
+                },
+                "error": {},
+                "message": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "successfully": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "moodo_internal_api_dto.Response-array_moodo_internal_features_notifications_dto_NotificationResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/moodo_internal_features_notifications_dto.NotificationResponse"
                     }
                 },
                 "error": {},
@@ -1837,6 +2130,27 @@
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/moodo_internal_features_subscription_dto.SubscriptionResponse"
+                    }
+                },
+                "error": {},
+                "message": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "successfully": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "moodo_internal_api_dto.Response-array_moodo_internal_features_support_dto_TicketListItem": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/moodo_internal_features_support_dto.TicketListItem"
                     }
                 },
                 "error": {},
@@ -1968,6 +2282,42 @@
                 }
             }
         },
+        "moodo_internal_api_dto.Response-moodo_internal_features_notifications_dto_MarkAllReadResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/moodo_internal_features_notifications_dto.MarkAllReadResponse"
+                },
+                "error": {},
+                "message": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "successfully": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "moodo_internal_api_dto.Response-moodo_internal_features_notifications_dto_MarkReadResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/moodo_internal_features_notifications_dto.MarkReadResponse"
+                },
+                "error": {},
+                "message": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "successfully": {
+                    "type": "boolean"
+                }
+            }
+        },
         "moodo_internal_api_dto.Response-moodo_internal_features_plan_dto_PlanResponse": {
             "type": "object",
             "properties": {
@@ -2045,6 +2395,42 @@
             "properties": {
                 "data": {
                     "$ref": "#/definitions/moodo_internal_features_subscription_dto.SubscriptionWithPlanResponse"
+                },
+                "error": {},
+                "message": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "successfully": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "moodo_internal_api_dto.Response-moodo_internal_features_support_dto_AttachmentResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/moodo_internal_features_support_dto.AttachmentResponse"
+                },
+                "error": {},
+                "message": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "successfully": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "moodo_internal_api_dto.Response-moodo_internal_features_support_dto_TicketResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/moodo_internal_features_support_dto.TicketResponse"
                 },
                 "error": {},
                 "message": {
@@ -2311,29 +2697,6 @@
                 }
             }
         },
-        "moodo_internal_features_mood_dto.MemberMoodSummary": {
-            "type": "object",
-            "properties": {
-                "average_x": {
-                    "type": "number"
-                },
-                "average_y": {
-                    "type": "number"
-                },
-                "entry_count": {
-                    "type": "integer"
-                },
-                "mood_name": {
-                    "type": "string"
-                },
-                "user_id": {
-                    "type": "string"
-                },
-                "user_name": {
-                    "type": "string"
-                }
-            }
-        },
         "moodo_internal_features_mood_dto.MoodAnalysis": {
             "type": "object",
             "properties": {
@@ -2352,12 +2715,6 @@
                 "end_date": {
                     "type": "string"
                 },
-                "member_moods": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/moodo_internal_features_mood_dto.MemberMoodSummary"
-                    }
-                },
                 "mood_name": {
                     "type": "string"
                 },
@@ -2367,6 +2724,12 @@
                 },
                 "start_date": {
                     "type": "string"
+                },
+                "top_tags": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 },
                 "total_entries": {
                     "type": "integer"
@@ -2385,6 +2748,12 @@
                 "mood_name": {
                     "type": "string"
                 },
+                "tags": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
                 "x": {
                     "type": "integer"
                 },
@@ -2396,6 +2765,12 @@
         "moodo_internal_features_mood_dto.SubmitMoodRequest": {
             "type": "object",
             "properties": {
+                "tags": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
                 "x": {
                     "type": "integer",
                     "maximum": 10,
@@ -2405,6 +2780,68 @@
                     "type": "integer",
                     "maximum": 10,
                     "minimum": 0
+                }
+            }
+        },
+        "moodo_internal_features_notifications_dto.MarkAllReadResponse": {
+            "type": "object",
+            "properties": {
+                "updated_count": {
+                    "type": "integer"
+                }
+            }
+        },
+        "moodo_internal_features_notifications_dto.MarkReadResponse": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string"
+                },
+                "is_read": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "moodo_internal_features_notifications_dto.NotificationResponse": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "is_read": {
+                    "type": "boolean"
+                },
+                "message": {
+                    "type": "string"
+                },
+                "metadata": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                },
+                "title": {
+                    "type": "string"
+                },
+                "type": {
+                    "type": "string"
+                },
+                "user": {
+                    "$ref": "#/definitions/moodo_internal_features_notifications_dto.NotificationUser"
+                }
+            }
+        },
+        "moodo_internal_features_notifications_dto.NotificationUser": {
+            "type": "object",
+            "properties": {
+                "avatar_url": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
                 }
             }
         },
@@ -2495,6 +2932,7 @@
             "required": [
                 "name",
                 "type",
+                "url",
                 "workspace_id"
             ],
             "properties": {
@@ -2726,6 +3164,163 @@
                 },
                 "subscription_id": {
                     "type": "integer"
+                }
+            }
+        },
+        "moodo_internal_features_support_dto.AttachmentResponse": {
+            "type": "object",
+            "properties": {
+                "content_type": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "filename": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "size_bytes": {
+                    "type": "integer"
+                },
+                "url": {
+                    "type": "string"
+                }
+            }
+        },
+        "moodo_internal_features_support_dto.CreateTicketRequest": {
+            "type": "object",
+            "required": [
+                "body",
+                "subject"
+            ],
+            "properties": {
+                "body": {
+                    "type": "string"
+                },
+                "priority": {
+                    "type": "string"
+                },
+                "subject": {
+                    "type": "string"
+                }
+            }
+        },
+        "moodo_internal_features_support_dto.MessageResponse": {
+            "type": "object",
+            "properties": {
+                "attachments": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/moodo_internal_features_support_dto.AttachmentResponse"
+                    }
+                },
+                "author_avatar_url": {
+                    "type": "string"
+                },
+                "author_name": {
+                    "type": "string"
+                },
+                "body": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "is_support_team": {
+                    "type": "boolean"
+                },
+                "ticket_id": {
+                    "type": "string"
+                }
+            }
+        },
+        "moodo_internal_features_support_dto.ReplyRequest": {
+            "type": "object",
+            "required": [
+                "body"
+            ],
+            "properties": {
+                "attachment_ids": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "body": {
+                    "type": "string"
+                }
+            }
+        },
+        "moodo_internal_features_support_dto.TicketListItem": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "creator_name": {
+                    "type": "string"
+                },
+                "display_id": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "last_activity_at": {
+                    "type": "string"
+                },
+                "priority": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "subject": {
+                    "type": "string"
+                }
+            }
+        },
+        "moodo_internal_features_support_dto.TicketResponse": {
+            "type": "object",
+            "properties": {
+                "created_at": {
+                    "type": "string"
+                },
+                "creator_avatar_url": {
+                    "type": "string"
+                },
+                "creator_name": {
+                    "type": "string"
+                },
+                "display_id": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "last_activity_at": {
+                    "type": "string"
+                },
+                "messages": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/moodo_internal_features_support_dto.MessageResponse"
+                    }
+                },
+                "priority": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string"
+                },
+                "subject": {
+                    "type": "string"
                 }
             }
         },

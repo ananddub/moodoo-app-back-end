@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"time"
 
+	"moodo/gen/sqlc"
 	mood_dto "moodo/internal/features/mood/dto"
 	mood_repository "moodo/internal/features/mood/repository"
 	"moodo/internal/pkg/errors/errs"
@@ -23,7 +24,7 @@ func NewMoodService(repo mood_repository.MoodRepository) *MoodService {
 	return &MoodService{repo: repo}
 }
 
-func (s *MoodService) SubmitMood(ctx context.Context, userID, workspaceID string, x, y int) (*mood_dto.MoodResponse, error) {
+func (s *MoodService) SubmitMood(ctx context.Context, userID, workspaceID string, x, y int, tags []string) (*mood_dto.MoodResponse, error) {
 	wsUUID, err := uuid.Parse(workspaceID)
 	if err != nil {
 		return nil, errors.New("invalid workspace id")
@@ -44,7 +45,7 @@ func (s *MoodService) SubmitMood(ctx context.Context, userID, workspaceID string
 		return nil, errs.NewInternalServerError()
 	}
 
-	moodEntry, err := s.repo.CreateUserMood(ctx, memberID, int32(x), int32(y))
+	moodEntry, err := s.repo.CreateUserMood(ctx, memberID, int32(x), int32(y), tags)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create mood entry: %w", err)
 	}
@@ -56,6 +57,7 @@ func (s *MoodService) SubmitMood(ctx context.Context, userID, workspaceID string
 		X:         moodEntry.X,
 		Y:         moodEntry.Y,
 		MoodName:  moodName,
+		Tags:      moodEntry.Tags,
 		CreatedAt: moodEntry.CreatedAt.Time,
 	}, nil
 }
@@ -92,11 +94,16 @@ func (s *MoodService) GetMyMoodHistory(ctx context.Context, userID, workspaceID 
 
 	result := make([]mood_dto.MoodResponse, len(history))
 	for i, h := range history {
+		tags := h.Tags
+		if tags == nil {
+			tags = []string{}
+		}
 		result[i] = mood_dto.MoodResponse{
 			ID:        h.ID,
 			X:         h.X,
 			Y:         h.Y,
 			MoodName:  h.MoodName.String,
+			Tags:      tags,
 			CreatedAt: h.CreatedAt.Time,
 		}
 	}
@@ -104,19 +111,49 @@ func (s *MoodService) GetMyMoodHistory(ctx context.Context, userID, workspaceID 
 	return result, nil
 }
 
-func (s *MoodService) GetWeeklyAnalysis(ctx context.Context, workspaceID string) (*mood_dto.MoodAnalysis, error) {
+func (s *MoodService) GetWeeklyAnalysis(ctx context.Context, workspaceID, breakdown string) (*mood_dto.MoodAnalysis, error) {
 	end := time.Now()
 	start := end.AddDate(0, 0, -7)
-	return s.getAnalysis(ctx, workspaceID, "weekly", start, end)
+	return s.getAnalysis(ctx, workspaceID, "weekly", breakdown, start, end)
 }
 
-func (s *MoodService) GetMonthlyAnalysis(ctx context.Context, workspaceID string) (*mood_dto.MoodAnalysis, error) {
+func (s *MoodService) GetMonthlyAnalysis(ctx context.Context, workspaceID, breakdown string) (*mood_dto.MoodAnalysis, error) {
 	end := time.Now()
 	start := end.AddDate(0, -1, 0)
-	return s.getAnalysis(ctx, workspaceID, "monthly", start, end)
+	return s.getAnalysis(ctx, workspaceID, "monthly", breakdown, start, end)
 }
 
-func (s *MoodService) getAnalysis(ctx context.Context, workspaceID, period string, start, end time.Time) (*mood_dto.MoodAnalysis, error) {
+func (s *MoodService) GetMyMoodDailyBreakdown(ctx context.Context, userID, workspaceID string) ([]mood_dto.DailyBreakdownEntry, error) {
+	wsUUID, err := uuid.Parse(workspaceID)
+	if err != nil {
+		return nil, errors.New("invalid workspace id")
+	}
+	userUUID, err := uuid.Parse(userID)
+	if err != nil {
+		return nil, errors.New("invalid user id")
+	}
+
+	memberID, err := s.repo.GetWorkspaceMemberID(ctx,
+		pgtype.UUID{Bytes: wsUUID, Valid: true},
+		pgtype.UUID{Bytes: userUUID, Valid: true},
+	)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, errs.NewForbiddenError("you are not a member of this workspace", false)
+		}
+		return nil, errs.NewInternalServerError()
+	}
+
+	monday, friday, days := currentWeekMonToFri()
+	rows, err := s.repo.GetMemberDailyMoodBreakdown(ctx, memberID, monday, friday)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get daily breakdown: %w", err)
+	}
+
+	return fillDailySlots(days, rows), nil
+}
+
+func (s *MoodService) getAnalysis(ctx context.Context, workspaceID, period, breakdown string, start, end time.Time) (*mood_dto.MoodAnalysis, error) {
 	wsUUID, err := uuid.Parse(workspaceID)
 	if err != nil {
 		return nil, errors.New("invalid workspace id")
@@ -128,54 +165,56 @@ func (s *MoodService) getAnalysis(ctx context.Context, workspaceID, period strin
 		return nil, fmt.Errorf("failed to get mood aggregates: %w", err)
 	}
 
-	memberAggregates, err := s.repo.GetMemberMoodAggregates(ctx, wsID, start, end)
+	distRows, err := s.repo.GetWorkspaceMoodDistribution(ctx, wsID, start, end)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get member mood aggregates: %w", err)
+		return nil, fmt.Errorf("failed to get mood distribution: %w", err)
 	}
 
-	moods, err := s.repo.GetWorkspaceMoodsByDateRange(ctx, wsID, start, end)
-	if err != nil {
-		return nil, fmt.Errorf("failed to get mood data: %w", err)
+	distribution := make(map[string]int, len(distRows))
+	for _, d := range distRows {
+		if d.MoodName.Valid {
+			distribution[d.MoodName.String] = int(d.EntryCount)
+		}
 	}
 
-	distribution := make(map[string]int)
-	for _, m := range moods {
-		if m.MoodName.Valid {
-			distribution[m.MoodName.String]++
+	tagRows, err := s.repo.GetTopMoodTags(ctx, wsID, start, end)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get top mood tags: %w", err)
+	}
+
+	topTags := make([]string, 0, len(tagRows))
+	for _, t := range tagRows {
+		if tag, ok := t.Tag.(string); ok && tag != "" {
+			topTags = append(topTags, tag)
 		}
 	}
 
 	avgX := toFloat64(aggregates.AvgX)
 	avgY := toFloat64(aggregates.AvgY)
-
 	avgMoodName := s.getMoodName(ctx, int32(avgX), int32(avgY))
 
-	memberMoods := make([]mood_dto.MemberMoodSummary, len(memberAggregates))
-	for i, ma := range memberAggregates {
-		maAvgX := toFloat64(ma.AvgX)
-		maAvgY := toFloat64(ma.AvgY)
-		memberMoods[i] = mood_dto.MemberMoodSummary{
-			UserID:     fmt.Sprintf("%x", ma.UserID.Bytes),
-			UserName:   ma.UserName,
-			AverageX:   maAvgX,
-			AverageY:   maAvgY,
-			MoodName:   s.getMoodName(ctx, int32(maAvgX), int32(maAvgY)),
-			EntryCount: ma.EntryCount,
+	var dailyBreakdown []mood_dto.DailyBreakdownEntry
+	if breakdown == "daily" {
+		monday, friday, days := currentWeekMonToFri()
+		wsRows, err := s.repo.GetWorkspaceDailyMoodBreakdown(ctx, wsID, monday, friday)
+		if err != nil {
+			return nil, fmt.Errorf("failed to get daily breakdown: %w", err)
 		}
+		dailyBreakdown = fillDailySlots(days, wsRows)
 	}
 
 	return &mood_dto.MoodAnalysis{
-		Period:       period,
-		StartDate:    start,
-		EndDate:      end,
-		TotalEntries: aggregates.TotalEntries,
-		AverageX:     avgX,
-		AverageY:     avgY,
-		MoodName:     avgMoodName,
-		Distribution: distribution,
-		MemberMoods:  memberMoods,
+		Period:         period,
+		StartDate:      start,
+		EndDate:        end,
+		TotalEntries:   aggregates.TotalEntries,
+		AverageX:       avgX,
+		AverageY:       avgY,
+		MoodName:       avgMoodName,
+		TopTags:        topTags,
+		Distribution:   distribution,
+		DailyBreakdown: dailyBreakdown,
 	}, nil
-
 }
 
 func (s *MoodService) getMoodName(ctx context.Context, x, y int32) string {
@@ -184,6 +223,67 @@ func (s *MoodService) getMoodName(ctx context.Context, x, y int32) string {
 		return "unknown"
 	}
 	return mood.Name
+}
+
+// currentWeekMonToFri returns the UTC start of Monday, end of Friday,
+// and a slice of the 5 day timestamps for the current ISO week.
+func currentWeekMonToFri() (monday, friday time.Time, days []time.Time) {
+	now := time.Now().UTC()
+	wd := int(now.Weekday())
+	if wd == 0 {
+		wd = 7 // Sunday -> 7 in ISO
+	}
+	monday = time.Date(now.Year(), now.Month(), now.Day()-wd+1, 0, 0, 0, 0, time.UTC)
+	friday = monday.AddDate(0, 0, 4)
+	friday = time.Date(friday.Year(), friday.Month(), friday.Day(), 23, 59, 59, 0, time.UTC)
+	days = make([]time.Time, 5)
+	for i := range days {
+		days[i] = monday.AddDate(0, 0, i)
+	}
+	return
+}
+
+type dailyRow interface {
+	date() pgtype.Date
+	avgX() float64
+	avgY() float64
+	count() int64
+}
+
+// fillDailySlots builds a fixed 5-entry Mon–Fri slice, inserting nulls for
+// days that have no rows in the DB result.
+func fillDailySlots[R any](days []time.Time, rows []R) []mood_dto.DailyBreakdownEntry {
+	type rowKey struct {
+		AvgX       float64
+		AvgY       float64
+		EntryCount int64
+	}
+	byDate := map[string]rowKey{}
+
+	// Use type switch to handle both workspace and member row types.
+	for _, r := range rows {
+		switch v := any(r).(type) {
+		case sqlc.GetWorkspaceDailyMoodBreakdownRow:
+			byDate[v.DayDate.Time.Format("2006-01-02")] = rowKey{v.AvgX, v.AvgY, v.EntryCount}
+		case sqlc.GetMemberDailyMoodBreakdownRow:
+			byDate[v.DayDate.Time.Format("2006-01-02")] = rowKey{v.AvgX, v.AvgY, v.EntryCount}
+		}
+	}
+
+	dayNames := [5]string{"Mon", "Tue", "Wed", "Thu", "Fri"}
+	result := make([]mood_dto.DailyBreakdownEntry, 5)
+	for i, d := range days {
+		key := d.Format("2006-01-02")
+		entry := mood_dto.DailyBreakdownEntry{Date: key, Day: dayNames[i]}
+		if rk, ok := byDate[key]; ok {
+			avgX, avgY := rk.AvgX, rk.AvgY
+			entry.AverageX = &avgX
+			entry.AverageY = &avgY
+			entry.EntryCount = rk.EntryCount
+		}
+		result[i] = entry
+	}
+	return result
 }
 
 func toFloat64(v interface{}) float64 {

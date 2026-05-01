@@ -14,10 +14,11 @@ import (
 )
 
 type MoodService interface {
-	SubmitMood(ctx context.Context, userID, workspaceID string, x, y int) (*mood_dto.MoodResponse, error)
+	SubmitMood(ctx context.Context, userID, workspaceID string, x, y int, tags []string) (*mood_dto.MoodResponse, error)
 	GetMyMoodHistory(ctx context.Context, userID, workspaceID string, limit int) ([]mood_dto.MoodResponse, error)
-	GetWeeklyAnalysis(ctx context.Context, workspaceID string) (*mood_dto.MoodAnalysis, error)
-	GetMonthlyAnalysis(ctx context.Context, workspaceID string) (*mood_dto.MoodAnalysis, error)
+	GetMyMoodDailyBreakdown(ctx context.Context, userID, workspaceID string) ([]mood_dto.DailyBreakdownEntry, error)
+	GetWeeklyAnalysis(ctx context.Context, workspaceID, breakdown string) (*mood_dto.MoodAnalysis, error)
+	GetMonthlyAnalysis(ctx context.Context, workspaceID, breakdown string) (*mood_dto.MoodAnalysis, error)
 }
 
 type MoodHandler struct {
@@ -61,7 +62,16 @@ func (h *MoodHandler) SubmitMood(c *fiber.Ctx) error {
 		return err
 	}
 
-	result, err := h.service.SubmitMood(c.Context(), userID, workspaceID, req.X, req.Y)
+	if len(req.Tags) > 5 {
+		return h.SendError(c, errs.NewBadRequestError("maximum 5 tags allowed", false, nil, nil, nil))
+	}
+	for _, tag := range req.Tags {
+		if len(tag) > 50 {
+			return h.SendError(c, errs.NewBadRequestError("each tag must be 50 characters or fewer", false, nil, nil, nil))
+		}
+	}
+
+	result, err := h.service.SubmitMood(c.Context(), userID, workspaceID, req.X, req.Y, req.Tags)
 	if err != nil {
 		return h.HandleServiceError(c, err, "failed to submit mood")
 	}
@@ -91,6 +101,20 @@ func (h *MoodHandler) GetMyMoodHistory(c *fiber.Ctx) error {
 	workspaceID := c.Params("id")
 	if workspaceID == "" {
 		return h.SendError(c, errs.NewBadRequestError("workspace id required", false, nil, nil, nil))
+	}
+
+	if c.Query("breakdown") == "daily" {
+		result, err := h.service.GetMyMoodDailyBreakdown(c.Context(), userID, workspaceID)
+		if err != nil {
+			return h.HandleServiceError(c, err, "failed to get daily mood breakdown")
+		}
+		breakdown := mood_dto.MoodHistoryBreakdown{DailyBreakdown: result}
+		return c.JSON(dto.Response[mood_dto.MoodHistoryBreakdown]{
+			Status:       "success",
+			Message:      "daily mood breakdown retrieved successfully",
+			Successfully: true,
+			Data:         &breakdown,
+		})
 	}
 
 	limit := 50
@@ -126,7 +150,7 @@ func (h *MoodHandler) GetWeeklyAnalysis(c *fiber.Ctx) error {
 		return h.SendError(c, errs.NewBadRequestError("workspace id required", false, nil, nil, nil))
 	}
 
-	result, err := h.service.GetWeeklyAnalysis(c.Context(), workspaceID)
+	result, err := h.service.GetWeeklyAnalysis(c.Context(), workspaceID, c.Query("breakdown"))
 	if err != nil {
 		return h.HandleServiceError(c, err, "failed to get weekly analysis")
 	}
@@ -152,7 +176,7 @@ func (h *MoodHandler) GetMonthlyAnalysis(c *fiber.Ctx) error {
 		return h.SendError(c, errs.NewBadRequestError("workspace id required", false, nil, nil, nil))
 	}
 
-	result, err := h.service.GetMonthlyAnalysis(c.Context(), workspaceID)
+	result, err := h.service.GetMonthlyAnalysis(c.Context(), workspaceID, c.Query("breakdown"))
 	if err != nil {
 		return h.HandleServiceError(c, err, "failed to get monthly analysis")
 	}

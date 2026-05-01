@@ -10,7 +10,7 @@ type CreateResourceRequest struct {
 	WorkspaceID uuid.UUID `json:"workspace_id" validate:"required"`
 	Name        string    `json:"name" validate:"required"`
 	Description string    `json:"description"`
-	URL         string    `json:"url"`
+	URL         string    `json:"url" validate:"required,url"`
 	Type        string    `json:"type" validate:"required"`
 }
 

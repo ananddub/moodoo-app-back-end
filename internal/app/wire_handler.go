@@ -12,6 +12,15 @@ import (
 	plan_http "moodo/internal/features/plan/delivery/http"
 	plan_repo "moodo/internal/features/plan/repository"
 	plan_service "moodo/internal/features/plan/service"
+	notifications_http "moodo/internal/features/notifications/delivery/http"
+	notifications_repo "moodo/internal/features/notifications/repository"
+	notifications_service "moodo/internal/features/notifications/service"
+	reflections_http "moodo/internal/features/reflections/delivery/http"
+	reflections_repo "moodo/internal/features/reflections/repository"
+	reflections_service "moodo/internal/features/reflections/service"
+	support_http "moodo/internal/features/support/delivery/http"
+	support_repo "moodo/internal/features/support/repository"
+	support_service "moodo/internal/features/support/service"
 	resource_http "moodo/internal/features/resource/delivery/http"
 	resource_repo "moodo/internal/features/resource/repository"
 	resource_service "moodo/internal/features/resource/service"
@@ -69,4 +78,22 @@ func NewPaymentHandler(deps *Dependencies, queries *sqlc.Queries) *payment_http.
 	repo := payment_repo.NewPaymentRepository(queries, deps.DB)
 	service := payment_service.NewPaymentService(repo, deps.Razorpay)
 	return payment_http.NewPaymentHandler(service, logger.Log)
+}
+
+func NewSupportHandler(deps *Dependencies, queries *sqlc.Queries) *support_http.SupportHandler {
+	repo := support_repo.NewSupportRepository(queries)
+	service := support_service.NewSupportService(repo, deps.S3)
+	return support_http.NewSupportHandler(service, logger.Log)
+}
+
+func NewNotificationsHandler(deps *Dependencies, queries *sqlc.Queries) *notifications_http.NotificationsHandler {
+	repo := notifications_repo.NewNotificationsRepository(queries)
+	service := notifications_service.NewNotificationsService(repo)
+	return notifications_http.NewNotificationsHandler(service, logger.Log)
+}
+
+func NewReflectionsHandler(deps *Dependencies, queries *sqlc.Queries) *reflections_http.ReflectionsHandler {
+	repo := reflections_repo.NewReflectionsRepository(queries)
+	service := reflections_service.NewReflectionsService(repo)
+	return reflections_http.NewReflectionsHandler(service, logger.Log)
 }

@@ -2,11 +2,36 @@ basePath: /api/v1
 definitions:
   moodo_internal_api_dto.Empty:
     type: object
+  moodo_internal_api_dto.Response-any:
+    properties:
+      data: {}
+      error: {}
+      message:
+        type: string
+      status:
+        type: string
+      successfully:
+        type: boolean
+    type: object
   moodo_internal_api_dto.Response-array_moodo_internal_features_mood_dto_MoodResponse:
     properties:
       data:
         items:
           $ref: '#/definitions/moodo_internal_features_mood_dto.MoodResponse'
+        type: array
+      error: {}
+      message:
+        type: string
+      status:
+        type: string
+      successfully:
+        type: boolean
+    type: object
+  moodo_internal_api_dto.Response-array_moodo_internal_features_notifications_dto_NotificationResponse:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/moodo_internal_features_notifications_dto.NotificationResponse'
         type: array
       error: {}
       message:
@@ -49,6 +74,20 @@ definitions:
       data:
         items:
           $ref: '#/definitions/moodo_internal_features_subscription_dto.SubscriptionResponse'
+        type: array
+      error: {}
+      message:
+        type: string
+      status:
+        type: string
+      successfully:
+        type: boolean
+    type: object
+  moodo_internal_api_dto.Response-array_moodo_internal_features_support_dto_TicketListItem:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/moodo_internal_features_support_dto.TicketListItem'
         type: array
       error: {}
       message:
@@ -136,6 +175,30 @@ definitions:
       successfully:
         type: boolean
     type: object
+  moodo_internal_api_dto.Response-moodo_internal_features_notifications_dto_MarkAllReadResponse:
+    properties:
+      data:
+        $ref: '#/definitions/moodo_internal_features_notifications_dto.MarkAllReadResponse'
+      error: {}
+      message:
+        type: string
+      status:
+        type: string
+      successfully:
+        type: boolean
+    type: object
+  moodo_internal_api_dto.Response-moodo_internal_features_notifications_dto_MarkReadResponse:
+    properties:
+      data:
+        $ref: '#/definitions/moodo_internal_features_notifications_dto.MarkReadResponse'
+      error: {}
+      message:
+        type: string
+      status:
+        type: string
+      successfully:
+        type: boolean
+    type: object
   moodo_internal_api_dto.Response-moodo_internal_features_plan_dto_PlanResponse:
     properties:
       data:
@@ -188,6 +251,30 @@ definitions:
     properties:
       data:
         $ref: '#/definitions/moodo_internal_features_subscription_dto.SubscriptionWithPlanResponse'
+      error: {}
+      message:
+        type: string
+      status:
+        type: string
+      successfully:
+        type: boolean
+    type: object
+  moodo_internal_api_dto.Response-moodo_internal_features_support_dto_AttachmentResponse:
+    properties:
+      data:
+        $ref: '#/definitions/moodo_internal_features_support_dto.AttachmentResponse'
+      error: {}
+      message:
+        type: string
+      status:
+        type: string
+      successfully:
+        type: boolean
+    type: object
+  moodo_internal_api_dto.Response-moodo_internal_features_support_dto_TicketResponse:
+    properties:
+      data:
+        $ref: '#/definitions/moodo_internal_features_support_dto.TicketResponse'
       error: {}
       message:
         type: string
@@ -366,21 +453,6 @@ definitions:
     - email
     - otp
     type: object
-  moodo_internal_features_mood_dto.MemberMoodSummary:
-    properties:
-      average_x:
-        type: number
-      average_y:
-        type: number
-      entry_count:
-        type: integer
-      mood_name:
-        type: string
-      user_id:
-        type: string
-      user_name:
-        type: string
-    type: object
   moodo_internal_features_mood_dto.MoodAnalysis:
     properties:
       average_x:
@@ -393,10 +465,6 @@ definitions:
         type: object
       end_date:
         type: string
-      member_moods:
-        items:
-          $ref: '#/definitions/moodo_internal_features_mood_dto.MemberMoodSummary'
-        type: array
       mood_name:
         type: string
       period:
@@ -404,6 +472,10 @@ definitions:
         type: string
       start_date:
         type: string
+      top_tags:
+        items:
+          type: string
+        type: array
       total_entries:
         type: integer
     type: object
@@ -415,6 +487,10 @@ definitions:
         type: integer
       mood_name:
         type: string
+      tags:
+        items:
+          type: string
+        type: array
       x:
         type: integer
       "y":
@@ -422,6 +498,10 @@ definitions:
     type: object
   moodo_internal_features_mood_dto.SubmitMoodRequest:
     properties:
+      tags:
+        items:
+          type: string
+        type: array
       x:
         maximum: 10
         minimum: 0
@@ -430,6 +510,46 @@ definitions:
         maximum: 10
         minimum: 0
         type: integer
+    type: object
+  moodo_internal_features_notifications_dto.MarkAllReadResponse:
+    properties:
+      updated_count:
+        type: integer
+    type: object
+  moodo_internal_features_notifications_dto.MarkReadResponse:
+    properties:
+      id:
+        type: string
+      is_read:
+        type: boolean
+    type: object
+  moodo_internal_features_notifications_dto.NotificationResponse:
+    properties:
+      created_at:
+        type: string
+      id:
+        type: string
+      is_read:
+        type: boolean
+      message:
+        type: string
+      metadata:
+        items:
+          type: integer
+        type: array
+      title:
+        type: string
+      type:
+        type: string
+      user:
+        $ref: '#/definitions/moodo_internal_features_notifications_dto.NotificationUser'
+    type: object
+  moodo_internal_features_notifications_dto.NotificationUser:
+    properties:
+      avatar_url:
+        type: string
+      name:
+        type: string
     type: object
   moodo_internal_features_plan_dto.CreatePlanRequest:
     properties:
@@ -502,6 +622,7 @@ definitions:
     required:
     - name
     - type
+    - url
     - workspace_id
     type: object
   moodo_internal_features_resource_dto.ResourceResponse:
@@ -645,6 +766,109 @@ definitions:
     - rzp_payment_id
     - rzp_signature
     - subscription_id
+    type: object
+  moodo_internal_features_support_dto.AttachmentResponse:
+    properties:
+      content_type:
+        type: string
+      created_at:
+        type: string
+      filename:
+        type: string
+      id:
+        type: string
+      size_bytes:
+        type: integer
+      url:
+        type: string
+    type: object
+  moodo_internal_features_support_dto.CreateTicketRequest:
+    properties:
+      body:
+        type: string
+      priority:
+        type: string
+      subject:
+        type: string
+    required:
+    - body
+    - subject
+    type: object
+  moodo_internal_features_support_dto.MessageResponse:
+    properties:
+      attachments:
+        items:
+          $ref: '#/definitions/moodo_internal_features_support_dto.AttachmentResponse'
+        type: array
+      author_avatar_url:
+        type: string
+      author_name:
+        type: string
+      body:
+        type: string
+      created_at:
+        type: string
+      id:
+        type: string
+      is_support_team:
+        type: boolean
+      ticket_id:
+        type: string
+    type: object
+  moodo_internal_features_support_dto.ReplyRequest:
+    properties:
+      attachment_ids:
+        items:
+          type: string
+        type: array
+      body:
+        type: string
+    required:
+    - body
+    type: object
+  moodo_internal_features_support_dto.TicketListItem:
+    properties:
+      created_at:
+        type: string
+      creator_name:
+        type: string
+      display_id:
+        type: string
+      id:
+        type: string
+      last_activity_at:
+        type: string
+      priority:
+        type: string
+      status:
+        type: string
+      subject:
+        type: string
+    type: object
+  moodo_internal_features_support_dto.TicketResponse:
+    properties:
+      created_at:
+        type: string
+      creator_avatar_url:
+        type: string
+      creator_name:
+        type: string
+      display_id:
+        type: string
+      id:
+        type: string
+      last_activity_at:
+        type: string
+      messages:
+        items:
+          $ref: '#/definitions/moodo_internal_features_support_dto.MessageResponse'
+        type: array
+      priority:
+        type: string
+      status:
+        type: string
+      subject:
+        type: string
     type: object
   moodo_internal_features_users_dto.AvatarURLResponse:
     properties:
@@ -1026,6 +1250,75 @@ paths:
       summary: Get Current User Profile
       tags:
       - Auth
+  /notifications:
+    get:
+      parameters:
+      - description: 'Filter: all|read|unread'
+        enum:
+        - all
+        - read
+        - unread
+        in: query
+        name: filter
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/moodo_internal_api_dto.Response-array_moodo_internal_features_notifications_dto_NotificationResponse'
+      summary: List notifications
+      tags:
+      - notifications
+  /notifications/{id}:
+    delete:
+      parameters:
+      - description: Notification ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/moodo_internal_api_dto.Response-any'
+      summary: Delete notification
+      tags:
+      - notifications
+  /notifications/{id}/read:
+    patch:
+      parameters:
+      - description: Notification ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/moodo_internal_api_dto.Response-moodo_internal_features_notifications_dto_MarkReadResponse'
+      summary: Mark notification as read
+      tags:
+      - notifications
+  /notifications/read-all:
+    patch:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/moodo_internal_api_dto.Response-moodo_internal_features_notifications_dto_MarkAllReadResponse'
+      summary: Mark all notifications as read
+      tags:
+      - notifications
   /payments/plans:
     get:
       description: Retrieve all active subscription plans
@@ -1710,6 +2003,102 @@ paths:
       summary: Get active subscription by workspace ID
       tags:
       - subscriptions
+  /support/attachments:
+    post:
+      consumes:
+      - multipart/form-data
+      parameters:
+      - description: Attachment file
+        in: formData
+        name: file
+        required: true
+        type: file
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/moodo_internal_api_dto.Response-moodo_internal_features_support_dto_AttachmentResponse'
+      summary: Upload support attachment
+      tags:
+      - support
+  /support/tickets:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/moodo_internal_api_dto.Response-array_moodo_internal_features_support_dto_TicketListItem'
+      summary: List support tickets
+      tags:
+      - support
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Create Ticket Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/moodo_internal_features_support_dto.CreateTicketRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/moodo_internal_api_dto.Response-moodo_internal_features_support_dto_TicketResponse'
+      summary: Create support ticket
+      tags:
+      - support
+  /support/tickets/{id}:
+    get:
+      parameters:
+      - description: Ticket ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/moodo_internal_api_dto.Response-moodo_internal_features_support_dto_TicketResponse'
+      summary: Get support ticket
+      tags:
+      - support
+  /support/tickets/{id}/reply:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Ticket ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Reply Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/moodo_internal_features_support_dto.ReplyRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/moodo_internal_api_dto.Response-moodo_internal_features_support_dto_TicketResponse'
+      summary: Reply to support ticket
+      tags:
+      - support
   /workspaces:
     get:
       produces:
