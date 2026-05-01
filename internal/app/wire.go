@@ -24,7 +24,7 @@ func Wire(app *fiber.App, deps *Dependencies, cfg *config.Config) {
 	moodHandler := NewMoodHandler(deps, queries)
 	userHandler := NewUserHandler(deps, queries)
 	resourceHandler := NewResourceHandler(deps, queries)
-	paymentHandler := NewPaymentHandler(deps, queries)
+	paymentHandler := NewPaymentHandler(deps, queries, cfg)
 	planHandler := NewPlanHandler(deps, queries)
 	supportHandler := NewSupportHandler(deps, queries)
 	notificationsHandler := NewNotificationsHandler(deps, queries)

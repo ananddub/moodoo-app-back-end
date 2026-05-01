@@ -74,10 +74,10 @@ func NewPlanHandler(deps *Dependencies, queries *sqlc.Queries) *plan_http.PlanHa
 	return plan_http.NewPlanHandler(service, logger.Log)
 }
 
-func NewPaymentHandler(deps *Dependencies, queries *sqlc.Queries) *payment_http.PaymentHandler {
+func NewPaymentHandler(deps *Dependencies, queries *sqlc.Queries, cfg *config.Config) *payment_http.PaymentHandler {
 	repo := payment_repo.NewPaymentRepository(queries, deps.DB)
 	service := payment_service.NewPaymentService(repo, deps.Razorpay)
-	return payment_http.NewPaymentHandler(service, logger.Log)
+	return payment_http.NewPaymentHandler(service, logger.Log, cfg.JWT.Secret)
 }
 
 func NewSupportHandler(deps *Dependencies, queries *sqlc.Queries) *support_http.SupportHandler {

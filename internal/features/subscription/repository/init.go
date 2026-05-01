@@ -27,6 +27,7 @@ type PaymentRepository interface {
 	// Payments
 	CreatePayment(ctx context.Context, req dto.CreatePaymentRequest) (*sqlc.RazorpayPayment, error)
 	CapturePayment(ctx context.Context, arg sqlc.CapturePaymentParams) (*sqlc.RazorpayPayment, error)
+	GetCapturedPaymentBySubscriptionID(ctx context.Context, subscriptionID int64) (*sqlc.RazorpayPayment, error)
 
 	// Workspace mapping
 	UpdateWorkspaceCurrentSubscription(ctx context.Context, workspaceID uuid.UUID, subscriptionID int32) error

@@ -41,6 +41,7 @@ type Querier interface {
 	GetActiveSubscriptionByWorkspaceID(ctx context.Context, workspaceID pgtype.UUID) (Subscription, error)
 	GetAllMoods(ctx context.Context) ([]Mood, error)
 	GetAllPlans(ctx context.Context) ([]Plan, error)
+	GetCapturedPaymentBySubscriptionID(ctx context.Context, subscriptionID int64) (RazorpayPayment, error)
 	GetLatestUserMoodInWorkspace(ctx context.Context, arg GetLatestUserMoodInWorkspaceParams) (GetLatestUserMoodInWorkspaceRow, error)
 	GetMemberDailyMoodBreakdown(ctx context.Context, arg GetMemberDailyMoodBreakdownParams) ([]GetMemberDailyMoodBreakdownRow, error)
 	GetMemberMoodAggregates(ctx context.Context, arg GetMemberMoodAggregatesParams) (GetMemberMoodAggregatesRow, error)

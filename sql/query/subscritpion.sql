@@ -71,4 +71,11 @@ FROM subscriptions s
 JOIN plans p ON s.plan_id = p.id
 WHERE s.id = $1;
 
+-- name: GetCapturedPaymentBySubscriptionID :one
+SELECT id, subscription_id, amount, currency, status, rzp_payment_id, rzp_order_id, rzp_signature, paid_at, created_at
+FROM razorpay_payments
+WHERE subscription_id = $1 AND status = 'captured'
+ORDER BY paid_at DESC
+LIMIT 1;
+
 

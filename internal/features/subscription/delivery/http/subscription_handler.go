@@ -1,12 +1,16 @@
 package payment_http
 
 import (
+	"fmt"
 	"strconv"
+	"time"
 
 	"moodo/internal/api/dto"
 	payment_dto "moodo/internal/features/subscription/dto"
 	"moodo/internal/pkg/errors/errs"
+	pkgjwt "moodo/internal/pkg/jwt"
 
+	"github.com/golang-jwt/jwt/v5"
 	"github.com/gofiber/fiber/v2"
 	"github.com/google/uuid"
 )
@@ -319,5 +323,110 @@ func (h *PaymentHandler) CancelSubscription(c *fiber.Ctx) error {
 		Message:      "Subscription cancelled successfully",
 		Successfully: true,
 		Data:         sub,
+	})
+}
+
+// GetInvoice godoc
+// @Summary Get a short-lived invoice download URL for a subscription
+// @Tags subscriptions
+// @Produce json
+// @Param id path int true "Subscription ID"
+// @Success 200 {object} dto.Response[payment_dto.InvoiceResponse]
+// @Failure 403 {object} object
+// @Failure 404 {object} object
+// @Router /subscriptions/{id}/invoice [get]
+func (h *PaymentHandler) GetInvoice(c *fiber.Ctx) error {
+	userID, err := h.GetUserID(c)
+	if err != nil {
+		return err
+	}
+
+	id, err := strconv.Atoi(c.Params("id"))
+	if err != nil {
+		return h.SendError(c, errs.NewBadRequestError("Invalid subscription ID", false, nil, nil, nil))
+	}
+
+	payment, err := h.service.GetCapturedPayment(c.Context(), int32(id), userID)
+	if err != nil {
+		return h.HandleServiceError(c, err, "Failed to get invoice")
+	}
+
+	claims := jwt.MapClaims{
+		"type":   "invoice",
+		"sub_id": id,
+		"exp":    time.Now().Add(5 * time.Minute).Unix(),
+	}
+	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
+	signed, err := token.SignedString([]byte(h.jwtSecret))
+	if err != nil {
+		return h.SendError(c, errs.NewInternalServerError())
+	}
+
+	paidAt := time.Now()
+	if payment.PaidAt != nil {
+		paidAt = *payment.PaidAt
+	}
+
+	downloadURL := fmt.Sprintf("%s/api/v1/subscriptions/%d/invoice/download?token=%s",
+		c.BaseURL(), id, signed)
+
+	return c.JSON(dto.Response[payment_dto.InvoiceResponse]{
+		Status:       "success",
+		Message:      "Invoice URL generated",
+		Successfully: true,
+		Data: &payment_dto.InvoiceResponse{
+			URL:       downloadURL,
+			Filename:  fmt.Sprintf("invoice-%s.pdf", paidAt.Format("2006-01")),
+			ExpiresIn: 300,
+		},
+	})
+}
+
+// DownloadInvoice godoc
+// @Summary Download invoice data via a pre-signed token (no Bearer auth required)
+// @Tags subscriptions
+// @Produce json
+// @Param id path int true "Subscription ID"
+// @Param token query string true "Short-lived invoice token"
+// @Success 200 {object} dto.Response[payment_dto.InvoiceReceiptResponse]
+// @Failure 401 {object} object
+// @Failure 404 {object} object
+// @Router /subscriptions/{id}/invoice/download [get]
+func (h *PaymentHandler) DownloadInvoice(c *fiber.Ctx) error {
+	tokenStr := c.Query("token")
+	if tokenStr == "" {
+		return h.SendError(c, errs.NewBadRequestError("token is required", false, nil, nil, nil))
+	}
+
+	claimsMap, err := pkgjwt.ValidateToken(tokenStr, h.jwtSecret)
+	if err != nil {
+		return h.SendError(c, errs.NewUnauthorizedError("invalid or expired token", false))
+	}
+
+	tokenType, _ := claimsMap["type"].(string)
+	if tokenType != "invoice" {
+		return h.SendError(c, errs.NewUnauthorizedError("invalid token type", false))
+	}
+
+	subIDFloat, ok := claimsMap["sub_id"].(float64)
+	if !ok {
+		return h.SendError(c, errs.NewUnauthorizedError("invalid token claims", false))
+	}
+
+	pathID, err := strconv.Atoi(c.Params("id"))
+	if err != nil || int(subIDFloat) != pathID {
+		return h.SendError(c, errs.NewForbiddenError("token does not match subscription", false))
+	}
+
+	receipt, err := h.service.GetInvoiceReceipt(c.Context(), int32(pathID))
+	if err != nil {
+		return h.HandleServiceError(c, err, "Failed to get invoice data")
+	}
+
+	return c.JSON(dto.Response[payment_dto.InvoiceReceiptResponse]{
+		Status:       "success",
+		Message:      "Invoice data retrieved",
+		Successfully: true,
+		Data:         receipt,
 	})
 }

@@ -30,3 +30,11 @@ func (r *paymentRepository) CapturePayment(ctx context.Context, arg sqlc.Capture
 	}
 	return &payment, nil
 }
+
+func (r *paymentRepository) GetCapturedPaymentBySubscriptionID(ctx context.Context, subscriptionID int64) (*sqlc.RazorpayPayment, error) {
+	payment, err := r.queries.GetCapturedPaymentBySubscriptionID(ctx, subscriptionID)
+	if err != nil {
+		return nil, err
+	}
+	return &payment, nil
+}

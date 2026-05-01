@@ -26,6 +26,10 @@ type PaymentService interface {
 
 	// Razorpay
 	VerifyPaymentSignature(ctx context.Context, req dto.VerifyPaymentRequest) (*dto.PaymentResponse, error)
+
+	// Invoice
+	GetCapturedPayment(ctx context.Context, subscriptionID int32, userID uuid.UUID) (*dto.PaymentResponse, error)
+	GetInvoiceReceipt(ctx context.Context, subscriptionID int32) (*dto.InvoiceReceiptResponse, error)
 }
 
 type paymentService struct {

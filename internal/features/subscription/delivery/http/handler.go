@@ -9,12 +9,14 @@ import (
 
 type PaymentHandler struct {
 	handler.Base
-	service service.PaymentService
+	service   service.PaymentService
+	jwtSecret string
 }
 
-func NewPaymentHandler(service service.PaymentService, log *slog.Logger) *PaymentHandler {
+func NewPaymentHandler(service service.PaymentService, log *slog.Logger, jwtSecret string) *PaymentHandler {
 	return &PaymentHandler{
-		Base:    handler.NewBase(log),
-		service: service,
+		Base:      handler.NewBase(log),
+		service:   service,
+		jwtSecret: jwtSecret,
 	}
 }

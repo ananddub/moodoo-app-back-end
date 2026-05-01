@@ -238,6 +238,32 @@ func (q *Queries) GetAllPlans(ctx context.Context) ([]Plan, error) {
 	return items, nil
 }
 
+const getCapturedPaymentBySubscriptionID = `-- name: GetCapturedPaymentBySubscriptionID :one
+SELECT id, subscription_id, amount, currency, status, rzp_payment_id, rzp_order_id, rzp_signature, paid_at, created_at
+FROM razorpay_payments
+WHERE subscription_id = $1 AND status = 'captured'
+ORDER BY paid_at DESC
+LIMIT 1
+`
+
+func (q *Queries) GetCapturedPaymentBySubscriptionID(ctx context.Context, subscriptionID int64) (RazorpayPayment, error) {
+	row := q.db.QueryRow(ctx, getCapturedPaymentBySubscriptionID, subscriptionID)
+	var i RazorpayPayment
+	err := row.Scan(
+		&i.ID,
+		&i.SubscriptionID,
+		&i.Amount,
+		&i.Currency,
+		&i.Status,
+		&i.RzpPaymentID,
+		&i.RzpOrderID,
+		&i.RzpSignature,
+		&i.PaidAt,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
 const getPlanByID = `-- name: GetPlanByID :one
 SELECT id, name, amount_paise, billing_cycle, currency, is_active, created_at
 FROM plans
