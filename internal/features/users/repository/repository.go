@@ -40,6 +40,30 @@ func (r *UserRepository) UpdateUserProfile(ctx context.Context, userID, name, pr
 	})
 }
 
+// CountSharedResources counts resources created by the user (optionally scoped to a workspace).
+func (r *UserRepository) CountSharedResources(ctx context.Context, userID uuid.UUID, workspaceID pgtype.UUID) (int64, error) {
+	return r.db.CountUserSharedResources(ctx, sqlc.CountUserSharedResourcesParams{
+		CreatedBy: pgtype.UUID{Bytes: userID, Valid: true},
+		Column2:   workspaceID,
+	})
+}
+
+// CountConsumedResources counts distinct resources viewed by the user (optionally workspace-scoped).
+func (r *UserRepository) CountConsumedResources(ctx context.Context, userID uuid.UUID, workspaceID pgtype.UUID) (int64, error) {
+	return r.db.CountUserConsumedResources(ctx, sqlc.CountUserConsumedResourcesParams{
+		UserID:  pgtype.UUID{Bytes: userID, Valid: true},
+		Column2: workspaceID,
+	})
+}
+
+// CountCheckins counts mood check-ins by the user (optionally workspace-scoped).
+func (r *UserRepository) CountCheckins(ctx context.Context, userID uuid.UUID, workspaceID pgtype.UUID) (int64, error) {
+	return r.db.CountUserCheckins(ctx, sqlc.CountUserCheckinsParams{
+		UserID:  pgtype.UUID{Bytes: userID, Valid: true},
+		Column2: workspaceID,
+	})
+}
+
 // UpdateUserAvatarURL updates the user's avatar URL
 func (r *UserRepository) UpdateUserAvatarURL(ctx context.Context, userID, avatarURL string) (sqlc.UpdateUserAvatarURLRow, error) {
 	uid, err := uuid.Parse(userID)

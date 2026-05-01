@@ -15,7 +15,10 @@ type Querier interface {
 	AddWorkspaceMember(ctx context.Context, arg AddWorkspaceMemberParams) (AddWorkspaceMemberRow, error)
 	CapturePayment(ctx context.Context, arg CapturePaymentParams) (RazorpayPayment, error)
 	CheckSlugExists(ctx context.Context, slug string) (bool, error)
+	CountUserCheckins(ctx context.Context, arg CountUserCheckinsParams) (int64, error)
+	CountUserConsumedResources(ctx context.Context, arg CountUserConsumedResourcesParams) (int64, error)
 	CountUserReflections(ctx context.Context, arg CountUserReflectionsParams) (int64, error)
+	CountUserSharedResources(ctx context.Context, arg CountUserSharedResourcesParams) (int64, error)
 	CreateAdminUser(ctx context.Context, arg CreateAdminUserParams) (CreateAdminUserRow, error)
 	CreateNotification(ctx context.Context, arg CreateNotificationParams) (Notification, error)
 	CreatePayment(ctx context.Context, arg CreatePaymentParams) (RazorpayPayment, error)
@@ -78,6 +81,7 @@ type Querier interface {
 	ListNotifications(ctx context.Context, arg ListNotificationsParams) ([]ListNotificationsRow, error)
 	ListSupportTickets(ctx context.Context, userID pgtype.UUID) ([]ListSupportTicketsRow, error)
 	ListUserReflections(ctx context.Context, arg ListUserReflectionsParams) ([]UserReflection, error)
+	LogResourceView(ctx context.Context, arg LogResourceViewParams) error
 	MarkAllNotificationsRead(ctx context.Context, userID pgtype.UUID) (int32, error)
 	MarkNotificationRead(ctx context.Context, arg MarkNotificationReadParams) (MarkNotificationReadRow, error)
 	RejectWorkspaceInvitation(ctx context.Context, arg RejectWorkspaceInvitationParams) (RejectWorkspaceInvitationRow, error)

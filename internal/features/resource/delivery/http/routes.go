@@ -52,4 +52,7 @@ func SetupResourceRoutes(api fiber.Router, handler *ResourceHandler, cfg *config
 	// Update / Delete: creator-only ownership check done in service via DB.
 	resources.Patch("/:id", handler.UpdateResource)
 	resources.Delete("/:id", handler.DeleteResource)
+
+	// View logging: any authenticated user can record a view (no workspace auth needed).
+	resources.Post("/:id/view", handler.LogView)
 }

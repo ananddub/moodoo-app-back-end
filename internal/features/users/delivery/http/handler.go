@@ -17,6 +17,7 @@ type UserService interface {
 	GetAvatarUploadURL(ctx context.Context, userID string) (*users_dto.UploadURLResponse, error)
 	GetAvatarURL(ctx context.Context, userID string) (*users_dto.AvatarURLResponse, error)
 	ConfirmAvatarUpload(ctx context.Context, userID string, key string) (*users_dto.ProfileResponse, error)
+	GetStats(ctx context.Context, userID, workspaceID string) (*users_dto.UserStatsResponse, error)
 }
 
 type UserHandler struct {
@@ -157,6 +158,32 @@ func (h *UserHandler) GetAvatarURL(c *fiber.Ctx) error {
 		Message:      "Avatar URL retrieved",
 		Successfully: true,
 		Data:         resp,
+	})
+}
+
+// GetStats godoc
+// @Summary Get my resource stats
+// @Tags Profile
+// @Produce json
+// @Param workspace_id query string false "Workspace ID (omit for all workspaces)"
+// @Success 200 {object} dto.Response[users_dto.UserStatsResponse]
+// @Router /users/me/stats [get]
+func (h *UserHandler) GetStats(c *fiber.Ctx) error {
+	userID, err := h.GetUserIDString(c)
+	if err != nil {
+		return err
+	}
+
+	stats, err := h.service.GetStats(c.Context(), userID, c.Query("workspace_id"))
+	if err != nil {
+		return h.HandleServiceError(c, err, "failed to get user stats")
+	}
+
+	return c.JSON(dto.Response[users_dto.UserStatsResponse]{
+		Status:       "success",
+		Message:      "stats retrieved successfully",
+		Successfully: true,
+		Data:         stats,
 	})
 }
 

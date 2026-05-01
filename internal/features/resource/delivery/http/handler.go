@@ -215,3 +215,32 @@ func (h *ResourceHandler) DeleteResource(c *fiber.Ctx) error {
 		Successfully: true,
 	})
 }
+
+// LogView godoc
+// @Summary Log a resource view
+// @Description Records that the authenticated user viewed a resource (for consumed_count stats)
+// @Tags resources
+// @Produce json
+// @Param id path string true "Resource ID"
+// @Success 200 {object} dto.Response[dto.Empty]
+// @Router /resources/{id}/view [post]
+func (h *ResourceHandler) LogView(c *fiber.Ctx) error {
+	userID, err := h.GetUserID(c)
+	if err != nil {
+		return err
+	}
+
+	resourceID, err := uuid.Parse(c.Params("id"))
+	if err != nil {
+		return h.SendError(c, errs.NewBadRequestError("invalid resource id", false, nil, nil, nil))
+	}
+
+	if err := h.service.LogView(c.Context(), resourceID, userID); err != nil {
+		return h.HandleServiceError(c, err, "failed to log resource view")
+	}
+
+	return c.JSON(dto.Response[dto.Empty]{
+		Status:       "success",
+		Successfully: true,
+	})
+}

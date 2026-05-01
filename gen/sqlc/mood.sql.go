@@ -11,6 +11,26 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const countUserCheckins = `-- name: CountUserCheckins :one
+SELECT COUNT(*)
+FROM user_moodo um
+JOIN workspace_members wm ON um.workspace_members_id = wm.id
+WHERE wm.user_id = $1
+  AND ($2::uuid IS NULL OR wm.workspace_id = $2)
+`
+
+type CountUserCheckinsParams struct {
+	UserID  pgtype.UUID `json:"user_id"`
+	Column2 pgtype.UUID `json:"column_2"`
+}
+
+func (q *Queries) CountUserCheckins(ctx context.Context, arg CountUserCheckinsParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countUserCheckins, arg.UserID, arg.Column2)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const createUserMood = `-- name: CreateUserMood :one
 INSERT INTO user_moodo (workspace_members_id, x, y, tags)
 VALUES ($1, $2, $3, $4)

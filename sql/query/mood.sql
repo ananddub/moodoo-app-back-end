@@ -91,3 +91,10 @@ SELECT * from user_moodo where workspace_members_id = $1;
 
 -- name: GetRawAllUserMoodo :many
 SELECT * from user_moodo ;
+
+-- name: CountUserCheckins :one
+SELECT COUNT(*)
+FROM user_moodo um
+JOIN workspace_members wm ON um.workspace_members_id = wm.id
+WHERE wm.user_id = $1
+  AND ($2::uuid IS NULL OR wm.workspace_id = $2);

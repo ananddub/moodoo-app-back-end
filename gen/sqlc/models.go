@@ -72,6 +72,13 @@ type Resource struct {
 	UpdatedAt   pgtype.Timestamp `json:"updated_at"`
 }
 
+type ResourceView struct {
+	ID         pgtype.UUID        `json:"id"`
+	ResourceID pgtype.UUID        `json:"resource_id"`
+	UserID     pgtype.UUID        `json:"user_id"`
+	ViewedAt   pgtype.Timestamptz `json:"viewed_at"`
+}
+
 type Subscription struct {
 	ID          int32            `json:"id"`
 	UserID      pgtype.UUID      `json:"user_id"`

@@ -12,6 +12,7 @@ import (
 	"moodo/internal/pkg/storage"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const (
@@ -22,6 +23,9 @@ type UserRepository interface {
 	GetUserByID(ctx context.Context, userID string) (sqlc.GetUserByIDRow, error)
 	UpdateUserProfile(ctx context.Context, userID, name, preferredName, bio string) (sqlc.UpdateUserProfileRow, error)
 	UpdateUserAvatarURL(ctx context.Context, userID, avatarURL string) (sqlc.UpdateUserAvatarURLRow, error)
+	CountSharedResources(ctx context.Context, userID uuid.UUID, workspaceID pgtype.UUID) (int64, error)
+	CountConsumedResources(ctx context.Context, userID uuid.UUID, workspaceID pgtype.UUID) (int64, error)
+	CountCheckins(ctx context.Context, userID uuid.UUID, workspaceID pgtype.UUID) (int64, error)
 }
 
 type UserService struct {
@@ -99,6 +103,43 @@ func (s *UserService) GetAvatarURL(ctx context.Context, userID string) (*users_d
 
 	return &users_dto.AvatarURLResponse{
 		URL: user.AvatarUrl.String,
+	}, nil
+}
+
+func (s *UserService) GetStats(ctx context.Context, userID, workspaceID string) (*users_dto.UserStatsResponse, error) {
+	uid, err := uuid.Parse(userID)
+	if err != nil {
+		return nil, errs.NewBadRequestError("invalid user id", false, nil, nil, nil)
+	}
+
+	var pgWsID pgtype.UUID // Valid: false = NULL = no workspace filter
+	if workspaceID != "" {
+		wsUUID, err := uuid.Parse(workspaceID)
+		if err != nil {
+			return nil, errs.NewBadRequestError("invalid workspace_id", false, nil, nil, nil)
+		}
+		pgWsID = pgtype.UUID{Bytes: wsUUID, Valid: true}
+	}
+
+	checkins, err := s.repo.CountCheckins(ctx, uid, pgWsID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to count checkins: %w", err)
+	}
+
+	shared, err := s.repo.CountSharedResources(ctx, uid, pgWsID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to count shared resources: %w", err)
+	}
+
+	consumed, err := s.repo.CountConsumedResources(ctx, uid, pgWsID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to count consumed resources: %w", err)
+	}
+
+	return &users_dto.UserStatsResponse{
+		CheckinCount:          checkins,
+		SharedResourceCount:   shared,
+		ConsumedResourceCount: consumed,
 	}, nil
 }
 

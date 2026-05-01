@@ -21,6 +21,7 @@ type ResourceService interface {
 	ListResources(ctx context.Context, workspaceID uuid.UUID) ([]dto.ResourceResponse, error)
 	UpdateResource(ctx context.Context, id uuid.UUID, req dto.UpdateResourceRequest, userID uuid.UUID) (*dto.ResourceResponse, error)
 	DeleteResource(ctx context.Context, id uuid.UUID, userID uuid.UUID) error
+	LogView(ctx context.Context, resourceID, userID uuid.UUID) error
 }
 
 type resourceService struct {
@@ -116,6 +117,10 @@ func (s *resourceService) DeleteResource(ctx context.Context, id uuid.UUID, user
 	}
 
 	return s.repo.DeleteResource(ctx, id)
+}
+
+func (s *resourceService) LogView(ctx context.Context, resourceID, userID uuid.UUID) error {
+	return s.repo.LogResourceView(ctx, resourceID, userID)
 }
 
 func toResourceResponse(r *sqlc.Resource) *dto.ResourceResponse {

@@ -38,6 +38,13 @@ type ConfirmUploadRequest struct {
 	Key string `json:"key" validate:"required"`
 }
 
+// UserStatsResponse - aggregate stats for the current user
+type UserStatsResponse struct {
+	CheckinCount            int64 `json:"checkin_count"`
+	SharedResourceCount     int64 `json:"shared_resource_count"`
+	ConsumedResourceCount   int64 `json:"consumed_resource_count"`
+}
+
 // ErrorResponse - error response for swagger documentation
 type ErrorResponse struct {
 	Status       string `json:"status"`

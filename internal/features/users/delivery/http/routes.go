@@ -51,4 +51,7 @@ func SetupUserRoutes(api fiber.Router, handler *UserHandler, cfg *config.Config,
 		handler.ConfirmAvatarUpload,
 	)
 
+	// Stats endpoint: /api/v1/users/me/stats
+	usersMe := api.Group("/users/me", middleware.Protected(cfg.JWT))
+	usersMe.Get("/stats", handler.GetStats)
 }

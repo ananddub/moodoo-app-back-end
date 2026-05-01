@@ -11,6 +11,44 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const countUserConsumedResources = `-- name: CountUserConsumedResources :one
+SELECT COUNT(DISTINCT rv.resource_id)
+FROM resource_views rv
+JOIN resources r ON rv.resource_id = r.id
+WHERE rv.user_id = $1
+  AND ($2::uuid IS NULL OR r.workspace_id = $2)
+`
+
+type CountUserConsumedResourcesParams struct {
+	UserID  pgtype.UUID `json:"user_id"`
+	Column2 pgtype.UUID `json:"column_2"`
+}
+
+func (q *Queries) CountUserConsumedResources(ctx context.Context, arg CountUserConsumedResourcesParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countUserConsumedResources, arg.UserID, arg.Column2)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const countUserSharedResources = `-- name: CountUserSharedResources :one
+SELECT COUNT(*) FROM resources
+WHERE created_by = $1
+  AND ($2::uuid IS NULL OR workspace_id = $2)
+`
+
+type CountUserSharedResourcesParams struct {
+	CreatedBy pgtype.UUID `json:"created_by"`
+	Column2   pgtype.UUID `json:"column_2"`
+}
+
+func (q *Queries) CountUserSharedResources(ctx context.Context, arg CountUserSharedResourcesParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countUserSharedResources, arg.CreatedBy, arg.Column2)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const createResource = `-- name: CreateResource :one
 INSERT INTO resources (workspace_id, name, description, url, type, created_by) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id, workspace_id, name, description, url, type, created_by, created_at, updated_at
 `
@@ -213,6 +251,20 @@ func (q *Queries) GetResourceByWorkspaceIdAndUrl(ctx context.Context, arg GetRes
 		&i.UpdatedAt,
 	)
 	return i, err
+}
+
+const logResourceView = `-- name: LogResourceView :exec
+INSERT INTO resource_views (resource_id, user_id) VALUES ($1, $2)
+`
+
+type LogResourceViewParams struct {
+	ResourceID pgtype.UUID `json:"resource_id"`
+	UserID     pgtype.UUID `json:"user_id"`
+}
+
+func (q *Queries) LogResourceView(ctx context.Context, arg LogResourceViewParams) error {
+	_, err := q.db.Exec(ctx, logResourceView, arg.ResourceID, arg.UserID)
+	return err
 }
 
 const updateResource = `-- name: UpdateResource :one

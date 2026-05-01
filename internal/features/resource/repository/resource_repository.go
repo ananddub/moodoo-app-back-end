@@ -16,6 +16,7 @@ type ResourceRepository interface {
 	ListResources(ctx context.Context, workspaceID uuid.UUID) ([]sqlc.Resource, error)
 	UpdateResource(ctx context.Context, id uuid.UUID, req dto.UpdateResourceRequest) (*sqlc.Resource, error)
 	DeleteResource(ctx context.Context, id uuid.UUID) error
+	LogResourceView(ctx context.Context, resourceID, userID uuid.UUID) error
 }
 
 type resourceRepository struct {
@@ -75,6 +76,13 @@ func (r *resourceRepository) UpdateResource(ctx context.Context, id uuid.UUID, r
 func (r *resourceRepository) DeleteResource(ctx context.Context, id uuid.UUID) error {
 	_, err := r.queries.DeleteResource(ctx, pgtype.UUID{Bytes: id, Valid: true})
 	return err
+}
+
+func (r *resourceRepository) LogResourceView(ctx context.Context, resourceID, userID uuid.UUID) error {
+	return r.queries.LogResourceView(ctx, sqlc.LogResourceViewParams{
+		ResourceID: pgtype.UUID{Bytes: resourceID, Valid: true},
+		UserID:     pgtype.UUID{Bytes: userID, Valid: true},
+	})
 }
 
 func toPgText(s string) pgtype.Text {
