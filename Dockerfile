@@ -27,6 +27,9 @@ COPY --from=builder /app/docs ./docs
 COPY --from=builder /app/sql/migrations ./sql/migrations
 COPY --from=builder /go/bin/goose /usr/local/bin/goose
 
+ENV GOOSE_DRIVER=postgres
+ENV GOOSE_MIGRATION_DIR=/app/sql/migrations
+
 EXPOSE 8080
 
-CMD ["sh", "-c", "goose -dir /app/sql/migrations postgres \"$GOOSE_DBSTRING\" up && exec ./server"]
+CMD ["sh", "-c", "goose up && exec ./server"]
