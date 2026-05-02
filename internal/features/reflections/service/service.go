@@ -24,7 +24,7 @@ func NewReflectionsService(repo reflections_repo.ReflectionsRepository) *Reflect
 }
 
 func (s *ReflectionsService) CreateReflection(ctx context.Context, userID uuid.UUID, req reflections_dto.CreateReflectionRequest) (*reflections_dto.ReflectionResponse, error) {
-	wsUUID, err := uuid.Parse(req.WorkspaceID)
+	wsUUID, err := parseWorkspaceID(req.WorkspaceID)
 	if err != nil {
 		return nil, errs.NewBadRequestError("invalid workspace id", false, nil, nil, nil)
 	}
@@ -61,7 +61,7 @@ func (s *ReflectionsService) CreateReflection(ctx context.Context, userID uuid.U
 }
 
 func (s *ReflectionsService) ListReflections(ctx context.Context, userID uuid.UUID, workspaceID string, limit, offset int, search string) (*reflections_dto.ListReflectionsResponse, error) {
-	wsUUID, err := uuid.Parse(workspaceID)
+	wsUUID, err := parseWorkspaceID(workspaceID)
 	if err != nil {
 		return nil, errs.NewBadRequestError("invalid workspace id", false, nil, nil, nil)
 	}
@@ -136,4 +136,18 @@ func toResponse(r sqlc.UserReflection) *reflections_dto.ReflectionResponse {
 
 func uuidToStr(u pgtype.UUID) string {
 	return fmt.Sprintf("%x-%x-%x-%x-%x", u.Bytes[0:4], u.Bytes[4:6], u.Bytes[6:8], u.Bytes[8:10], u.Bytes[10:16])
+}
+
+// parseWorkspaceID accepts both canonical (dashed) and hex-no-dashes UUIDs.
+// The frontend tends to carry the no-dashes form (matches OpenFGA tuple
+// keys + URL paths), so the body parsers need to be tolerant.
+func parseWorkspaceID(s string) (uuid.UUID, error) {
+	if u, err := uuid.Parse(s); err == nil {
+		return u, nil
+	}
+	if len(s) == 32 {
+		dashed := s[0:8] + "-" + s[8:12] + "-" + s[12:16] + "-" + s[16:20] + "-" + s[20:32]
+		return uuid.Parse(dashed)
+	}
+	return uuid.Nil, fmt.Errorf("invalid workspace id format")
 }

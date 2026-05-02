@@ -4,7 +4,7 @@ import "time"
 
 type CreateReflectionRequest struct {
 	Body        string `json:"body"        validate:"required,min=1,max=1000"`
-	WorkspaceID string `json:"workspace_id" validate:"required,uuid"`
+	WorkspaceID string `json:"workspace_id" validate:"required"`
 }
 
 type MoodSnapshot struct {
