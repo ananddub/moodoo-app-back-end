@@ -3552,6 +3552,9 @@ const docTemplate = `{
                 "workspace_id"
             ],
             "properties": {
+                "coupon_code": {
+                    "type": "string"
+                },
                 "max_users": {
                     "type": "integer"
                 },
@@ -3615,10 +3618,16 @@ const docTemplate = `{
                 "cancelled_at": {
                     "type": "string"
                 },
+                "coupon_code": {
+                    "type": "string"
+                },
                 "created_at": {
                     "type": "string"
                 },
                 "discount": {
+                    "type": "integer"
+                },
+                "discount_amount": {
                     "type": "integer"
                 },
                 "expire_date": {
@@ -3682,6 +3691,9 @@ const docTemplate = `{
                 "cancelled_at": {
                     "type": "string"
                 },
+                "coupon_code": {
+                    "type": "string"
+                },
                 "created_at": {
                     "type": "string"
                 },
@@ -3689,6 +3701,9 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "discount": {
+                    "type": "integer"
+                },
+                "discount_amount": {
                     "type": "integer"
                 },
                 "expire_date": {

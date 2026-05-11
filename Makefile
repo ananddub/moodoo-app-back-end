@@ -109,6 +109,5 @@ up:
 	docker compose up -d --build app
 
 dev:
-	@docker compose up -d
-	@docker compose stop app
+	@docker compose up -d --wait timescaledb redis redpanda openfga minio mailhog
 	@go run cmd/main.go
