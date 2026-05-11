@@ -4165,6 +4165,9 @@ const docTemplate = `{
                 "accepted_members": {
                     "type": "integer"
                 },
+                "available_seats": {
+                    "type": "integer"
+                },
                 "max_users": {
                     "type": "integer"
                 },

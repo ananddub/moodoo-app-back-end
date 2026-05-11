@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Workspace Invitation</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f4;
+            margin: 0;
+            padding: 0;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 50px auto;
+            background-color: #ffffff;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .header {
+            text-align: center;
+            padding-bottom: 20px;
+        }
+
+        .header h2 {
+            color: #333333;
+            margin-bottom: 5px;
+        }
+
+        .workspace-name {
+            font-size: 22px;
+            font-weight: bold;
+            color: #E3C804;
+            text-align: center;
+            margin: 20px 0;
+            padding: 15px;
+            background-color: #f9f9f0;
+            border-radius: 8px;
+        }
+
+        .inviter {
+            text-align: center;
+            color: #555555;
+            font-size: 14px;
+            margin-bottom: 20px;
+        }
+
+        .message {
+            color: #555555;
+            font-size: 14px;
+            line-height: 1.6;
+            text-align: center;
+        }
+
+        .cta-button {
+            display: block;
+            width: 200px;
+            margin: 25px auto;
+            padding: 14px 0;
+            text-align: center;
+            background-color: #E3C804;
+            color: #000000;
+            text-decoration: none;
+            font-weight: bold;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+
+        .footer {
+            text-align: center;
+            font-size: 12px;
+            color: #777777;
+            margin-top: 30px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <h2>You've Been Invited! 🎉</h2>
+        </div>
+        <div class="inviter">
+            <strong>{{.InviterName}}</strong> has invited you to join
+        </div>
+        <div class="workspace-name">{{.WorkspaceName}}</div>
+        <div class="message">
+            <p>Sign in to Moodo to accept the invitation and start tracking your mood with your team.</p>
+        </div>
+        <a href="{{.AppURL}}" class="cta-button">Open Moodo</a>
+        <div class="footer">
+            <p>If you didn't expect this invitation, you can safely ignore this email.</p>
+            <p>&copy; 2024 Moodo. All rights reserved.</p>
+        </div>
+    </div>
+</body>
+
+</html>

@@ -1,6 +1,8 @@
 package app
 
 import (
+	"os"
+
 	"moodo/gen/sqlc"
 	"moodo/internal/config"
 	auth_http "moodo/internal/features/auth/delivery/http"
@@ -42,10 +44,14 @@ func NewAuthHandler(deps *Dependencies, queries *sqlc.Queries, cfg *config.Confi
 	return auth_http.NewAuthHandler(service, logger.Log)
 }
 
-func NewWorkspaceHandler(deps *Dependencies, queries *sqlc.Queries) *workspace_http.WorkspaceHandler {
+func NewWorkspaceHandler(deps *Dependencies, queries *sqlc.Queries, cfg *config.Config) *workspace_http.WorkspaceHandler {
 	authRepo := auth_repo.NewAuthRepository(queries, deps.Redis)
 	repo := workspace_repo.NewWorkspaceRepository(queries, deps.OpenFGA)
-	service := workspace_service.NewWorkspaceService(repo, authRepo)
+	appURL := os.Getenv("FRONTEND_URL")
+	if appURL == "" {
+		appURL = "http://localhost:3000"
+	}
+	service := workspace_service.NewWorkspaceService(repo, authRepo, deps.Kafka, appURL)
 	return workspace_http.NewWorkspaceHandler(service, logger.Log)
 }
 

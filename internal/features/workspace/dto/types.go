@@ -24,6 +24,7 @@ type WorkspaceStats struct {
 	PendingMembers  int64 `json:"pending_members"`
 	RejectedMembers int64 `json:"rejected_members"`
 	MaxUsers        int32 `json:"max_users"`
+	AvailableSeats  int64 `json:"available_seats"`
 }
 
 type WorkspaceResponse struct {

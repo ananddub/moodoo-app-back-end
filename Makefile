@@ -41,6 +41,9 @@ create-bucket:
 		-c "mc alias set local http://minio:9000 $(S3_ACCESSKEY) $(S3_SECRETKEY) --api S3v4 && mc mb --ignore-existing local/$(S3_BUCKET) && mc anonymous set public local/$(S3_BUCKET)"
 	@echo "Done."
 
+s3-shell:
+	docker run -it bash mc
+
 # Development commands
 run: openapi3
 	go run cmd/main.go
@@ -104,3 +107,8 @@ test: clean_cache_test
 
 up:
 	docker compose up -d --build app
+
+dev:
+	@docker compose up -d
+	@docker compose stop app
+	@go run cmd/main.go

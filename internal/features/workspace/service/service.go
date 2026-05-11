@@ -2,8 +2,10 @@ package workspace_service
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"strings"
 
 	"moodo/gen/sqlc"
@@ -13,23 +15,32 @@ import (
 	"moodo/internal/pkg/errors/errs"
 	sqlerr "moodo/internal/pkg/errors/sql"
 
+	"github.com/IBM/sarama"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const kafkaTopic = "otp-notifications"
+
 type WorkspaceService struct {
-	repo     workspace_repository.WorkspaceRepository
-	authRepo *auth_repository.AuthRepository
+	repo          workspace_repository.WorkspaceRepository
+	authRepo      *auth_repository.AuthRepository
+	kafkaProducer sarama.SyncProducer
+	appURL        string
 }
 
 func NewWorkspaceService(
 	repo workspace_repository.WorkspaceRepository,
 	authRepo *auth_repository.AuthRepository,
+	kafkaProducer sarama.SyncProducer,
+	appURL string,
 ) *WorkspaceService {
 	return &WorkspaceService{
-		repo:     repo,
-		authRepo: authRepo,
+		repo:          repo,
+		authRepo:      authRepo,
+		kafkaProducer: kafkaProducer,
+		appURL:        appURL,
 	}
 }
 
@@ -96,6 +107,16 @@ func (s *WorkspaceService) InviteMembers(ctx context.Context, userID, workspaceI
 	if err != nil {
 		return errors.New("invalid workspace id")
 	}
+	wsUUIDPg := pgtype.UUID{Bytes: [16]byte(wsUUID), Valid: true}
+
+	// Pre-check: count how many new invites will actually be sent
+	newInvites := 0
+	type inviteTarget struct {
+		email  string
+		userID pgtype.UUID
+	}
+	var targets []inviteTarget
+
 	for _, email := range req.Emails {
 		user, err := s.authRepo.GetUserByEmail(ctx, email)
 		var targetUserID pgtype.UUID
@@ -117,24 +138,81 @@ func (s *WorkspaceService) InviteMembers(ctx context.Context, userID, workspaceI
 		} else {
 			targetUserID = user.ID
 		}
-		// Skip users who are already accepted members — re-inviting would reset is_accepted=false.
-		_, alreadyMemberErr := s.repo.GetWorkspaceMemberID(ctx,
-			pgtype.UUID{Bytes: [16]byte(wsUUID), Valid: true},
-			targetUserID,
-		)
+
+		// Skip users who are already accepted members
+		_, alreadyMemberErr := s.repo.GetWorkspaceMemberID(ctx, wsUUIDPg, targetUserID)
 		if alreadyMemberErr == nil {
 			continue
 		}
 
+		targets = append(targets, inviteTarget{email: email, userID: targetUserID})
+		newInvites++
+	}
+
+	if newInvites == 0 {
+		return nil
+	}
+
+	// Seat capacity check
+	seats, err := s.repo.CountActiveSeats(ctx, wsUUIDPg)
+	if err != nil {
+		return fmt.Errorf("failed to check seat availability: %w", err)
+	}
+	available := int64(seats.MaxSeats) - seats.OccupiedSeats
+	if int64(newInvites) > available {
+		return errs.NewBadRequestError(
+			fmt.Sprintf("not enough seats available: %d needed, %d available", newInvites, available),
+			false, nil, nil, nil,
+		)
+	}
+
+	// Fetch workspace name and inviter name for email
+	ws, err := s.repo.GetWorkspaceByID(ctx, wsUUIDPg)
+	if err != nil {
+		return fmt.Errorf("failed to get workspace: %w", err)
+	}
+
+	inviterUUID, _ := uuid.Parse(userID)
+	inviterPg := pgtype.UUID{Bytes: inviterUUID, Valid: true}
+	inviter, err := s.authRepo.GetUserByID(ctx, inviterPg)
+	if err != nil {
+		return fmt.Errorf("failed to get inviter: %w", err)
+	}
+
+	// All checks passed — send invites
+	for _, t := range targets {
 		_, err = s.repo.InviteWorkspaceMember(ctx, sqlc.InviteWorkspaceMemberParams{
-			WorkspaceID: pgtype.UUID{Bytes: [16]byte(wsUUID), Valid: true},
-			UserID:      targetUserID,
+			WorkspaceID: wsUUIDPg,
+			UserID:      t.userID,
 		})
 		if err != nil {
-			return fmt.Errorf("failed to invite member %s: %w", email, err)
+			return fmt.Errorf("failed to invite member %s: %w", t.email, err)
 		}
+
+		// Send invitation email via Kafka
+		s.sendInviteEmail(t.email, inviter.Name, ws.Name)
 	}
 	return nil
+}
+
+func (s *WorkspaceService) sendInviteEmail(email, inviterName, workspaceName string) {
+	payload := map[string]string{
+		"email":          email,
+		"type":           "INVITE",
+		"inviter_name":   inviterName,
+		"workspace_name": workspaceName,
+		"app_url":        s.appURL,
+	}
+	payloadBytes, _ := json.Marshal(payload)
+
+	msg := &sarama.ProducerMessage{
+		Topic: kafkaTopic,
+		Value: sarama.StringEncoder(payloadBytes),
+	}
+	_, _, err := s.kafkaProducer.SendMessage(msg)
+	if err != nil {
+		slog.Error("failed to send invite email via Kafka", "email", email, "error", err)
+	}
 }
 
 func (s *WorkspaceService) AcceptInvitation(ctx context.Context, userID, workspaceID string) error {
@@ -244,12 +322,23 @@ func (s *WorkspaceService) GetWorkspace(ctx context.Context, workspaceID string)
 	stats, err := s.repo.GetWorkspaceStats(ctx, pgtype.UUID{Bytes: wsUUID, Valid: true})
 	statsDTO := &workspace_dto.WorkspaceStats{}
 	if err == nil {
+		// Calculate available seats
+		seatInfo, seatErr := s.repo.CountActiveSeats(ctx, pgtype.UUID{Bytes: wsUUID, Valid: true})
+		availableSeats := int64(0)
+		if seatErr == nil {
+			availableSeats = int64(seatInfo.MaxSeats) - seatInfo.OccupiedSeats
+			if availableSeats < 0 {
+				availableSeats = 0
+			}
+		}
+
 		statsDTO = &workspace_dto.WorkspaceStats{
 			TotalMembers:    stats.TotalMembers,
 			AcceptedMembers: stats.AcceptedMembers,
 			PendingMembers:  stats.PendingMembers,
 			RejectedMembers: stats.RejectedMembers,
 			MaxUsers:        ws.MaxUsers.Int32,
+			AvailableSeats:  availableSeats,
 		}
 	}
 
@@ -321,6 +410,8 @@ func (s *WorkspaceService) ListMembers(ctx context.Context, workspaceID string) 
 		status := "pending"
 		if r.IsAccepted.Bool {
 			status = "accepted"
+		} else if r.IsRejected.Bool {
+			status = "rejected"
 		}
 
 		res[i] = workspace_dto.MemberResponse{

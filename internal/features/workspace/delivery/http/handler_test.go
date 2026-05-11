@@ -35,6 +35,7 @@ import (
 	"github.com/openfga/go-sdk/client"
 	"github.com/redis/go-redis/v9"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 // ==================== TEST SETUP ====================
@@ -110,7 +111,7 @@ func SetupTest(ctx context.Context, t *testing.T) *TestSetup {
 	cfg := config.LoadTest()
 
 	authSvc := auth_service.NewAuthService(authRepo, producer, connections.Redis, cfg)
-	wsSvc := workspace_service.NewWorkspaceService(wsRepo, authRepo)
+	wsSvc := workspace_service.NewWorkspaceService(wsRepo, authRepo, producer, "http://localhost:3000")
 
 	logger := slog.New(slog.NewTextHandler(os.Stdout, nil))
 	authHandler := auth_http.NewAuthHandler(authSvc, logger)
@@ -428,4 +429,75 @@ func TestCrossWorkspaceIsolation(t *testing.T) {
 		resp, _ := InviteMembers(t, setup, data1.AdminToken, data2.WorkspaceID, []string{"hacker@test.com"})
 		assert.Equal(t, http.StatusForbidden, resp.StatusCode)
 	})
+}
+
+func TestWorkspaceSeatCapacity(t *testing.T) {
+	ctx := context.Background()
+	setup := SetupTest(ctx, t)
+
+	timestamp := time.Now().UnixNano()
+	adminEmail := fmt.Sprintf("admin_%d@test.com", timestamp)
+	wsSlug := fmt.Sprintf("test-ws-%d", timestamp)
+
+	// 1. Create Admin
+	adminAuth := CreateTestUser(t, ctx, setup, auth_dto.SignUpRequest{
+		Email: adminEmail, Name: "Admin", PreferredName: "Admin", IsAdmin: true,
+	})
+	require.NotNil(t, adminAuth)
+
+	// 2. Create Workspace
+	resp, wsResp, err := CreateWorkspace(t, setup, adminAuth.AccessToken, workspace_dto.CreateWorkspaceRequest{
+		Name: "Test Workspace", Slug: wsSlug, Description: "Test workspace",
+	})
+	require.NoError(t, err)
+	require.Equal(t, http.StatusCreated, resp.StatusCode)
+	wsID := wsResp.Data.ID
+
+	// 3. Initial state: 1 member (admin) -> 9 seats available
+	_, getResp, _ := GetWorkspace(t, setup, adminAuth.AccessToken, wsID)
+	assert.Equal(t, int64(9), getResp.Data.Stats.AvailableSeats)
+	assert.Equal(t, int64(1), getResp.Data.Stats.TotalMembers)
+
+	// 4. Invite member 1 (Pending)
+	member1Email := fmt.Sprintf("member1_%d@test.com", timestamp)
+	respInvite1, err := InviteMembers(t, setup, adminAuth.AccessToken, wsID, []string{member1Email})
+	require.NoError(t, err)
+	if respInvite1.StatusCode != http.StatusOK {
+		b, _ := io.ReadAll(respInvite1.Body)
+		t.Fatalf("Invite member 1 failed: %d - %s", respInvite1.StatusCode, string(b))
+	}
+
+	_, getResp, _ = GetWorkspace(t, setup, adminAuth.AccessToken, wsID)
+	assert.Equal(t, int64(8), getResp.Data.Stats.AvailableSeats)
+	assert.Equal(t, int64(1), getResp.Data.Stats.PendingMembers)
+
+	_, m1Token, err := SigninUser(t, ctx, setup, member1Email)
+	require.NoError(t, err)
+	AcceptInvitation(t, setup, m1Token, wsID)
+
+	_, getResp, _ = GetWorkspace(t, setup, adminAuth.AccessToken, wsID)
+	assert.Equal(t, int64(8), getResp.Data.Stats.AvailableSeats)
+	assert.Equal(t, int64(2), getResp.Data.Stats.AcceptedMembers)
+
+	// 6. Invite member 2
+	member2Email := fmt.Sprintf("member2_%d@test.com", timestamp)
+	respInvite2, err := InviteMembers(t, setup, adminAuth.AccessToken, wsID, []string{member2Email})
+	require.NoError(t, err)
+	if respInvite2.StatusCode != http.StatusOK {
+		b, _ := io.ReadAll(respInvite2.Body)
+		t.Fatalf("Invite member 2 failed: %d - %s", respInvite2.StatusCode, string(b))
+	}
+
+	_, getResp, _ = GetWorkspace(t, setup, adminAuth.AccessToken, wsID)
+	assert.Equal(t, int64(7), getResp.Data.Stats.AvailableSeats)
+	assert.Equal(t, int64(1), getResp.Data.Stats.PendingMembers)
+
+	// 7. Member 2 rejects -> seats freed
+	_, m2Token, err := SigninUser(t, ctx, setup, member2Email)
+	require.NoError(t, err)
+	RejectInvitation(t, setup, m2Token, wsID)
+
+	_, getResp, _ = GetWorkspace(t, setup, adminAuth.AccessToken, wsID)
+	assert.Equal(t, int64(8), getResp.Data.Stats.AvailableSeats)
+	assert.Equal(t, int64(1), getResp.Data.Stats.RejectedMembers)
 }

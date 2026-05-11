@@ -97,7 +97,7 @@ func SetupTest(ctx context.Context, t *testing.T) *TestSetup {
 	cfg := config.LoadTest()
 
 	authSvc := auth_service.NewAuthService(authRepo, producer, connections.Redis, cfg)
-	wsSvc := workspace_service.NewWorkspaceService(wsRepo, authRepo)
+	wsSvc := workspace_service.NewWorkspaceService(wsRepo, authRepo, producer, "http://localhost:3000")
 	moodSvc := mood_service.NewMoodService(moodRepo)
 
 	logger := slog.New(slog.NewTextHandler(os.Stdout, nil))

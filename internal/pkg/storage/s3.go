@@ -23,7 +23,7 @@ type S3Config struct {
 }
 
 type S3Storage struct {
-	client         *s3.Client       // internal endpoint — API calls (HeadObject, CreateBucket, etc.)
+	client         *s3.Client        // internal endpoint — API calls (HeadObject, CreateBucket, etc.)
 	presign        *s3.PresignClient // public endpoint — presigned URLs for browsers
 	bucket         string
 	publicEndpoint string
@@ -54,8 +54,6 @@ func NewS3Storage(cfg S3Config) (*S3Storage, error) {
 
 	internalClient := newS3Client(awsCfg, cfg.Endpoint)
 
-	// Use a separate client for presigning so the signature's Host matches
-	// the public endpoint that browsers will use in the PUT request.
 	presignClient := internalClient
 	if publicEndpoint != cfg.Endpoint {
 		presignClient = newS3Client(awsCfg, publicEndpoint)

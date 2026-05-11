@@ -53,7 +53,7 @@ func SetupWorkspaceRoutes(api fiber.Router, handler *WorkspaceHandler, cfg *conf
 	ws.Post("/:id/invitations/reject",
 		middleware.InvalidateCache(middleware.InvalidateCacheConfig{
 			Redis:    redis,
-			Patterns: []string{"WS:INVITES:{user_id}"},
+			Patterns: []string{"WS:INVITES:{user_id}", "WS:MEMBERS:{id}", "WS:DETAIL:{id}"},
 		}),
 		handler.RejectInvitation,
 	)
@@ -97,7 +97,7 @@ func SetupWorkspaceRoutes(api fiber.Router, handler *WorkspaceHandler, cfg *conf
 		}),
 		middleware.InvalidateCache(middleware.InvalidateCacheConfig{
 			Redis:    redis,
-			Patterns: []string{"WS:MEMBERS:{id}"},
+			Patterns: []string{"WS:MEMBERS:{id}", "WS:DETAIL:{id}"},
 		}),
 		handler.InviteMembers,
 	)

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"log"
 	"os"
 	"os/signal"
@@ -33,7 +34,9 @@ func main() {
 		AddSource: cfg.Logger.Add.Source,
 	})
 
-	deps, err := app.Bootstrap(cfg)
+	ctx := context.Background()
+
+	deps, err := app.Bootstrap(ctx, cfg)
 	if err != nil {
 		log.Fatalf("Failed to bootstrap application: %v", err)
 	}

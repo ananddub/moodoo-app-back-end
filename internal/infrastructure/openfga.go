@@ -13,7 +13,7 @@ import (
 	_ "embed"
 )
 
-func NewOpenFGA(cfg *config.OpenFGAConfig) (*client.OpenFgaClient, error) {
+func NewOpenFGA(ctx context.Context, cfg *config.OpenFGAConfig) (*client.OpenFgaClient, error) {
 	configuration := &client.ClientConfiguration{
 		ApiUrl: cfg.URL,
 	}
@@ -22,17 +22,18 @@ func NewOpenFGA(cfg *config.OpenFGAConfig) (*client.OpenFgaClient, error) {
 	if err != nil {
 		return nil, err
 	}
-	storeID, err := ensureStoreExists(context.Background(), client)
+	storeID, err := ensureStoreExists(ctx, client)
 	if err != nil {
 		return nil, err
 	}
 	client.SetStoreId(storeID)
-	if err := MigrationOpenFGA(client); err != nil {
+	if err := migrationOpenFGA(ctx, client); err != nil {
 		return nil, err
 	}
 
 	return client, nil
 }
+
 func ensureStoreExists(ctx context.Context, c *client.OpenFgaClient) (string, error) {
 
 	stores, err := c.ListStores(ctx).Execute()
@@ -56,7 +57,7 @@ func ensureStoreExists(ctx context.Context, c *client.OpenFgaClient) (string, er
 	return newStore.Id, nil
 }
 
-func MigrationOpenFGA(client *client.OpenFgaClient) error {
+func migrationOpenFGA(ctx context.Context, client *client.OpenFgaClient) error {
 	root := utils.RootPath()
 	modelFGA := root + "/fga/model.json"
 	readFile, err := os.ReadFile(modelFGA)
@@ -70,7 +71,7 @@ func MigrationOpenFGA(client *client.OpenFgaClient) error {
 		return err
 	}
 
-	_, err = client.WriteAuthorizationModel(context.Background()).Body(body).Execute()
+	_, err = client.WriteAuthorizationModel(ctx).Body(body).Execute()
 	if err != nil {
 		return err
 	}

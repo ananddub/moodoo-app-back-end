@@ -17,5 +17,5 @@ CREATE TABLE IF NOT EXISTS resources  (
 
 -- +goose Down
 -- +goose StatementBegin
-DROP TABLE IF EXISTS resources;
+DROP TABLE IF EXISTS resources CASCADE;
 -- +goose StatementEnd

@@ -1202,6 +1202,8 @@ definitions:
     properties:
       accepted_members:
         type: integer
+      available_seats:
+        type: integer
       max_users:
         type: integer
       pending_members:

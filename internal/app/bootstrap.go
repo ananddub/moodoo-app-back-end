@@ -6,6 +6,7 @@ import (
 	"moodo/internal/config"
 	"moodo/internal/infrastructure"
 	"moodo/internal/pkg/logger"
+	"moodo/internal/pkg/migration"
 	"moodo/internal/pkg/storage"
 	"moodo/job"
 
@@ -26,11 +27,14 @@ type Dependencies struct {
 	Razorpay    *razorpay.Client
 }
 
-func Bootstrap(cfg *config.Config) (*Dependencies, error) {
+func Bootstrap(ctx context.Context, cfg *config.Config) (*Dependencies, error) {
 
 	db, err := infrastructure.NewPostgres(&cfg.DB)
-
 	if err != nil {
+		return nil, err
+	}
+
+	if err := migration.Migrate(db); err != nil {
 		return nil, err
 	}
 
@@ -41,15 +45,13 @@ func Bootstrap(cfg *config.Config) (*Dependencies, error) {
 		return nil, err
 	}
 
-	openfgaClient, err := infrastructure.NewOpenFGA(&cfg.OpenFGA)
-
+	openfgaClient, err := infrastructure.NewOpenFGA(ctx, &cfg.OpenFGA)
 	if err != nil {
 		return nil, err
 	}
 
 	emailClient := infrastructure.NewEmail(&cfg.Email)
 
-	// Initialize S3 storage
 	s3Storage, err := storage.NewS3Storage(storage.S3Config{
 		Endpoint:        cfg.S3.Endpoint,
 		PublicEndpoint:  cfg.S3.PublicEndpoint,
@@ -62,16 +64,8 @@ func Bootstrap(cfg *config.Config) (*Dependencies, error) {
 		return nil, err
 	}
 
-	if err := s3Storage.CreateBucket(context.Background()); err != nil {
-		logger.Log.Warn("failed to create bucket", "error", err)
-	}
-
-	if err := s3Storage.SetPublicRead(context.Background()); err != nil {
-		logger.Log.Warn("failed to set public-read bucket policy", "error", err)
-	}
-
-	if err := s3Storage.SetupCORS(context.Background(), []string{"*"}); err != nil {
-		logger.Log.Warn("failed to set bucket CORS", "error", err)
+	if err := migration.CreateBuckets(ctx, cfg.S3, s3Storage.GetClient()); err != nil {
+		logger.Log.Warn("failed to setup MinIO bucket", "error", err)
 	}
 
 	go job.SetupQueue(*cfg)

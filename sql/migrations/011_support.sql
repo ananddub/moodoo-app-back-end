@@ -36,8 +36,8 @@ CREATE TABLE IF NOT EXISTS support_attachments (
 
 -- +goose Down
 -- +goose StatementBegin
-DROP TABLE IF EXISTS support_attachments;
-DROP TABLE IF EXISTS support_ticket_messages;
-DROP TABLE IF EXISTS support_tickets;
+DROP TABLE IF EXISTS support_attachments CASCADE;
+DROP TABLE IF EXISTS support_ticket_messages CASCADE;
+DROP TABLE IF EXISTS support_tickets CASCADE;
 DROP SEQUENCE IF EXISTS support_ticket_seq;
 -- +goose StatementEnd

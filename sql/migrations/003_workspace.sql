@@ -34,9 +34,9 @@ CREATE TABLE IF NOT EXISTS workspace_members (
     CONSTRAINT unique_workspace_member UNIQUE (workspace_id, user_id)
 );
 
-CREATE INDEX idx_workspaces_slug ON workspaces(slug);
-CREATE INDEX idx_workspace_members_workspace_id ON workspace_members(workspace_id);
-CREATE INDEX idx_workspace_members_user_id ON workspace_members(user_id);
+CREATE INDEX IF NOT EXISTS idx_workspaces_slug ON workspaces(slug);
+CREATE INDEX IF NOT EXISTS idx_workspace_members_workspace_id ON workspace_members(workspace_id);
+CREATE INDEX IF NOT EXISTS idx_workspace_members_user_id ON workspace_members(user_id);
 
 -- +goose StatementBegin
 CREATE OR REPLACE FUNCTION update_updated_at_column()
@@ -48,11 +48,13 @@ END;
 $$ language 'plpgsql';
 -- +goose StatementEnd
 
+DROP TRIGGER IF EXISTS update_workspaces_updated_at ON workspaces;
 CREATE TRIGGER update_workspaces_updated_at
     BEFORE UPDATE ON workspaces
     FOR EACH ROW
     EXECUTE FUNCTION update_updated_at_column();
 
+DROP TRIGGER IF EXISTS update_workspace_members_updated_at ON workspace_members;
 CREATE TRIGGER update_workspace_members_updated_at
     BEFORE UPDATE ON workspace_members
     FOR EACH ROW
@@ -61,6 +63,6 @@ CREATE TRIGGER update_workspace_members_updated_at
 -- +goose Down
 DROP TRIGGER IF EXISTS update_workspace_members_updated_at ON workspace_members;
 DROP TRIGGER IF EXISTS update_workspaces_updated_at ON workspaces;
-DROP FUNCTION IF EXISTS update_updated_at_column();
-DROP TABLE IF EXISTS workspace_members;
-DROP TABLE IF EXISTS workspaces;
+DROP FUNCTION IF EXISTS update_updated_at_column() CASCADE;
+DROP TABLE IF EXISTS workspace_members CASCADE;
+DROP TABLE IF EXISTS workspaces CASCADE;

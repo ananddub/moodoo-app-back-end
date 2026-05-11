@@ -51,23 +51,23 @@ SET is_active = false, is_deleted = true, updated_at = NOW()
 WHERE workspace_id = $1 AND user_id = $2;
 
 -- name: GetWorkspaceMembers :many
-SELECT u.id, u.email, u.name, u.preferred_name, u.avatar_url, wm.is_accepted, wm.created_at as joined_at
+SELECT u.id, u.email, u.name, u.preferred_name, u.avatar_url, wm.is_accepted, wm.is_rejected, wm.created_at as joined_at
 FROM workspace_members wm
 JOIN users u ON wm.user_id = u.id
-WHERE wm.workspace_id = $1 AND wm.is_active = true AND wm.is_deleted = false;
+WHERE wm.workspace_id = $1 AND wm.is_active = true AND wm.is_deleted = false AND wm.is_rejected = false;
 
 -- name: GetWorkspacesByUserID :many
 SELECT w.id, w.name, w.slug, w.logo_url, wm.is_accepted
 FROM workspaces w
 JOIN workspace_members wm ON w.id = wm.workspace_id
-WHERE wm.user_id = $1 AND w.is_active = true AND wm.is_active = true AND wm.is_deleted = false;
+WHERE wm.user_id = $1 AND w.is_active = true AND wm.is_active = true AND wm.is_deleted = false AND wm.is_accepted = true;
 
 -- name: CheckSlugExists :one
 SELECT EXISTS(SELECT 1 FROM workspaces WHERE slug = $1);
 
 -- name: GetWorkspaceStats :one
 SELECT 
-    COUNT(*) FILTER (WHERE is_active = true AND is_deleted = false) as total_members,
+    COUNT(*) FILTER (WHERE is_active = true AND is_deleted = false AND is_rejected = false) as total_members,
     COUNT(*) FILTER (WHERE is_accepted = true AND is_active = true AND is_deleted = false) as accepted_members,
     COUNT(*) FILTER (WHERE is_accepted = false AND is_rejected = false AND is_active = true AND is_deleted = false) as pending_members,
     COUNT(*) FILTER (WHERE is_rejected = true) as rejected_members
@@ -99,3 +99,12 @@ RETURNING id, name, slug, employee_range, is_active, created_at, updated_at;
 UPDATE workspaces
 SET max_users = $2, updated_at = NOW()
 WHERE id = $1;
+
+-- name: CountActiveSeats :one
+SELECT
+    COUNT(*) FILTER (
+        WHERE wm.is_active = true AND wm.is_deleted = false AND wm.is_rejected = false
+    ) as occupied_seats,
+    (SELECT COALESCE(w.max_users, 10) FROM workspaces w WHERE w.id = $1) as max_seats
+FROM workspace_members wm
+WHERE wm.workspace_id = $1;

@@ -118,7 +118,7 @@ func newE2EApp(ctx context.Context, t *testing.T) *E2ESetup {
 	authSvc := auth_service.NewAuthService(authRepo, producer, conn.Redis, cfg)
 
 	wsRepo := workspace_repository.NewWorkspaceRepository(queries, fgaClient)
-	wsSvc := workspace_service.NewWorkspaceService(wsRepo, authRepo)
+	wsSvc := workspace_service.NewWorkspaceService(wsRepo, authRepo, producer, "http://localhost:3000")
 
 	moodRepo := mood_repository.NewMoodRepository(queries)
 	moodSvc := mood_service.NewMoodService(moodRepo)
@@ -145,7 +145,7 @@ func newE2EApp(ctx context.Context, t *testing.T) *E2ESetup {
 	userHandler := users_http.NewUserHandler(userSvc, logger)
 	resHandler := resource_http.NewResourceHandler(resSvc, logger)
 	planHandler := plan_http.NewPlanHandler(planSvc, logger)
-	paymentHandler := payment_http.NewPaymentHandler(paymentSvc, logger)
+	paymentHandler := payment_http.NewPaymentHandler(paymentSvc, logger, cfg.JWT.Secret)
 
 	app := fiber.New(fiber.Config{ErrorHandler: handler.AppErrorHandler})
 	api := app.Group("/api/v1")

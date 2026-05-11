@@ -26,6 +26,7 @@ type WorkspaceRepository interface {
 	CheckSlugExists(ctx context.Context, slug string) (bool, error)
 	GetWorkspaceStats(ctx context.Context, workspaceID pgtype.UUID) (sqlc.GetWorkspaceStatsRow, error)
 	GetWorkspaceMemberID(ctx context.Context, workspaceID, userID pgtype.UUID) (pgtype.UUID, error)
+	CountActiveSeats(ctx context.Context, workspaceID pgtype.UUID) (sqlc.CountActiveSeatsRow, error)
 
 	// FGA Methods
 	WriteFGATuple(ctx context.Context, user, relation, objectID string) error
@@ -114,6 +115,10 @@ func (r *workspaceRepository) GetWorkspaceMemberID(ctx context.Context, workspac
 		WorkspaceID: workspaceID,
 		UserID:      userID,
 	})
+}
+
+func (r *workspaceRepository) CountActiveSeats(ctx context.Context, workspaceID pgtype.UUID) (sqlc.CountActiveSeatsRow, error) {
+	return r.db.CountActiveSeats(ctx, workspaceID)
 }
 
 func (r *workspaceRepository) WriteFGATuple(ctx context.Context, user, relation, objectID string) error {

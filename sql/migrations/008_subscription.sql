@@ -48,7 +48,7 @@ create table if not exists razorpay_payments (
 
 -- +goose Down
 -- +goose StatementBegin
-drop table if exists razorpay_payments;
-drop table if exists subscriptions;
-drop table if exists plans;
+drop table if exists razorpay_payments cascade;
+drop table if exists subscriptions cascade;
+drop table if exists plans cascade;
 -- +goose StatementEnd

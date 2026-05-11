@@ -94,13 +94,13 @@ func SetupTest(ctx context.Context, t *testing.T) *TestSetup {
 	cfg := config.LoadTest()
 
 	authSvc := auth_service.NewAuthService(authRepo, producer, connections.Redis, cfg)
-	wsSvc := workspace_service.NewWorkspaceService(wsRepo, authRepo)
+	wsSvc := workspace_service.NewWorkspaceService(wsRepo, authRepo, producer, "http://localhost:3000")
 	paymentSvc := payment_service.NewPaymentService(paymentRepo, nil)
 
 	logger := slog.New(slog.NewTextHandler(os.Stdout, nil))
 	authHandler := auth_http.NewAuthHandler(authSvc, logger)
 	wsHandler := workspace_http.NewWorkspaceHandler(wsSvc, logger)
-	paymentHandler := payment_http.NewPaymentHandler(paymentSvc, logger)
+	paymentHandler := payment_http.NewPaymentHandler(paymentSvc, logger, cfg.JWT.Secret)
 
 	app := fiber.New(fiber.Config{ErrorHandler: handler.AppErrorHandler})
 	api := app.Group("/api/v1")

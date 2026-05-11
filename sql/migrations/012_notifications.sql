@@ -1,5 +1,5 @@
 -- +goose Up
-CREATE TABLE notifications (
+CREATE TABLE IF NOT EXISTS notifications (
     id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id      UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     actor_user_id UUID REFERENCES users(id) ON DELETE SET NULL,
@@ -11,8 +11,8 @@ CREATE TABLE notifications (
     created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE INDEX notifications_user_created ON notifications(user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS notifications_user_created ON notifications(user_id, created_at DESC);
 
 -- +goose Down
 DROP INDEX IF EXISTS notifications_user_created;
-DROP TABLE IF EXISTS notifications;
+DROP TABLE IF EXISTS notifications CASCADE;

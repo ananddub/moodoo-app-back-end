@@ -16,7 +16,7 @@ CREATE TABLE IF NOT EXISTS users (
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE INDEX idx_users_email ON users(email);
+CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
 
 CREATE  TABLE IF NOT EXISTS JWTokens (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -27,12 +27,12 @@ CREATE  TABLE IF NOT EXISTS JWTokens (
     expires_at TIMESTAMP NOT NULL
 );
 
-CREATE INDEX idx_jwt_token ON JWTokens(token);
+CREATE INDEX IF NOT EXISTS idx_jwt_token ON JWTokens(token);
 
 
 -- +goose StatementEnd
 -- +goose Down
 -- +goose StatementBegin
-DROP TABLE IF EXISTS users;
-DROP TABLE IF EXISTS JWTokens;
+DROP TABLE IF EXISTS JWTokens CASCADE;
+DROP TABLE IF EXISTS users CASCADE;
 -- +goose StatementEnd

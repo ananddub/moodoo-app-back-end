@@ -20,7 +20,7 @@ import (
 func Wire(app *fiber.App, deps *Dependencies, cfg *config.Config) {
 	queries := sqlc.New(deps.DB)
 	authHandler := NewAuthHandler(deps, queries, cfg)
-	wsHandler := NewWorkspaceHandler(deps, queries)
+	wsHandler := NewWorkspaceHandler(deps, queries, cfg)
 	moodHandler := NewMoodHandler(deps, queries)
 	userHandler := NewUserHandler(deps, queries)
 	resourceHandler := NewResourceHandler(deps, queries)

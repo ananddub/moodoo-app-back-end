@@ -28,6 +28,7 @@ begin
     return new;
 end;
 $$ language plpgsql;
+drop trigger if exists trg_update_user_moodo_updated_at on user_moodo;
 create trigger trg_update_user_moodo_updated_at
 before update on user_moodo
 for each row execute function update_user_moodo_updated_at();
@@ -36,6 +37,6 @@ for each row execute function update_user_moodo_updated_at();
 -- +goose StatementEnd
 -- +goose Down
 -- +goose StatementBegin
-DROP TABLE IF EXISTS user_moodo;
-DROP TABLE IF EXISTS mood;
+DROP TABLE IF EXISTS user_moodo CASCADE;
+DROP TABLE IF EXISTS mood CASCADE;
 -- +goose StatementEnd
