@@ -135,7 +135,7 @@ func newE2EApp(ctx context.Context, t *testing.T) *E2ESetup {
 	// nil Razorpay client -> CreateRazorpayOrder returns dummy order id,
 	// VerifyPaymentSignature skips HMAC check. Matches existing test pattern.
 	paymentRepo := payment_repository.NewPaymentRepository(queries, conn.DB)
-	paymentSvc := payment_service.NewPaymentService(paymentRepo, nil)
+	paymentSvc := payment_service.NewPaymentService(paymentRepo, nil, nil)
 
 	logger := slog.New(slog.NewTextHandler(os.Stdout, nil))
 
@@ -416,14 +416,14 @@ func TestE2E_FullJourney(t *testing.T) {
 
 	t.Run("phase-5/mood/member forbidden from analysis", func(t *testing.T) {
 		resp, _ := doJSON[mood_dto.MoodAnalysis](t, s.App, "GET",
-			fmt.Sprintf("/api/v1/workspaces/%s/mood/analysis/weekly", workspaceID), nil, memberToken)
+			fmt.Sprintf("/api/v1/workspaces/%s/mood/analysis?days=7", workspaceID), nil, memberToken)
 		require.Equal(t, http.StatusForbidden, resp.StatusCode,
 			"member should not see analysis (admin/can_view_analysis only)")
 	})
 
 	t.Run("phase-5/mood/admin views weekly analysis", func(t *testing.T) {
 		resp, res := doJSON[mood_dto.MoodAnalysis](t, s.App, "GET",
-			fmt.Sprintf("/api/v1/workspaces/%s/mood/analysis/weekly", workspaceID), nil, adminToken)
+			fmt.Sprintf("/api/v1/workspaces/%s/mood/analysis?days=7", workspaceID), nil, adminToken)
 		require.Equal(t, http.StatusOK, resp.StatusCode)
 		require.NotNil(t, res.Data)
 		assert.GreaterOrEqual(t, res.Data.TotalEntries, int64(1))

@@ -1,0 +1,167 @@
+=== RUN   TestE2E_FullJourney
+running redis
+2026/05/12 04:14:17 github.com/testcontainers/testcontainers-go - Connected to docker: 
+  Server Version: 29.4.1
+  API Version: 1.51
+  Operating System: Bluefin (Version: 43.20260428)
+  Total Memory: 80333 MB
+  Testcontainers for Go Version: v0.40.0
+  Resolved Docker Host: unix:///var/run/docker.sock
+  Resolved Docker Socket Path: /var/run/docker.sock
+  Test SessionID: 3f2d538ce8ec78ffd55e8856b85214f370f3739dfb6496f746617edeeb5dd12c
+  Test ProcessID: 84530935-97d8-4082-b6d9-272fae8210da
+2026/05/12 04:14:17 🐳 Creating container for image redis:6
+2026/05/12 04:14:18 ✅ Container created: facf6754e7ef
+2026/05/12 04:14:18 🐳 Starting container: facf6754e7ef
+2026/05/12 04:14:18 ✅ Container started: facf6754e7ef
+2026/05/12 04:14:18 ⏳ Waiting for container id facf6754e7ef image: redis:6. Waiting for: all of: [port 6379/tcp to be listening, log message "* Ready to accept connections"]
+2026/05/12 04:14:18 🔔 Container is ready: facf6754e7ef
+running postgres
+2026/05/12 04:14:19 🐳 Creating container for image postgres:16-alpine
+2026/05/12 04:14:19 ✅ Container created: 29e09319ec81
+2026/05/12 04:14:19 🐳 Starting container: 29e09319ec81
+2026/05/12 04:14:19 ✅ Container started: 29e09319ec81
+2026/05/12 04:14:19 ⏳ Waiting for container id 29e09319ec81 image: postgres:16-alpine. Waiting for: all of: [log message "database system is ready to accept connections" (occurrence: 2)]
+2026/05/12 04:14:21 🔔 Container is ready: 29e09319ec81
+2026/05/12 04:14:21 OK   001_users.sql (9.39ms)
+2026/05/12 04:14:21 OK   003_workspace.sql (10.26ms)
+2026/05/12 04:14:21 OK   005_mood.sql (6.17ms)
+2026/05/12 04:14:21 OK   006_mood_seed.sql (1.46ms)
+2026/05/12 04:14:21 OK   007_resource.sql (3.77ms)
+2026/05/12 04:14:21 OK   008_subscription.sql (12.74ms)
+2026/05/12 04:14:21 OK   009_update_subscription_status.sql (1.86ms)
+2026/05/12 04:14:21 OK   010_rename_rzp_subscription_id.sql (1.62ms)
+2026/05/12 04:14:21 OK   011_support.sql (10.86ms)
+2026/05/12 04:14:21 OK   012_notifications.sql (6.12ms)
+2026/05/12 04:14:21 OK   013_mood_tags.sql (1.97ms)
+2026/05/12 04:14:21 OK   014_reflections.sql (4.72ms)
+2026/05/12 04:14:21 OK   015_resource_views.sql (3.87ms)
+2026/05/12 04:14:21 OK   016_workspace_employee_range.sql (587.27µs)
+2026/05/12 04:14:21 OK   017_seed_plans.sql (852.12µs)
+2026/05/12 04:14:21 OK   018_subscription_coupon.sql (1.66ms)
+2026/05/12 04:14:21 goose: successfully migrated database to version: 18
+running redpanda
+2026/05/12 04:14:21 🐳 Creating container for image docker.redpanda.com/redpandadata/redpanda:v23.1.7
+2026/05/12 04:14:21 ✅ Container created: 77f061f73e72
+2026/05/12 04:14:21 🐳 Starting container: 77f061f73e72
+2026/05/12 04:14:21 ✅ Container started: 77f061f73e72
+2026/05/12 04:14:21 ⏳ Waiting for container id 77f061f73e72 image: docker.redpanda.com/redpandadata/redpanda:v23.1.7. Waiting for: all of: [port 9092/tcp to be mapped, port 9644/tcp to be mapped, port 8081/tcp to be mapped, port 8082/tcp to be mapped]
+2026/05/12 04:14:21 🔔 Container is ready: 77f061f73e72
+running openfga
+2026/05/12 04:14:22 🐳 Creating container for image openfga/openfga:v1.5.0
+2026/05/12 04:14:22 ✅ Container created: cb0576a26ccd
+2026/05/12 04:14:22 🐳 Starting container: cb0576a26ccd
+2026/05/12 04:14:23 ✅ Container started: cb0576a26ccd
+2026/05/12 04:14:23 ⏳ Waiting for container id cb0576a26ccd image: openfga/openfga:v1.5.0. Waiting for: all of: [HTTP GET request on port 8080 path "/healthz", HTTP GET request on port 3000 path "/playground"]
+2026/05/12 04:14:23 🔔 Container is ready: cb0576a26ccd
+2026/05/12 04:14:23 🐳 Creating container for image minio/minio:RELEASE.2024-01-16T16-07-38Z
+2026/05/12 04:14:23 ✅ Container created: 3d2b86f6fc98
+2026/05/12 04:14:23 🐳 Starting container: 3d2b86f6fc98
+2026/05/12 04:14:23 ✅ Container started: 3d2b86f6fc98
+2026/05/12 04:14:23 ⏳ Waiting for container id 3d2b86f6fc98 image: minio/minio:RELEASE.2024-01-16T16-07-38Z. Waiting for: all of: [HTTP GET request on port 9000 path "/minio/health/live"]
+2026/05/12 04:14:23 🔔 Container is ready: 3d2b86f6fc98
+=== RUN   TestE2E_FullJourney/phase-1/auth/admin_signup_+_verify
+time=2026-05-12T04:14:23.915+05:30 level=INFO msg="AdminSignUp: OTP sent successfully" email=admin_1778539463708402340@e2e.test
+time=2026-05-12T04:14:23.918+05:30 level=INFO msg="Verify: OTP verified successfully" email=admin_1778539463708402340@e2e.test
+=== RUN   TestE2E_FullJourney/phase-1/auth/member_signup_+_verify
+time=2026-05-12T04:14:23.918+05:30 level=INFO msg="AdminSignUp: OTP sent successfully" email=member_1778539463708402340@e2e.test
+time=2026-05-12T04:14:23.919+05:30 level=INFO msg="Verify: OTP verified successfully" email=member_1778539463708402340@e2e.test
+=== RUN   TestE2E_FullJourney/phase-1/auth/whoami
+time=2026-05-12T04:14:23.920+05:30 level=INFO msg="WhoAmI: User profile retrieved successfully" user_id=87c96944622145598c38601fa7746ad9
+=== RUN   TestE2E_FullJourney/phase-1/auth/unauthenticated_whoami_fails
+=== RUN   TestE2E_FullJourney/phase-2/workspace/admin_creates_workspace
+=== RUN   TestE2E_FullJourney/phase-2/workspace/admin_invites_member
+=== RUN   TestE2E_FullJourney/phase-2/workspace/member_sees_pending_invitation
+=== RUN   TestE2E_FullJourney/phase-2/workspace/member_accepts_invitation
+=== RUN   TestE2E_FullJourney/phase-2/workspace/member_can_view_details_(FGA_can_view)
+=== RUN   TestE2E_FullJourney/phase-3/gate/mood_submit_blocked_without_subscription
+=== RUN   TestE2E_FullJourney/phase-3/gate/resource_create_blocked_without_subscription
+=== RUN   TestE2E_FullJourney/phase-4/plan/create_via_DB
+=== RUN   TestE2E_FullJourney/phase-4/plan/list_via_HTTP
+=== RUN   TestE2E_FullJourney/phase-4/subscription/admin_creates_subscription
+=== RUN   TestE2E_FullJourney/phase-4/subscription/status_is_not_verified_yet
+=== RUN   TestE2E_FullJourney/phase-4/subscription/verify_payment_+_activate
+=== RUN   TestE2E_FullJourney/phase-4/subscription/owner_check_on_GetByID
+=== RUN   TestE2E_FullJourney/phase-4/subscription/get_my_subscriptions_(admin)
+=== RUN   TestE2E_FullJourney/phase-5/mood/member_submits_mood
+=== RUN   TestE2E_FullJourney/phase-5/mood/member_views_own_history
+=== RUN   TestE2E_FullJourney/phase-5/mood/member_forbidden_from_analysis
+=== RUN   TestE2E_FullJourney/phase-5/mood/admin_views_weekly_analysis
+    e2e_test.go:427: 
+        	Error Trace:	/var/home/das/Documents/moodoo/moodo-backend/internal/testing/e2e/e2e_test.go:427
+        	Error:      	Not equal: 
+        	            	expected: 200
+        	            	actual  : 404
+        	Test:       	TestE2E_FullJourney/phase-5/mood/admin_views_weekly_analysis
+=== RUN   TestE2E_FullJourney/phase-6/resource/member_creates_resource
+=== RUN   TestE2E_FullJourney/phase-6/resource/member_lists_workspace_resources
+=== RUN   TestE2E_FullJourney/phase-7/profile/get
+=== RUN   TestE2E_FullJourney/phase-7/profile/update_bio
+time=2026-05-12T04:14:23.958+05:30 level=INFO msg="UpdateProfile: Profile updated successfully" user_id=87c96944622145598c38601fa7746ad9
+=== RUN   TestE2E_FullJourney/phase-7/profile/avatar_get_upload_url
+time=2026-05-12T04:14:23.958+05:30 level=INFO msg="GetAvatarUploadURL: Upload URL generated" user_id=87c96944622145598c38601fa7746ad9
+=== RUN   TestE2E_FullJourney/phase-7/profile/avatar_upload_confirm_flow
+time=2026-05-12T04:14:23.958+05:30 level=INFO msg="GetAvatarUploadURL: Upload URL generated" user_id=87c96944622145598c38601fa7746ad9
+time=2026-05-12T04:14:23.963+05:30 level=INFO msg="ConfirmAvatarUpload: Avatar upload confirmed" user_id=87c96944622145598c38601fa7746ad9
+=== RUN   TestE2E_FullJourney/phase-8/cancel/non-owner_forbidden
+=== RUN   TestE2E_FullJourney/phase-8/cancel/owner_cancels_subscription
+=== RUN   TestE2E_FullJourney/phase-8/mood_submit_blocked_after_cancellation
+=== RUN   TestE2E_FullJourney/phase-9/auth/admin_logout
+time=2026-05-12T04:14:23.966+05:30 level=INFO msg="AdminSignIn: OTP sent successfully" email=admin_1778539463708402340@e2e.test
+time=2026-05-12T04:14:23.967+05:30 level=INFO msg="Verify: OTP verified successfully" email=admin_1778539463708402340@e2e.test
+2026/05/12 04:14:23 🐳 Stopping container: 29e09319ec81
+2026/05/12 04:14:24 ✅ Container stopped: 29e09319ec81
+2026/05/12 04:14:24 🐳 Terminating container: 29e09319ec81
+2026/05/12 04:14:24 🚫 Container terminated: 29e09319ec81
+2026/05/12 04:14:24 🐳 Stopping container: facf6754e7ef
+2026/05/12 04:14:24 ✅ Container stopped: facf6754e7ef
+2026/05/12 04:14:24 🐳 Terminating container: facf6754e7ef
+2026/05/12 04:14:24 🚫 Container terminated: facf6754e7ef
+2026/05/12 04:14:24 🐳 Stopping container: 77f061f73e72
+2026/05/12 04:14:25 ✅ Container stopped: 77f061f73e72
+2026/05/12 04:14:25 🐳 Terminating container: 77f061f73e72
+2026/05/12 04:14:25 🚫 Container terminated: 77f061f73e72
+2026/05/12 04:14:25 🐳 Stopping container: cb0576a26ccd
+2026/05/12 04:14:29 ✅ Container stopped: cb0576a26ccd
+2026/05/12 04:14:29 🐳 Terminating container: cb0576a26ccd
+2026/05/12 04:14:29 🚫 Container terminated: cb0576a26ccd
+2026/05/12 04:14:29 🐳 Stopping container: 3d2b86f6fc98
+2026/05/12 04:14:29 ✅ Container stopped: 3d2b86f6fc98
+2026/05/12 04:14:29 🐳 Terminating container: 3d2b86f6fc98
+2026/05/12 04:14:29 🚫 Container terminated: 3d2b86f6fc98
+--- FAIL: TestE2E_FullJourney (12.36s)
+    --- PASS: TestE2E_FullJourney/phase-1/auth/admin_signup_+_verify (0.21s)
+    --- PASS: TestE2E_FullJourney/phase-1/auth/member_signup_+_verify (0.00s)
+    --- PASS: TestE2E_FullJourney/phase-1/auth/whoami (0.00s)
+    --- PASS: TestE2E_FullJourney/phase-1/auth/unauthenticated_whoami_fails (0.00s)
+    --- PASS: TestE2E_FullJourney/phase-2/workspace/admin_creates_workspace (0.00s)
+    --- PASS: TestE2E_FullJourney/phase-2/workspace/admin_invites_member (0.00s)
+    --- PASS: TestE2E_FullJourney/phase-2/workspace/member_sees_pending_invitation (0.00s)
+    --- PASS: TestE2E_FullJourney/phase-2/workspace/member_accepts_invitation (0.00s)
+    --- PASS: TestE2E_FullJourney/phase-2/workspace/member_can_view_details_(FGA_can_view) (0.00s)
+    --- PASS: TestE2E_FullJourney/phase-3/gate/mood_submit_blocked_without_subscription (0.00s)
+    --- PASS: TestE2E_FullJourney/phase-3/gate/resource_create_blocked_without_subscription (0.00s)
+    --- PASS: TestE2E_FullJourney/phase-4/plan/create_via_DB (0.00s)
+    --- PASS: TestE2E_FullJourney/phase-4/plan/list_via_HTTP (0.00s)
+    --- PASS: TestE2E_FullJourney/phase-4/subscription/admin_creates_subscription (0.00s)
+    --- PASS: TestE2E_FullJourney/phase-4/subscription/status_is_not_verified_yet (0.00s)
+    --- PASS: TestE2E_FullJourney/phase-4/subscription/verify_payment_+_activate (0.01s)
+    --- PASS: TestE2E_FullJourney/phase-4/subscription/owner_check_on_GetByID (0.00s)
+    --- PASS: TestE2E_FullJourney/phase-4/subscription/get_my_subscriptions_(admin) (0.00s)
+    --- PASS: TestE2E_FullJourney/phase-5/mood/member_submits_mood (0.00s)
+    --- PASS: TestE2E_FullJourney/phase-5/mood/member_views_own_history (0.00s)
+    --- PASS: TestE2E_FullJourney/phase-5/mood/member_forbidden_from_analysis (0.00s)
+    --- FAIL: TestE2E_FullJourney/phase-5/mood/admin_views_weekly_analysis (0.00s)
+    --- PASS: TestE2E_FullJourney/phase-6/resource/member_creates_resource (0.00s)
+    --- PASS: TestE2E_FullJourney/phase-6/resource/member_lists_workspace_resources (0.00s)
+    --- PASS: TestE2E_FullJourney/phase-7/profile/get (0.00s)
+    --- PASS: TestE2E_FullJourney/phase-7/profile/update_bio (0.00s)
+    --- PASS: TestE2E_FullJourney/phase-7/profile/avatar_get_upload_url (0.00s)
+    --- PASS: TestE2E_FullJourney/phase-7/profile/avatar_upload_confirm_flow (0.01s)
+    --- PASS: TestE2E_FullJourney/phase-8/cancel/non-owner_forbidden (0.00s)
+    --- PASS: TestE2E_FullJourney/phase-8/cancel/owner_cancels_subscription (0.00s)
+    --- PASS: TestE2E_FullJourney/phase-8/mood_submit_blocked_after_cancellation (0.00s)
+    --- PASS: TestE2E_FullJourney/phase-9/auth/admin_logout (0.00s)
+FAIL
+FAIL	moodo/internal/testing/e2e	12.461s
+FAIL

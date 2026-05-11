@@ -36,6 +36,7 @@ import (
 	workspace_repo "moodo/internal/features/workspace/repository"
 	workspace_service "moodo/internal/features/workspace/service"
 	"moodo/internal/pkg/logger"
+	"moodo/internal/pkg/shopify"
 )
 
 func NewAuthHandler(deps *Dependencies, queries *sqlc.Queries, cfg *config.Config) *auth_http.AuthHandler {
@@ -82,7 +83,8 @@ func NewPlanHandler(deps *Dependencies, queries *sqlc.Queries) *plan_http.PlanHa
 
 func NewPaymentHandler(deps *Dependencies, queries *sqlc.Queries, cfg *config.Config) *payment_http.PaymentHandler {
 	repo := payment_repo.NewPaymentRepository(queries, deps.DB)
-	service := payment_service.NewPaymentService(repo, deps.Razorpay)
+	shopifyClient := shopify.NewClient(cfg.Shopify.StoreDomain, cfg.Shopify.AdminAPIToken)
+	service := payment_service.NewPaymentService(repo, deps.Razorpay, shopifyClient)
 	return payment_http.NewPaymentHandler(service, logger.Log, cfg.JWT.Secret)
 }
 

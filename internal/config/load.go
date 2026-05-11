@@ -21,6 +21,7 @@ type Config struct {
 	Logger  LoggerConfig  `konf:"log"`
 	S3       S3Config       `konf:"s3"`
 	Razorpay RazorpayConfig `konf:"razorpay"`
+	Shopify  ShopifyConfig  `konf:"shopify"`
 }
 
 func Load() *Config {
@@ -113,6 +114,10 @@ func LoadTest() *Config {
 		Razorpay: RazorpayConfig{
 			KeyID:     "rzp_test_dummy",
 			KeySecret: "test_secret_dummy",
+		},
+		Shopify: ShopifyConfig{
+			StoreDomain:   "test-store.myshopify.com",
+			AdminAPIToken: "test_token",
 		},
 	}
 }

@@ -10,7 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-func (r *paymentRepository) CreateSubscription(ctx context.Context, arg sqlc.CreateSubscriptionParams) (*sqlc.Subscription, error) {
+func (r *paymentRepository) CreateSubscription(ctx context.Context, arg sqlc.CreateSubscriptionParams) (*sqlc.CreateSubscriptionRow, error) {
 	sub, err := r.queries.CreateSubscription(ctx, arg)
 	if err != nil {
 		return nil, err
@@ -37,7 +37,7 @@ func (r *paymentRepository) UpdateWorkspaceCurrentSubscription(ctx context.Conte
 	return err
 }
 
-func (r *paymentRepository) GetSubscriptionByID(ctx context.Context, id int32) (*sqlc.Subscription, error) {
+func (r *paymentRepository) GetSubscriptionByID(ctx context.Context, id int32) (*sqlc.GetSubscriptionByIDRow, error) {
 	sub, err := r.queries.GetSubscriptionByID(ctx, id)
 	if err != nil {
 		return nil, err
@@ -45,11 +45,11 @@ func (r *paymentRepository) GetSubscriptionByID(ctx context.Context, id int32) (
 	return &sub, nil
 }
 
-func (r *paymentRepository) GetSubscriptionByUserID(ctx context.Context, userID uuid.UUID) ([]sqlc.Subscription, error) {
+func (r *paymentRepository) GetSubscriptionByUserID(ctx context.Context, userID uuid.UUID) ([]sqlc.GetSubscriptionByUserIDRow, error) {
 	return r.queries.GetSubscriptionByUserID(ctx, pgtype.UUID{Bytes: userID, Valid: true})
 }
 
-func (r *paymentRepository) GetActiveSubscriptionByWorkspaceID(ctx context.Context, workspaceID uuid.UUID) (*sqlc.Subscription, error) {
+func (r *paymentRepository) GetActiveSubscriptionByWorkspaceID(ctx context.Context, workspaceID uuid.UUID) (*sqlc.GetActiveSubscriptionByWorkspaceIDRow, error) {
 	sub, err := r.queries.GetActiveSubscriptionByWorkspaceID(ctx, pgtype.UUID{Bytes: workspaceID, Valid: true})
 	if err != nil {
 		return nil, err
@@ -65,7 +65,7 @@ func (r *paymentRepository) GetSubscriptionWithPlan(ctx context.Context, id int3
 	return &row, nil
 }
 
-func (r *paymentRepository) UpdateSubscriptionStatus(ctx context.Context, id int32, status string) (*sqlc.Subscription, error) {
+func (r *paymentRepository) UpdateSubscriptionStatus(ctx context.Context, id int32, status string) (*sqlc.UpdateSubscriptionStatusRow, error) {
 	sub, err := r.queries.UpdateSubscriptionStatus(ctx, sqlc.UpdateSubscriptionStatusParams{
 		ID:     id,
 		Status: status,
@@ -86,7 +86,7 @@ func (r *paymentRepository) UpdateWorkspaceMaxUsers(ctx context.Context, workspa
 	})
 }
 
-func (r *paymentRepository) UpdateSubscriptionAmountPaid(ctx context.Context, id int32, amountPaid int32) (*sqlc.Subscription, error) {
+func (r *paymentRepository) UpdateSubscriptionAmountPaid(ctx context.Context, id int32, amountPaid int32) (*sqlc.UpdateSubscriptionAmountPaidRow, error) {
 	sub, err := r.queries.UpdateSubscriptionAmountPaid(ctx, sqlc.UpdateSubscriptionAmountPaidParams{
 		ID:         id,
 		AmountPaid: amountPaid,
@@ -115,4 +115,3 @@ func (r *paymentRepository) WithTx(ctx context.Context, fn func(repo PaymentRepo
 
 	return tx.Commit(ctx)
 }
-

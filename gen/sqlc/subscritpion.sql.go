@@ -120,26 +120,48 @@ func (q *Queries) CreatePlan(ctx context.Context, arg CreatePlanParams) (Plan, e
 }
 
 const createSubscription = `-- name: CreateSubscription :one
-INSERT INTO subscriptions (user_id, workspace_id, plan_id, max_users, amount, amount_paid, discount, status, rzp_order_id, start_date, expire_date)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-RETURNING id, user_id, workspace_id, plan_id, max_users, amount, amount_paid, discount, status, rzp_order_id, start_date, expire_date, cancelled_at, created_at, updated_at
+INSERT INTO subscriptions (user_id, workspace_id, plan_id, max_users, amount, amount_paid, discount, discount_amount, coupon_code, status, rzp_order_id, start_date, expire_date)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+RETURNING id, user_id, workspace_id, plan_id, max_users, amount, amount_paid, discount, discount_amount, coupon_code, status, rzp_order_id, start_date, expire_date, cancelled_at, created_at, updated_at
 `
 
 type CreateSubscriptionParams struct {
-	UserID      pgtype.UUID      `json:"user_id"`
-	WorkspaceID pgtype.UUID      `json:"workspace_id"`
-	PlanID      int64            `json:"plan_id"`
-	MaxUsers    int32            `json:"max_users"`
-	Amount      int32            `json:"amount"`
-	AmountPaid  int32            `json:"amount_paid"`
-	Discount    int32            `json:"discount"`
-	Status      string           `json:"status"`
-	RzpOrderID  pgtype.Text      `json:"rzp_order_id"`
-	StartDate   pgtype.Timestamp `json:"start_date"`
-	ExpireDate  pgtype.Timestamp `json:"expire_date"`
+	UserID         pgtype.UUID      `json:"user_id"`
+	WorkspaceID    pgtype.UUID      `json:"workspace_id"`
+	PlanID         int64            `json:"plan_id"`
+	MaxUsers       int32            `json:"max_users"`
+	Amount         int32            `json:"amount"`
+	AmountPaid     int32            `json:"amount_paid"`
+	Discount       int32            `json:"discount"`
+	DiscountAmount int32            `json:"discount_amount"`
+	CouponCode     pgtype.Text      `json:"coupon_code"`
+	Status         string           `json:"status"`
+	RzpOrderID     pgtype.Text      `json:"rzp_order_id"`
+	StartDate      pgtype.Timestamp `json:"start_date"`
+	ExpireDate     pgtype.Timestamp `json:"expire_date"`
 }
 
-func (q *Queries) CreateSubscription(ctx context.Context, arg CreateSubscriptionParams) (Subscription, error) {
+type CreateSubscriptionRow struct {
+	ID             int32            `json:"id"`
+	UserID         pgtype.UUID      `json:"user_id"`
+	WorkspaceID    pgtype.UUID      `json:"workspace_id"`
+	PlanID         int64            `json:"plan_id"`
+	MaxUsers       int32            `json:"max_users"`
+	Amount         int32            `json:"amount"`
+	AmountPaid     int32            `json:"amount_paid"`
+	Discount       int32            `json:"discount"`
+	DiscountAmount int32            `json:"discount_amount"`
+	CouponCode     pgtype.Text      `json:"coupon_code"`
+	Status         string           `json:"status"`
+	RzpOrderID     pgtype.Text      `json:"rzp_order_id"`
+	StartDate      pgtype.Timestamp `json:"start_date"`
+	ExpireDate     pgtype.Timestamp `json:"expire_date"`
+	CancelledAt    pgtype.Timestamp `json:"cancelled_at"`
+	CreatedAt      pgtype.Timestamp `json:"created_at"`
+	UpdatedAt      pgtype.Timestamp `json:"updated_at"`
+}
+
+func (q *Queries) CreateSubscription(ctx context.Context, arg CreateSubscriptionParams) (CreateSubscriptionRow, error) {
 	row := q.db.QueryRow(ctx, createSubscription,
 		arg.UserID,
 		arg.WorkspaceID,
@@ -148,12 +170,14 @@ func (q *Queries) CreateSubscription(ctx context.Context, arg CreateSubscription
 		arg.Amount,
 		arg.AmountPaid,
 		arg.Discount,
+		arg.DiscountAmount,
+		arg.CouponCode,
 		arg.Status,
 		arg.RzpOrderID,
 		arg.StartDate,
 		arg.ExpireDate,
 	)
-	var i Subscription
+	var i CreateSubscriptionRow
 	err := row.Scan(
 		&i.ID,
 		&i.UserID,
@@ -163,6 +187,8 @@ func (q *Queries) CreateSubscription(ctx context.Context, arg CreateSubscription
 		&i.Amount,
 		&i.AmountPaid,
 		&i.Discount,
+		&i.DiscountAmount,
+		&i.CouponCode,
 		&i.Status,
 		&i.RzpOrderID,
 		&i.StartDate,
@@ -175,14 +201,34 @@ func (q *Queries) CreateSubscription(ctx context.Context, arg CreateSubscription
 }
 
 const getActiveSubscriptionByWorkspaceID = `-- name: GetActiveSubscriptionByWorkspaceID :one
-SELECT s.id, s.user_id, s.workspace_id, s.plan_id, s.max_users, s.amount, s.amount_paid, s.discount, s.status, s.rzp_order_id, s.start_date, s.expire_date, s.cancelled_at, s.created_at, s.updated_at
+SELECT s.id, s.user_id, s.workspace_id, s.plan_id, s.max_users, s.amount, s.amount_paid, s.discount, s.discount_amount, s.coupon_code, s.status, s.rzp_order_id, s.start_date, s.expire_date, s.cancelled_at, s.created_at, s.updated_at
 FROM subscriptions s
 WHERE s.workspace_id = $1 AND s.status = 'active'
 `
 
-func (q *Queries) GetActiveSubscriptionByWorkspaceID(ctx context.Context, workspaceID pgtype.UUID) (Subscription, error) {
+type GetActiveSubscriptionByWorkspaceIDRow struct {
+	ID             int32            `json:"id"`
+	UserID         pgtype.UUID      `json:"user_id"`
+	WorkspaceID    pgtype.UUID      `json:"workspace_id"`
+	PlanID         int64            `json:"plan_id"`
+	MaxUsers       int32            `json:"max_users"`
+	Amount         int32            `json:"amount"`
+	AmountPaid     int32            `json:"amount_paid"`
+	Discount       int32            `json:"discount"`
+	DiscountAmount int32            `json:"discount_amount"`
+	CouponCode     pgtype.Text      `json:"coupon_code"`
+	Status         string           `json:"status"`
+	RzpOrderID     pgtype.Text      `json:"rzp_order_id"`
+	StartDate      pgtype.Timestamp `json:"start_date"`
+	ExpireDate     pgtype.Timestamp `json:"expire_date"`
+	CancelledAt    pgtype.Timestamp `json:"cancelled_at"`
+	CreatedAt      pgtype.Timestamp `json:"created_at"`
+	UpdatedAt      pgtype.Timestamp `json:"updated_at"`
+}
+
+func (q *Queries) GetActiveSubscriptionByWorkspaceID(ctx context.Context, workspaceID pgtype.UUID) (GetActiveSubscriptionByWorkspaceIDRow, error) {
 	row := q.db.QueryRow(ctx, getActiveSubscriptionByWorkspaceID, workspaceID)
-	var i Subscription
+	var i GetActiveSubscriptionByWorkspaceIDRow
 	err := row.Scan(
 		&i.ID,
 		&i.UserID,
@@ -192,6 +238,8 @@ func (q *Queries) GetActiveSubscriptionByWorkspaceID(ctx context.Context, worksp
 		&i.Amount,
 		&i.AmountPaid,
 		&i.Discount,
+		&i.DiscountAmount,
+		&i.CouponCode,
 		&i.Status,
 		&i.RzpOrderID,
 		&i.StartDate,
@@ -286,14 +334,34 @@ func (q *Queries) GetPlanByID(ctx context.Context, id int32) (Plan, error) {
 }
 
 const getSubscriptionByID = `-- name: GetSubscriptionByID :one
-SELECT id, user_id, workspace_id, plan_id, max_users, amount, amount_paid, discount, status, rzp_order_id, start_date, expire_date, cancelled_at, created_at, updated_at
+SELECT id, user_id, workspace_id, plan_id, max_users, amount, amount_paid, discount, discount_amount, coupon_code, status, rzp_order_id, start_date, expire_date, cancelled_at, created_at, updated_at
 FROM subscriptions
 WHERE id = $1
 `
 
-func (q *Queries) GetSubscriptionByID(ctx context.Context, id int32) (Subscription, error) {
+type GetSubscriptionByIDRow struct {
+	ID             int32            `json:"id"`
+	UserID         pgtype.UUID      `json:"user_id"`
+	WorkspaceID    pgtype.UUID      `json:"workspace_id"`
+	PlanID         int64            `json:"plan_id"`
+	MaxUsers       int32            `json:"max_users"`
+	Amount         int32            `json:"amount"`
+	AmountPaid     int32            `json:"amount_paid"`
+	Discount       int32            `json:"discount"`
+	DiscountAmount int32            `json:"discount_amount"`
+	CouponCode     pgtype.Text      `json:"coupon_code"`
+	Status         string           `json:"status"`
+	RzpOrderID     pgtype.Text      `json:"rzp_order_id"`
+	StartDate      pgtype.Timestamp `json:"start_date"`
+	ExpireDate     pgtype.Timestamp `json:"expire_date"`
+	CancelledAt    pgtype.Timestamp `json:"cancelled_at"`
+	CreatedAt      pgtype.Timestamp `json:"created_at"`
+	UpdatedAt      pgtype.Timestamp `json:"updated_at"`
+}
+
+func (q *Queries) GetSubscriptionByID(ctx context.Context, id int32) (GetSubscriptionByIDRow, error) {
 	row := q.db.QueryRow(ctx, getSubscriptionByID, id)
-	var i Subscription
+	var i GetSubscriptionByIDRow
 	err := row.Scan(
 		&i.ID,
 		&i.UserID,
@@ -303,6 +371,8 @@ func (q *Queries) GetSubscriptionByID(ctx context.Context, id int32) (Subscripti
 		&i.Amount,
 		&i.AmountPaid,
 		&i.Discount,
+		&i.DiscountAmount,
+		&i.CouponCode,
 		&i.Status,
 		&i.RzpOrderID,
 		&i.StartDate,
@@ -315,21 +385,41 @@ func (q *Queries) GetSubscriptionByID(ctx context.Context, id int32) (Subscripti
 }
 
 const getSubscriptionByUserID = `-- name: GetSubscriptionByUserID :many
-SELECT id, user_id, workspace_id, plan_id, max_users, amount, amount_paid, discount, status, rzp_order_id, start_date, expire_date, cancelled_at, created_at, updated_at
+SELECT id, user_id, workspace_id, plan_id, max_users, amount, amount_paid, discount, discount_amount, coupon_code, status, rzp_order_id, start_date, expire_date, cancelled_at, created_at, updated_at
 FROM subscriptions
 WHERE user_id = $1
 ORDER BY created_at DESC
 `
 
-func (q *Queries) GetSubscriptionByUserID(ctx context.Context, userID pgtype.UUID) ([]Subscription, error) {
+type GetSubscriptionByUserIDRow struct {
+	ID             int32            `json:"id"`
+	UserID         pgtype.UUID      `json:"user_id"`
+	WorkspaceID    pgtype.UUID      `json:"workspace_id"`
+	PlanID         int64            `json:"plan_id"`
+	MaxUsers       int32            `json:"max_users"`
+	Amount         int32            `json:"amount"`
+	AmountPaid     int32            `json:"amount_paid"`
+	Discount       int32            `json:"discount"`
+	DiscountAmount int32            `json:"discount_amount"`
+	CouponCode     pgtype.Text      `json:"coupon_code"`
+	Status         string           `json:"status"`
+	RzpOrderID     pgtype.Text      `json:"rzp_order_id"`
+	StartDate      pgtype.Timestamp `json:"start_date"`
+	ExpireDate     pgtype.Timestamp `json:"expire_date"`
+	CancelledAt    pgtype.Timestamp `json:"cancelled_at"`
+	CreatedAt      pgtype.Timestamp `json:"created_at"`
+	UpdatedAt      pgtype.Timestamp `json:"updated_at"`
+}
+
+func (q *Queries) GetSubscriptionByUserID(ctx context.Context, userID pgtype.UUID) ([]GetSubscriptionByUserIDRow, error) {
 	rows, err := q.db.Query(ctx, getSubscriptionByUserID, userID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []Subscription{}
+	items := []GetSubscriptionByUserIDRow{}
 	for rows.Next() {
-		var i Subscription
+		var i GetSubscriptionByUserIDRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.UserID,
@@ -339,6 +429,8 @@ func (q *Queries) GetSubscriptionByUserID(ctx context.Context, userID pgtype.UUI
 			&i.Amount,
 			&i.AmountPaid,
 			&i.Discount,
+			&i.DiscountAmount,
+			&i.CouponCode,
 			&i.Status,
 			&i.RzpOrderID,
 			&i.StartDate,
@@ -358,7 +450,7 @@ func (q *Queries) GetSubscriptionByUserID(ctx context.Context, userID pgtype.UUI
 }
 
 const getSubscriptionWithPlan = `-- name: GetSubscriptionWithPlan :one
-SELECT s.id, s.user_id, s.workspace_id, s.plan_id, s.max_users, s.amount, s.amount_paid, s.discount, s.status, s.rzp_order_id, s.start_date, s.expire_date, s.cancelled_at, s.created_at, s.updated_at,
+SELECT s.id, s.user_id, s.workspace_id, s.plan_id, s.max_users, s.amount, s.amount_paid, s.discount, s.discount_amount, s.coupon_code, s.status, s.rzp_order_id, s.start_date, s.expire_date, s.cancelled_at, s.created_at, s.updated_at,
        p.name as plan_name, p.amount_paise, p.billing_cycle, p.currency
 FROM subscriptions s
 JOIN plans p ON s.plan_id = p.id
@@ -366,25 +458,27 @@ WHERE s.id = $1
 `
 
 type GetSubscriptionWithPlanRow struct {
-	ID           int32            `json:"id"`
-	UserID       pgtype.UUID      `json:"user_id"`
-	WorkspaceID  pgtype.UUID      `json:"workspace_id"`
-	PlanID       int64            `json:"plan_id"`
-	MaxUsers     int32            `json:"max_users"`
-	Amount       int32            `json:"amount"`
-	AmountPaid   int32            `json:"amount_paid"`
-	Discount     int32            `json:"discount"`
-	Status       string           `json:"status"`
-	RzpOrderID   pgtype.Text      `json:"rzp_order_id"`
-	StartDate    pgtype.Timestamp `json:"start_date"`
-	ExpireDate   pgtype.Timestamp `json:"expire_date"`
-	CancelledAt  pgtype.Timestamp `json:"cancelled_at"`
-	CreatedAt    pgtype.Timestamp `json:"created_at"`
-	UpdatedAt    pgtype.Timestamp `json:"updated_at"`
-	PlanName     string           `json:"plan_name"`
-	AmountPaise  int32            `json:"amount_paise"`
-	BillingCycle string           `json:"billing_cycle"`
-	Currency     string           `json:"currency"`
+	ID             int32            `json:"id"`
+	UserID         pgtype.UUID      `json:"user_id"`
+	WorkspaceID    pgtype.UUID      `json:"workspace_id"`
+	PlanID         int64            `json:"plan_id"`
+	MaxUsers       int32            `json:"max_users"`
+	Amount         int32            `json:"amount"`
+	AmountPaid     int32            `json:"amount_paid"`
+	Discount       int32            `json:"discount"`
+	DiscountAmount int32            `json:"discount_amount"`
+	CouponCode     pgtype.Text      `json:"coupon_code"`
+	Status         string           `json:"status"`
+	RzpOrderID     pgtype.Text      `json:"rzp_order_id"`
+	StartDate      pgtype.Timestamp `json:"start_date"`
+	ExpireDate     pgtype.Timestamp `json:"expire_date"`
+	CancelledAt    pgtype.Timestamp `json:"cancelled_at"`
+	CreatedAt      pgtype.Timestamp `json:"created_at"`
+	UpdatedAt      pgtype.Timestamp `json:"updated_at"`
+	PlanName       string           `json:"plan_name"`
+	AmountPaise    int32            `json:"amount_paise"`
+	BillingCycle   string           `json:"billing_cycle"`
+	Currency       string           `json:"currency"`
 }
 
 func (q *Queries) GetSubscriptionWithPlan(ctx context.Context, id int32) (GetSubscriptionWithPlanRow, error) {
@@ -399,6 +493,8 @@ func (q *Queries) GetSubscriptionWithPlan(ctx context.Context, id int32) (GetSub
 		&i.Amount,
 		&i.AmountPaid,
 		&i.Discount,
+		&i.DiscountAmount,
+		&i.CouponCode,
 		&i.Status,
 		&i.RzpOrderID,
 		&i.StartDate,
@@ -454,7 +550,7 @@ const updateSubscriptionAmountPaid = `-- name: UpdateSubscriptionAmountPaid :one
 UPDATE subscriptions
 SET amount_paid = $2, updated_at = NOW()
 WHERE id = $1
-RETURNING id, user_id, workspace_id, plan_id, max_users, amount, amount_paid, discount, status, rzp_order_id, start_date, expire_date, cancelled_at, created_at, updated_at
+RETURNING id, user_id, workspace_id, plan_id, max_users, amount, amount_paid, discount, discount_amount, coupon_code, status, rzp_order_id, start_date, expire_date, cancelled_at, created_at, updated_at
 `
 
 type UpdateSubscriptionAmountPaidParams struct {
@@ -462,9 +558,29 @@ type UpdateSubscriptionAmountPaidParams struct {
 	AmountPaid int32 `json:"amount_paid"`
 }
 
-func (q *Queries) UpdateSubscriptionAmountPaid(ctx context.Context, arg UpdateSubscriptionAmountPaidParams) (Subscription, error) {
+type UpdateSubscriptionAmountPaidRow struct {
+	ID             int32            `json:"id"`
+	UserID         pgtype.UUID      `json:"user_id"`
+	WorkspaceID    pgtype.UUID      `json:"workspace_id"`
+	PlanID         int64            `json:"plan_id"`
+	MaxUsers       int32            `json:"max_users"`
+	Amount         int32            `json:"amount"`
+	AmountPaid     int32            `json:"amount_paid"`
+	Discount       int32            `json:"discount"`
+	DiscountAmount int32            `json:"discount_amount"`
+	CouponCode     pgtype.Text      `json:"coupon_code"`
+	Status         string           `json:"status"`
+	RzpOrderID     pgtype.Text      `json:"rzp_order_id"`
+	StartDate      pgtype.Timestamp `json:"start_date"`
+	ExpireDate     pgtype.Timestamp `json:"expire_date"`
+	CancelledAt    pgtype.Timestamp `json:"cancelled_at"`
+	CreatedAt      pgtype.Timestamp `json:"created_at"`
+	UpdatedAt      pgtype.Timestamp `json:"updated_at"`
+}
+
+func (q *Queries) UpdateSubscriptionAmountPaid(ctx context.Context, arg UpdateSubscriptionAmountPaidParams) (UpdateSubscriptionAmountPaidRow, error) {
 	row := q.db.QueryRow(ctx, updateSubscriptionAmountPaid, arg.ID, arg.AmountPaid)
-	var i Subscription
+	var i UpdateSubscriptionAmountPaidRow
 	err := row.Scan(
 		&i.ID,
 		&i.UserID,
@@ -474,6 +590,8 @@ func (q *Queries) UpdateSubscriptionAmountPaid(ctx context.Context, arg UpdateSu
 		&i.Amount,
 		&i.AmountPaid,
 		&i.Discount,
+		&i.DiscountAmount,
+		&i.CouponCode,
 		&i.Status,
 		&i.RzpOrderID,
 		&i.StartDate,
@@ -489,7 +607,7 @@ const updateSubscriptionStatus = `-- name: UpdateSubscriptionStatus :one
 UPDATE subscriptions
 SET status = $2, cancelled_at = CASE WHEN $2::varchar = 'cancelled' THEN NOW() ELSE cancelled_at END, updated_at = NOW()
 WHERE id = $1
-RETURNING id, user_id, workspace_id, plan_id, max_users, amount, amount_paid, discount, status, rzp_order_id, start_date, expire_date, cancelled_at, created_at, updated_at
+RETURNING id, user_id, workspace_id, plan_id, max_users, amount, amount_paid, discount, discount_amount, coupon_code, status, rzp_order_id, start_date, expire_date, cancelled_at, created_at, updated_at
 `
 
 type UpdateSubscriptionStatusParams struct {
@@ -497,9 +615,29 @@ type UpdateSubscriptionStatusParams struct {
 	Status string `json:"status"`
 }
 
-func (q *Queries) UpdateSubscriptionStatus(ctx context.Context, arg UpdateSubscriptionStatusParams) (Subscription, error) {
+type UpdateSubscriptionStatusRow struct {
+	ID             int32            `json:"id"`
+	UserID         pgtype.UUID      `json:"user_id"`
+	WorkspaceID    pgtype.UUID      `json:"workspace_id"`
+	PlanID         int64            `json:"plan_id"`
+	MaxUsers       int32            `json:"max_users"`
+	Amount         int32            `json:"amount"`
+	AmountPaid     int32            `json:"amount_paid"`
+	Discount       int32            `json:"discount"`
+	DiscountAmount int32            `json:"discount_amount"`
+	CouponCode     pgtype.Text      `json:"coupon_code"`
+	Status         string           `json:"status"`
+	RzpOrderID     pgtype.Text      `json:"rzp_order_id"`
+	StartDate      pgtype.Timestamp `json:"start_date"`
+	ExpireDate     pgtype.Timestamp `json:"expire_date"`
+	CancelledAt    pgtype.Timestamp `json:"cancelled_at"`
+	CreatedAt      pgtype.Timestamp `json:"created_at"`
+	UpdatedAt      pgtype.Timestamp `json:"updated_at"`
+}
+
+func (q *Queries) UpdateSubscriptionStatus(ctx context.Context, arg UpdateSubscriptionStatusParams) (UpdateSubscriptionStatusRow, error) {
 	row := q.db.QueryRow(ctx, updateSubscriptionStatus, arg.ID, arg.Status)
-	var i Subscription
+	var i UpdateSubscriptionStatusRow
 	err := row.Scan(
 		&i.ID,
 		&i.UserID,
@@ -509,6 +647,8 @@ func (q *Queries) UpdateSubscriptionStatus(ctx context.Context, arg UpdateSubscr
 		&i.Amount,
 		&i.AmountPaid,
 		&i.Discount,
+		&i.DiscountAmount,
+		&i.CouponCode,
 		&i.Status,
 		&i.RzpOrderID,
 		&i.StartDate,

@@ -80,21 +80,23 @@ type ResourceView struct {
 }
 
 type Subscription struct {
-	ID          int32            `json:"id"`
-	UserID      pgtype.UUID      `json:"user_id"`
-	WorkspaceID pgtype.UUID      `json:"workspace_id"`
-	PlanID      int64            `json:"plan_id"`
-	MaxUsers    int32            `json:"max_users"`
-	Amount      int32            `json:"amount"`
-	AmountPaid  int32            `json:"amount_paid"`
-	Discount    int32            `json:"discount"`
-	Status      string           `json:"status"`
-	RzpOrderID  pgtype.Text      `json:"rzp_order_id"`
-	StartDate   pgtype.Timestamp `json:"start_date"`
-	ExpireDate  pgtype.Timestamp `json:"expire_date"`
-	CancelledAt pgtype.Timestamp `json:"cancelled_at"`
-	CreatedAt   pgtype.Timestamp `json:"created_at"`
-	UpdatedAt   pgtype.Timestamp `json:"updated_at"`
+	ID             int32            `json:"id"`
+	UserID         pgtype.UUID      `json:"user_id"`
+	WorkspaceID    pgtype.UUID      `json:"workspace_id"`
+	PlanID         int64            `json:"plan_id"`
+	MaxUsers       int32            `json:"max_users"`
+	Amount         int32            `json:"amount"`
+	AmountPaid     int32            `json:"amount_paid"`
+	Discount       int32            `json:"discount"`
+	Status         string           `json:"status"`
+	RzpOrderID     pgtype.Text      `json:"rzp_order_id"`
+	StartDate      pgtype.Timestamp `json:"start_date"`
+	ExpireDate     pgtype.Timestamp `json:"expire_date"`
+	CancelledAt    pgtype.Timestamp `json:"cancelled_at"`
+	CreatedAt      pgtype.Timestamp `json:"created_at"`
+	UpdatedAt      pgtype.Timestamp `json:"updated_at"`
+	CouponCode     pgtype.Text      `json:"coupon_code"`
+	DiscountAmount int32            `json:"discount_amount"`
 }
 
 type SupportAttachment struct {

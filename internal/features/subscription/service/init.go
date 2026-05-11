@@ -5,6 +5,7 @@ import (
 
 	"moodo/internal/features/subscription/dto"
 	"moodo/internal/features/subscription/repository"
+	"moodo/internal/pkg/shopify"
 
 	"github.com/google/uuid"
 	razorpay "github.com/razorpay/razorpay-go"
@@ -33,10 +34,11 @@ type PaymentService interface {
 }
 
 type paymentService struct {
-	repo repository.PaymentRepository
-	rzp  *razorpay.Client
+	repo    repository.PaymentRepository
+	rzp     *razorpay.Client
+	shopify *shopify.Client
 }
 
-func NewPaymentService(repo repository.PaymentRepository, rzp *razorpay.Client) PaymentService {
-	return &paymentService{repo: repo, rzp: rzp}
+func NewPaymentService(repo repository.PaymentRepository, rzp *razorpay.Client, shopifyClient *shopify.Client) PaymentService {
+	return &paymentService{repo: repo, rzp: rzp, shopify: shopifyClient}
 }

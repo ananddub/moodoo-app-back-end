@@ -27,7 +27,7 @@ type Querier interface {
 	CreatePlan(ctx context.Context, arg CreatePlanParams) (Plan, error)
 	CreateReflection(ctx context.Context, arg CreateReflectionParams) (UserReflection, error)
 	CreateResource(ctx context.Context, arg CreateResourceParams) (Resource, error)
-	CreateSubscription(ctx context.Context, arg CreateSubscriptionParams) (Subscription, error)
+	CreateSubscription(ctx context.Context, arg CreateSubscriptionParams) (CreateSubscriptionRow, error)
 	CreateSupportAttachment(ctx context.Context, arg CreateSupportAttachmentParams) (SupportAttachment, error)
 	CreateSupportTicket(ctx context.Context, arg CreateSupportTicketParams) (SupportTicket, error)
 	CreateSupportTicketMessage(ctx context.Context, arg CreateSupportTicketMessageParams) (SupportTicketMessage, error)
@@ -39,7 +39,7 @@ type Querier interface {
 	DeleteReflection(ctx context.Context, arg DeleteReflectionParams) (pgtype.UUID, error)
 	DeleteResource(ctx context.Context, id pgtype.UUID) (Resource, error)
 	DeleteTokensByUserID(ctx context.Context, userID pgtype.UUID) error
-	GetActiveSubscriptionByWorkspaceID(ctx context.Context, workspaceID pgtype.UUID) (Subscription, error)
+	GetActiveSubscriptionByWorkspaceID(ctx context.Context, workspaceID pgtype.UUID) (GetActiveSubscriptionByWorkspaceIDRow, error)
 	GetAllMoods(ctx context.Context) ([]Mood, error)
 	GetAllPlans(ctx context.Context) ([]Plan, error)
 	GetCapturedPaymentBySubscriptionID(ctx context.Context, subscriptionID int64) (RazorpayPayment, error)
@@ -60,8 +60,8 @@ type Querier interface {
 	GetResourceByWorkspaceIdAndName(ctx context.Context, arg GetResourceByWorkspaceIdAndNameParams) (Resource, error)
 	GetResourceByWorkspaceIdAndType(ctx context.Context, arg GetResourceByWorkspaceIdAndTypeParams) ([]Resource, error)
 	GetResourceByWorkspaceIdAndUrl(ctx context.Context, arg GetResourceByWorkspaceIdAndUrlParams) (Resource, error)
-	GetSubscriptionByID(ctx context.Context, id int32) (Subscription, error)
-	GetSubscriptionByUserID(ctx context.Context, userID pgtype.UUID) ([]Subscription, error)
+	GetSubscriptionByID(ctx context.Context, id int32) (GetSubscriptionByIDRow, error)
+	GetSubscriptionByUserID(ctx context.Context, userID pgtype.UUID) ([]GetSubscriptionByUserIDRow, error)
 	GetSubscriptionWithPlan(ctx context.Context, id int32) (GetSubscriptionWithPlanRow, error)
 	GetSupportAttachmentByID(ctx context.Context, id pgtype.UUID) (SupportAttachment, error)
 	GetSupportAttachmentsByTicketID(ctx context.Context, ticketID pgtype.UUID) ([]SupportAttachment, error)
@@ -95,8 +95,8 @@ type Querier interface {
 	UpdateBlacklistToken(ctx context.Context, token string) error
 	UpdatePlan(ctx context.Context, arg UpdatePlanParams) (Plan, error)
 	UpdateResource(ctx context.Context, arg UpdateResourceParams) (Resource, error)
-	UpdateSubscriptionAmountPaid(ctx context.Context, arg UpdateSubscriptionAmountPaidParams) (Subscription, error)
-	UpdateSubscriptionStatus(ctx context.Context, arg UpdateSubscriptionStatusParams) (Subscription, error)
+	UpdateSubscriptionAmountPaid(ctx context.Context, arg UpdateSubscriptionAmountPaidParams) (UpdateSubscriptionAmountPaidRow, error)
+	UpdateSubscriptionStatus(ctx context.Context, arg UpdateSubscriptionStatusParams) (UpdateSubscriptionStatusRow, error)
 	UpdateTicketLastActivity(ctx context.Context, id pgtype.UUID) error
 	UpdateTicketStatus(ctx context.Context, arg UpdateTicketStatusParams) error
 	UpdateUser(ctx context.Context, arg UpdateUserParams) (UpdateUserRow, error)

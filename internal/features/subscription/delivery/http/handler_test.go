@@ -95,7 +95,7 @@ func SetupTest(ctx context.Context, t *testing.T) *TestSetup {
 
 	authSvc := auth_service.NewAuthService(authRepo, producer, connections.Redis, cfg)
 	wsSvc := workspace_service.NewWorkspaceService(wsRepo, authRepo, producer, "http://localhost:3000")
-	paymentSvc := payment_service.NewPaymentService(paymentRepo, nil)
+	paymentSvc := payment_service.NewPaymentService(paymentRepo, nil, nil)
 
 	logger := slog.New(slog.NewTextHandler(os.Stdout, nil))
 	authHandler := auth_http.NewAuthHandler(authSvc, logger)

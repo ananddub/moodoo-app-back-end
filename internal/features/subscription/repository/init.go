@@ -15,14 +15,14 @@ type PaymentRepository interface {
 	GetPlanByID(ctx context.Context, id int32) (*sqlc.Plan, error)
 
 	// Subscriptions
-	CreateSubscription(ctx context.Context, arg sqlc.CreateSubscriptionParams) (*sqlc.Subscription, error)
-	GetSubscriptionByID(ctx context.Context, id int32) (*sqlc.Subscription, error)
-	GetSubscriptionByUserID(ctx context.Context, userID uuid.UUID) ([]sqlc.Subscription, error)
+	CreateSubscription(ctx context.Context, arg sqlc.CreateSubscriptionParams) (*sqlc.CreateSubscriptionRow, error)
+	GetSubscriptionByID(ctx context.Context, id int32) (*sqlc.GetSubscriptionByIDRow, error)
+	GetSubscriptionByUserID(ctx context.Context, userID uuid.UUID) ([]sqlc.GetSubscriptionByUserIDRow, error)
 
-	GetActiveSubscriptionByWorkspaceID(ctx context.Context, workspaceID uuid.UUID) (*sqlc.Subscription, error)
+	GetActiveSubscriptionByWorkspaceID(ctx context.Context, workspaceID uuid.UUID) (*sqlc.GetActiveSubscriptionByWorkspaceIDRow, error)
 	GetSubscriptionWithPlan(ctx context.Context, id int32) (*sqlc.GetSubscriptionWithPlanRow, error)
-	UpdateSubscriptionStatus(ctx context.Context, id int32, status string) (*sqlc.Subscription, error)
-	UpdateSubscriptionAmountPaid(ctx context.Context, id int32, amountPaid int32) (*sqlc.Subscription, error)
+	UpdateSubscriptionStatus(ctx context.Context, id int32, status string) (*sqlc.UpdateSubscriptionStatusRow, error)
+	UpdateSubscriptionAmountPaid(ctx context.Context, id int32, amountPaid int32) (*sqlc.UpdateSubscriptionAmountPaidRow, error)
 
 	// Payments
 	CreatePayment(ctx context.Context, req dto.CreatePaymentRequest) (*sqlc.RazorpayPayment, error)

@@ -25,7 +25,7 @@ func (s *paymentService) CreateSubscription(ctx context.Context, req dto.CreateS
 		return nil, err
 	}
 
-	amount := plan.AmountPaise * req.MaxUsers
+	baseAmount := plan.AmountPaise * req.MaxUsers
 
 	var billingMonths int
 	if plan.BillingCycle == "yearly" {
@@ -36,20 +36,36 @@ func (s *paymentService) CreateSubscription(ctx context.Context, req dto.CreateS
 	startDate := time.Now()
 	expireDate := startDate.AddDate(0, billingMonths, 0)
 
+	// Calculate discount via Shopify if coupon code provided
+	var discountAmount int32
+	var finalAmount int32 = baseAmount
+	var couponCode string
+
+	if req.CouponCode != "" && s.shopify != nil {
+		calcDiscount, err := s.shopify.CalculateDiscount(ctx, req.CouponCode, baseAmount)
+		if err == nil && calcDiscount.Valid {
+			discountAmount = calcDiscount.DiscountAmount
+			finalAmount = calcDiscount.FinalAmount
+			couponCode = req.CouponCode
+		}
+	}
+
 	// Free plan — skip Razorpay, activate immediately
-	if amount == 0 {
+	if baseAmount == 0 {
 		arg := sqlc.CreateSubscriptionParams{
-			UserID:      pgtype.UUID{Bytes: userID, Valid: true},
-			WorkspaceID: pgtype.UUID{Bytes: req.WorkspaceID, Valid: true},
-			PlanID:      req.PlanID,
-			MaxUsers:    req.MaxUsers,
-			Amount:      0,
-			AmountPaid:  0,
-			Discount:    0,
-			Status:      "active",
-			RzpOrderID:  pgtype.Text{Valid: false},
-			StartDate:   pgtype.Timestamp{Time: startDate, Valid: true},
-			ExpireDate:  pgtype.Timestamp{Time: expireDate, Valid: true},
+			UserID:         pgtype.UUID{Bytes: userID, Valid: true},
+			WorkspaceID:    pgtype.UUID{Bytes: req.WorkspaceID, Valid: true},
+			PlanID:         req.PlanID,
+			MaxUsers:       req.MaxUsers,
+			Amount:         0,
+			AmountPaid:     0,
+			Discount:       0,
+			DiscountAmount: 0,
+			CouponCode:     pgtype.Text{String: couponCode, Valid: couponCode != ""},
+			Status:         "active",
+			RzpOrderID:     pgtype.Text{Valid: false},
+			StartDate:      pgtype.Timestamp{Time: startDate, Valid: true},
+			ExpireDate:     pgtype.Timestamp{Time: expireDate, Valid: true},
 		}
 		sub, err := s.repo.CreateSubscription(ctx, arg)
 		if err != nil {
@@ -64,9 +80,9 @@ func (s *paymentService) CreateSubscription(ctx context.Context, req dto.CreateS
 		return toSubscriptionResponse(sub), nil
 	}
 
-	// Paid plan — create Razorpay order
+	// Paid plan — create Razorpay order with discounted amount
 	rzpOrder, err := s.CreateRazorpayOrder(ctx, dto.CreateRazorpayOrderRequest{
-		Amount:   int64(amount),
+		Amount:   int64(finalAmount),
 		Currency: plan.Currency,
 	})
 	if err != nil {
@@ -78,20 +94,22 @@ func (s *paymentService) CreateSubscription(ctx context.Context, req dto.CreateS
 	}
 
 	arg := sqlc.CreateSubscriptionParams{
-		UserID:      pgtype.UUID{Bytes: userID, Valid: true},
-		WorkspaceID: pgtype.UUID{Bytes: req.WorkspaceID, Valid: true},
-		PlanID:      req.PlanID,
-		MaxUsers:    req.MaxUsers,
-		Amount:      amount,
-		AmountPaid:  0,
-		Discount:    0,
-		Status:      "created",
-		RzpOrderID:  pgtype.Text{Valid: false},
-		StartDate:   pgtype.Timestamp{Time: startDate, Valid: true},
-		ExpireDate:  pgtype.Timestamp{Time: expireDate, Valid: true},
+		UserID:         pgtype.UUID{Bytes: userID, Valid: true},
+		WorkspaceID:    pgtype.UUID{Bytes: req.WorkspaceID, Valid: true},
+		PlanID:         req.PlanID,
+		MaxUsers:       req.MaxUsers,
+		Amount:         baseAmount,
+		AmountPaid:     0,
+		Discount:       discountAmount,
+		DiscountAmount: discountAmount,
+		CouponCode:     pgtype.Text{String: couponCode, Valid: couponCode != ""},
+		Status:         "created",
+		RzpOrderID:     pgtype.Text{Valid: false},
+		StartDate:      pgtype.Timestamp{Time: startDate, Valid: true},
+		ExpireDate:     pgtype.Timestamp{Time: expireDate, Valid: true},
 	}
 
-	var sub *sqlc.Subscription
+	var sub *sqlc.CreateSubscriptionRow
 	err = s.repo.WithTx(ctx, func(txRepo repository.PaymentRepository) error {
 		var txErr error
 		sub, txErr = txRepo.CreateSubscription(ctx, arg)
@@ -100,7 +118,7 @@ func (s *paymentService) CreateSubscription(ctx context.Context, req dto.CreateS
 		}
 		_, txErr = txRepo.CreatePayment(ctx, dto.CreatePaymentRequest{
 			SubscriptionID: int64(sub.ID),
-			Amount:         amount,
+			Amount:         finalAmount,
 			Currency:       plan.Currency,
 			Status:         "created",
 			RzpOrderID:     orderID,
@@ -218,31 +236,82 @@ func (s *paymentService) CancelSubscription(ctx context.Context, id int32, userI
 	return toSubscriptionResponse(sub), nil
 }
 
-func toSubscriptionResponse(s *sqlc.Subscription) *dto.SubscriptionResponse {
-	var rzpOrderID *string
-	if s.RzpOrderID.Valid {
-		rzpOrderID = &s.RzpOrderID.String
+func toSubscriptionResponse(s any) *dto.SubscriptionResponse {
+	// Use reflection-like approach via type assertion to common underlying types
+	// Since all row types have identical fields, we can type switch on known types
+	var (
+		id, maxUsers, amount, amountPaid, discount, discountAmount int32
+		planID                                                     int64
+		status, couponCode                                         string
+		userID, workspaceID                                        pgtype.UUID
+		rzpOrderID                                                 pgtype.Text
+		startDate, expireDate, cancelledAt, createdAt, updatedAt   pgtype.Timestamp
+	)
+
+	switch v := any(s).(type) {
+	case *sqlc.CreateSubscriptionRow:
+		id, userID, workspaceID, planID, maxUsers = v.ID, v.UserID, v.WorkspaceID, v.PlanID, v.MaxUsers
+		amount, amountPaid, discount, discountAmount = v.Amount, v.AmountPaid, v.Discount, v.DiscountAmount
+		couponCode, status, rzpOrderID = v.CouponCode.String, v.Status, v.RzpOrderID
+		startDate, expireDate, cancelledAt, createdAt, updatedAt = v.StartDate, v.ExpireDate, v.CancelledAt, v.CreatedAt, v.UpdatedAt
+	case *sqlc.GetSubscriptionByIDRow:
+		id, userID, workspaceID, planID, maxUsers = v.ID, v.UserID, v.WorkspaceID, v.PlanID, v.MaxUsers
+		amount, amountPaid, discount, discountAmount = v.Amount, v.AmountPaid, v.Discount, v.DiscountAmount
+		couponCode, status, rzpOrderID = v.CouponCode.String, v.Status, v.RzpOrderID
+		startDate, expireDate, cancelledAt, createdAt, updatedAt = v.StartDate, v.ExpireDate, v.CancelledAt, v.CreatedAt, v.UpdatedAt
+	case *sqlc.GetSubscriptionByUserIDRow:
+		id, userID, workspaceID, planID, maxUsers = v.ID, v.UserID, v.WorkspaceID, v.PlanID, v.MaxUsers
+		amount, amountPaid, discount, discountAmount = v.Amount, v.AmountPaid, v.Discount, v.DiscountAmount
+		couponCode, status, rzpOrderID = v.CouponCode.String, v.Status, v.RzpOrderID
+		startDate, expireDate, cancelledAt, createdAt, updatedAt = v.StartDate, v.ExpireDate, v.CancelledAt, v.CreatedAt, v.UpdatedAt
+	case *sqlc.GetActiveSubscriptionByWorkspaceIDRow:
+		id, userID, workspaceID, planID, maxUsers = v.ID, v.UserID, v.WorkspaceID, v.PlanID, v.MaxUsers
+		amount, amountPaid, discount, discountAmount = v.Amount, v.AmountPaid, v.Discount, v.DiscountAmount
+		couponCode, status, rzpOrderID = v.CouponCode.String, v.Status, v.RzpOrderID
+		startDate, expireDate, cancelledAt, createdAt, updatedAt = v.StartDate, v.ExpireDate, v.CancelledAt, v.CreatedAt, v.UpdatedAt
+	case *sqlc.UpdateSubscriptionStatusRow:
+		id, userID, workspaceID, planID, maxUsers = v.ID, v.UserID, v.WorkspaceID, v.PlanID, v.MaxUsers
+		amount, amountPaid, discount, discountAmount = v.Amount, v.AmountPaid, v.Discount, v.DiscountAmount
+		couponCode, status, rzpOrderID = v.CouponCode.String, v.Status, v.RzpOrderID
+		startDate, expireDate, cancelledAt, createdAt, updatedAt = v.StartDate, v.ExpireDate, v.CancelledAt, v.CreatedAt, v.UpdatedAt
+	case *sqlc.UpdateSubscriptionAmountPaidRow:
+		id, userID, workspaceID, planID, maxUsers = v.ID, v.UserID, v.WorkspaceID, v.PlanID, v.MaxUsers
+		amount, amountPaid, discount, discountAmount = v.Amount, v.AmountPaid, v.Discount, v.DiscountAmount
+		couponCode, status, rzpOrderID = v.CouponCode.String, v.Status, v.RzpOrderID
+		startDate, expireDate, cancelledAt, createdAt, updatedAt = v.StartDate, v.ExpireDate, v.CancelledAt, v.CreatedAt, v.UpdatedAt
 	}
-	var cancelledAt *time.Time
-	if s.CancelledAt.Valid {
-		cancelledAt = &s.CancelledAt.Time
+
+	var rzpOrderIDPtr *string
+	if rzpOrderID.Valid {
+		rzpOrderIDPtr = &rzpOrderID.String
 	}
+	var cancelledAtPtr *time.Time
+	if cancelledAt.Valid {
+		cancelledAtPtr = &cancelledAt.Time
+	}
+	couponCodeStr := ""
+	if couponCode != "" {
+		couponCodeStr = couponCode
+	}
+
 	return &dto.SubscriptionResponse{
-		ID:          s.ID,
-		UserID:      uuid.UUID(s.UserID.Bytes),
-		WorkspaceID: uuid.UUID(s.WorkspaceID.Bytes),
-		PlanID:      s.PlanID,
-		MaxUsers:    s.MaxUsers,
-		Amount:      s.Amount,
-		AmountPaid:  s.AmountPaid,
-		Discount:    s.Discount,
-		Status:      s.Status,
-		RzpOrderID:  rzpOrderID,
-		StartDate:   s.StartDate.Time,
-		ExpireDate:  s.ExpireDate.Time,
-		CancelledAt: cancelledAt,
-		CreatedAt:   s.CreatedAt.Time,
-		UpdatedAt:   s.UpdatedAt.Time,
+		ID:             id,
+		UserID:         uuid.UUID(userID.Bytes),
+		WorkspaceID:    uuid.UUID(workspaceID.Bytes),
+		PlanID:         planID,
+		MaxUsers:       maxUsers,
+		Amount:         amount,
+		AmountPaid:     amountPaid,
+		Discount:       discount,
+		DiscountAmount: discountAmount,
+		CouponCode:     couponCodeStr,
+		Status:         status,
+		RzpOrderID:     rzpOrderIDPtr,
+		StartDate:      startDate.Time,
+		ExpireDate:     expireDate.Time,
+		CancelledAt:    cancelledAtPtr,
+		CreatedAt:      createdAt.Time,
+		UpdatedAt:      updatedAt.Time,
 	}
 }
 
@@ -255,23 +324,29 @@ func toSubscriptionWithPlanResponse(row *sqlc.GetSubscriptionWithPlanRow) *dto.S
 	if row.CancelledAt.Valid {
 		cancelledAt = &row.CancelledAt.Time
 	}
+	var couponCode string
+	if row.CouponCode.Valid {
+		couponCode = row.CouponCode.String
+	}
 	return &dto.SubscriptionWithPlanResponse{
 		SubscriptionResponse: dto.SubscriptionResponse{
-			ID:          row.ID,
-			UserID:      uuid.UUID(row.UserID.Bytes),
-			WorkspaceID: uuid.UUID(row.WorkspaceID.Bytes),
-			PlanID:      row.PlanID,
-			MaxUsers:    row.MaxUsers,
-			Amount:      row.Amount,
-			AmountPaid:  row.AmountPaid,
-			Discount:    row.Discount,
-			Status:      row.Status,
-			RzpOrderID:  rzpOrderID,
-			StartDate:   row.StartDate.Time,
-			ExpireDate:  row.ExpireDate.Time,
-			CancelledAt: cancelledAt,
-			CreatedAt:   row.CreatedAt.Time,
-			UpdatedAt:   row.UpdatedAt.Time,
+			ID:             row.ID,
+			UserID:         uuid.UUID(row.UserID.Bytes),
+			WorkspaceID:    uuid.UUID(row.WorkspaceID.Bytes),
+			PlanID:         row.PlanID,
+			MaxUsers:       row.MaxUsers,
+			Amount:         row.Amount,
+			AmountPaid:     row.AmountPaid,
+			Discount:       row.Discount,
+			DiscountAmount: row.DiscountAmount,
+			CouponCode:     couponCode,
+			Status:         row.Status,
+			RzpOrderID:     rzpOrderID,
+			StartDate:      row.StartDate.Time,
+			ExpireDate:     row.ExpireDate.Time,
+			CancelledAt:    cancelledAt,
+			CreatedAt:      row.CreatedAt.Time,
+			UpdatedAt:      row.UpdatedAt.Time,
 		},
 		PlanName:     row.PlanName,
 		AmountPaise:  row.AmountPaise,

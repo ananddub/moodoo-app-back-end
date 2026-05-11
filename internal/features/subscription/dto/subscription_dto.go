@@ -10,25 +10,28 @@ type CreateSubscriptionRequest struct {
 	WorkspaceID uuid.UUID `json:"workspace_id" validate:"required"`
 	PlanID      int64     `json:"plan_id" validate:"required"`
 	MaxUsers    int32     `json:"max_users" validate:"required,gt=0"`
+	CouponCode  string    `json:"coupon_code,omitempty"`
 }
 
 
 type SubscriptionResponse struct {
-	ID                int32      `json:"id"`
-	UserID            uuid.UUID  `json:"user_id"`
-	WorkspaceID       uuid.UUID  `json:"workspace_id"`
-	PlanID            int64      `json:"plan_id"`
-	MaxUsers          int32      `json:"max_users"`
-	Amount            int32      `json:"amount"`
-	AmountPaid        int32      `json:"amount_paid"`
-	Discount          int32      `json:"discount"`
-	Status            string     `json:"status"`
-	RzpOrderID *string `json:"rzp_order_id,omitempty"`
-	StartDate         time.Time  `json:"start_date"`
-	ExpireDate        time.Time  `json:"expire_date"`
-	CancelledAt       *time.Time `json:"cancelled_at,omitempty"`
-	CreatedAt         time.Time  `json:"created_at"`
-	UpdatedAt         time.Time  `json:"updated_at"`
+	ID             int32      `json:"id"`
+	UserID         uuid.UUID  `json:"user_id"`
+	WorkspaceID    uuid.UUID  `json:"workspace_id"`
+	PlanID         int64      `json:"plan_id"`
+	MaxUsers       int32      `json:"max_users"`
+	Amount         int32      `json:"amount"`
+	AmountPaid     int32      `json:"amount_paid"`
+	Discount       int32      `json:"discount"`
+	DiscountAmount int32      `json:"discount_amount"`
+	CouponCode     string     `json:"coupon_code,omitempty"`
+	Status         string     `json:"status"`
+	RzpOrderID     *string    `json:"rzp_order_id,omitempty"`
+	StartDate      time.Time  `json:"start_date"`
+	ExpireDate     time.Time  `json:"expire_date"`
+	CancelledAt    *time.Time `json:"cancelled_at,omitempty"`
+	CreatedAt      time.Time  `json:"created_at"`
+	UpdatedAt      time.Time  `json:"updated_at"`
 }
 
 type SubscriptionWithPlanResponse struct {

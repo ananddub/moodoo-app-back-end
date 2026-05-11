@@ -94,3 +94,8 @@ type RazorpayConfig struct {
 	KeyID     string `konf:"keyid"`
 	KeySecret string `konf:"keysecret"`
 }
+
+type ShopifyConfig struct {
+	StoreDomain    string `konf:"store_domain"`
+	AdminAPIToken  string `konf:"admin_api_token"`
+}
