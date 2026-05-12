@@ -84,7 +84,7 @@ func NewPlanHandler(deps *Dependencies, queries *sqlc.Queries) *plan_http.PlanHa
 func NewPaymentHandler(deps *Dependencies, queries *sqlc.Queries, cfg *config.Config) *payment_http.PaymentHandler {
 	repo := payment_repo.NewPaymentRepository(queries, deps.DB)
 	shopifyClient := shopify.NewClient(cfg.Shopify.StoreDomain, cfg.Shopify.AdminAPIToken)
-	service := payment_service.NewPaymentService(repo, deps.Razorpay, shopifyClient)
+	service := payment_service.NewPaymentService(repo, deps.Razorpay, shopifyClient, deps.Redis)
 	return payment_http.NewPaymentHandler(service, logger.Log, cfg.JWT.Secret)
 }
 

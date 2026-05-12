@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 	razorpay "github.com/razorpay/razorpay-go"
+	"github.com/redis/go-redis/v9"
 )
 
 type PaymentService interface {
@@ -37,8 +38,9 @@ type paymentService struct {
 	repo    repository.PaymentRepository
 	rzp     *razorpay.Client
 	shopify *shopify.Client
+	redis   *redis.Client
 }
 
-func NewPaymentService(repo repository.PaymentRepository, rzp *razorpay.Client, shopifyClient *shopify.Client) PaymentService {
-	return &paymentService{repo: repo, rzp: rzp, shopify: shopifyClient}
+func NewPaymentService(repo repository.PaymentRepository, rzp *razorpay.Client, shopifyClient *shopify.Client, redis *redis.Client) PaymentService {
+	return &paymentService{repo: repo, rzp: rzp, shopify: shopifyClient, redis: redis}
 }

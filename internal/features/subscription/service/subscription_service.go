@@ -200,6 +200,12 @@ func (s *paymentService) UpdateSubscriptionStatus(ctx context.Context, id int32,
 		if err := s.repo.UpdateWorkspaceMaxUsers(ctx, uuid.UUID(sub.WorkspaceID.Bytes), sub.MaxUsers); err != nil {
 			return nil, err
 		}
+		// Invalidate workspace cache so max_users update is reflected immediately
+		if s.redis != nil {
+			workspaceID := fmt.Sprintf("%x", sub.WorkspaceID.Bytes)
+			s.redis.Del(ctx, "WS:DETAIL:"+workspaceID)
+			s.redis.Del(ctx, "WS:LIST:*")
+		}
 	}
 
 	return toSubscriptionResponse(sub), nil
